@@ -60,10 +60,10 @@ void sub_414980(short a0, st_414980_0 *a1, unsigned short a2, unsigned short a3)
         sub_403b60(g_43487c, 66, v8 + 2, 577, v9 + 2, a3);
     sub_403b60(g_43487c, 64, v8, 575, v9, a2);
     *(unsigned short *)&v2 = v0 + 56;
-    sub_4121a0(96, v2, g_4290d8[a0], a2, a3, 0, 0);
+    msg_run(96, v2, g_4290d8[a0], a2, a3, 0, 0);
     if (!a1->field_14)
     {
-        sub_4121a0(272, (a0 + 1) * 86, &g_429bc0, a2, a3, 0, 0);
+        msg_run(272, (a0 + 1) * 86, &g_429bc0, a2, a3, 0, 0);
         return;
     }
     v10 = 272;
@@ -80,6 +80,6 @@ void sub_414980(short a0, st_414980_0 *a1, unsigned short a2, unsigned short a3)
         v0 = v1 - 1;
     } while (v1 != 1);
     sub_41dd20(v3, "%c%c%!2d%c%c%!2d%c%c%!2d%c%c%!2d%c%c%c", 182, 0, a1->field_e, g_429bb2, g_429bb3, a1->field_f, g_429bb4, g_429bb5, a1->field_10, g_429bb8, g_429bb9, a1->field_11, g_429bba, g_429bbb, g_429bd8);
-    sub_4121a0(272, (a0 + 1) * 86, v3, a2, a3, 0, 0);
+    msg_run(272, (a0 + 1) * 86, v3, a2, a3, 0, 0);
     return;
 }

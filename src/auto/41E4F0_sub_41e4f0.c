@@ -171,7 +171,7 @@ void sub_41e4f0(unsigned int a0)
             {
                 do
                 {
-                    v18 = sub_4121a0(0, 0, v18, 234, 233, 0, 0);
+                    v18 = msg_run(0, 0, v18, 234, 233, 0, 0);
                     blit_back_to_front(&g_43ca40.field_0);
                 } while (*v18 != 175);
             }

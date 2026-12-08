@@ -85,7 +85,7 @@ void sub_420f20(unsigned int a0, int a1, int a2)
                         v1 = 0;
                         v0 = 182;
                         sub_41dd20(v8, "%c%c%!2d%c");
-                        sub_4121a0(v16, v15, v8, 229, 228, 0, 0);
+                        msg_run(v16, v15, v8, 229, 228, 0, 0);
                         v16 = _INSERT((short)v16, 0, (unsigned short)v16 + 72);
                         k = v19 - 1;
                         v18 = v14;

@@ -36,6 +36,6 @@ unsigned int sub_4035d0(void)
     }
     sub_403860(2);
     sub_4038e0();
-    sub_401190();
+    cd_poll_loop();
     return v2;
 }

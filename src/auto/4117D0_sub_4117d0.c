@@ -158,19 +158,19 @@ unsigned int sub_4117d0(int *a0)
             g_43b62e = 1;
             sub_403d00(g_43487c, v6);
             v30 = &(&g_43dd9c)[32 * *a0];
-            sub_4121a0(272, 80, &g_429630, 229, 228, 0, 0);
+            msg_run(272, 80, &g_429630, 229, 228, 0, 0);
             sub_41dd20(&v21, "%c%c%!3d%c", 182, 0, *a0 + 1, 175);
-            sub_4121a0(192, 120, &v21, 229, 228, 0, 0);
+            msg_run(192, 120, &v21, 229, 228, 0, 0);
             *(unsigned short *)&v31 = g_434e36;
             *(unsigned short *)&v32 = g_434e34;
-            sub_4121a0(v32, v31, &g_429640, 229, 228, 0, 0);
+            msg_run(v32, v31, &g_429640, 229, 228, 0, 0);
             v33 = sub_41dd20(&v21, "%c%c%!d%c", 182, 0, g_43dd94, 175);
             *(unsigned short *)&v34 = g_434e36;
             v35 = _INSERT(v33, 0, g_434e34);
-            sub_4121a0(v35, v34, &v21, 229, 228, 0, 0);
+            msg_run(v35, v34, &v21, 229, 228, 0, 0);
             *(unsigned short *)&v36 = g_434e36;
             *(unsigned short *)&v37 = g_434e34;
-            sub_4121a0(v37, v36, &g_429650, 229, 228, 0, 0);
+            msg_run(v37, v36, &g_429650, 229, 228, 0, 0);
             node = v30->padding_3[2] - 1;
             if ((int)node < 31)
             {
@@ -203,16 +203,16 @@ unsigned int sub_4117d0(int *a0)
             v0 = 192;
             if (v30->padding_3[2] != 0xff)
             {
-                sub_4121a0(v0, v1, v2, v3, v4, v5, v6);
+                msg_run(v0, v1, v2, v3, v4, v5, v6);
                 v39 = sub_41dd20(&v21, "%c%c%!d%c%c%c", 182, 0, v7, g_429bb2, g_429bb3, 175);
                 *(unsigned short *)&v40 = g_434e36;
                 v41 = _INSERT(v39, 0, g_434e34);
-                sub_4121a0(v41, v40, &v21, 229, 228, 0, 0);
+                msg_run(v41, v40, &v21, 229, 228, 0, 0);
                 g_434e34 = g_434e34 + 8;
                 v42 = sub_41dd20(&v21, "%c%c%!d%c%c%c", 182, 0, node + 1, g_429bb4, g_429bb5, 175);
                 *(unsigned short *)&v43 = g_434e36;
                 v44 = _INSERT(v42, 0, g_434e34);
-                v45 = sub_4121a0(v44, v43, &v21, 229, 228, 0, 0);
+                v45 = msg_run(v44, v43, &v21, 229, 228, 0, 0);
                 g_434e34 = g_434e34 + 8;
                 v6 = 0;
                 v5 = 0;
@@ -227,11 +227,11 @@ unsigned int sub_4117d0(int *a0)
             }
             else
             {
-                sub_4121a0(v0, v1, v2, v3, v4, v5, v6);
+                msg_run(v0, v1, v2, v3, v4, v5, v6);
                 v49 = sub_41dd20(&v21, "%c%c%!2d%c%c%c", 182, 0, 999, g_429bb2, g_429bb3, 175);
                 *(unsigned short *)&v50 = g_434e36;
                 v51 = _INSERT(v49, 0, g_434e34);
-                sub_4121a0(v51, v50, &v21, 229, 228, 0, 0);
+                msg_run(v51, v50, &v21, 229, 228, 0, 0);
                 g_434e34 = g_434e34 + 8;
                 v52 = sub_41dd20(&v21, "%c%c%!2d%c%c%c", 182, 0, 999, g_429bb4, g_429bb5, 175);
                 *(unsigned short *)&v53 = g_434e36;
@@ -244,8 +244,8 @@ unsigned int sub_4117d0(int *a0)
                 v1 = v53;
                 v0 = v54;
             }
-            sub_4121a0(v0, v1, v2, v3, v4, v5, v6);
-            sub_4121a0(192, 210, &g_429710, 229, 228, 0, 0);
+            msg_run(v0, v1, v2, v3, v4, v5, v6);
+            msg_run(192, 210, &g_429710, 229, 228, 0, 0);
             idx = sub_411080(v30);
             v6 = 0;
             v5 = 0;
@@ -267,8 +267,8 @@ unsigned int sub_4117d0(int *a0)
                 v1 = v58;
                 v0 = v59;
             }
-            sub_4121a0(v0, v1, v2);
-            v60 = sub_4121a0(192, 250, &g_429700, 229, 228, 0, 0);
+            msg_run(v0, v1, v2);
+            v60 = msg_run(192, 250, &g_429700, 229, 228, 0, 0);
             if (v30->field_1 != 0xff)
             {
                 v6 = 0;
@@ -295,7 +295,7 @@ unsigned int sub_4117d0(int *a0)
             }
             v61 = _INSERT(v60, 0, g_434e36);
             *(unsigned short *)&v62 = g_434e34;
-            sub_4121a0(v62, v61);
+            msg_run(v62, v61);
             if (v10)
             {
                 g_43ca08 = 1;

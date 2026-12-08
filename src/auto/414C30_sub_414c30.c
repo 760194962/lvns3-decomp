@@ -65,7 +65,7 @@ unsigned short sub_414c30(short a0)
 
     ShowCursor(1);
     v7 = 0;
-    sub_4121a0(64, 8, g_4294b8[a0], 229, 228, 0, 0);
+    msg_run(64, 8, g_4294b8[a0], 229, 228, 0, 0);
     if (g_43b670 < 5)
         v7 = g_43b670;
     v9 = _INSERT(v8, 0, 0);

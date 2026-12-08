@@ -1,9 +1,9 @@
-/* sub_401140 @ 0x401140 */
+/* cd_close @ 0x401140 -- MCI stop + close */
 extern unsigned int g_432360;
 extern unsigned int g_432384;
 extern unsigned int g_43c630;
 
-void sub_401140(void)
+void cd_close(void)
 {
     unsigned int v0;  // [bp-0x4]
 

@@ -20,7 +20,7 @@ unsigned int sub_411110(void)
 
     v0 = 0x101;
     show_back();
-    sub_4121a0(208, 180, &g_429678, 229, 228, 0, 0);
+    msg_run(208, 180, &g_429678, 229, 228, 0, 0);
     blit_back_to_front(&g_43ca40.field_0);
     g_434e34 = 288;
     g_434e36 = g_434e36 + 8;

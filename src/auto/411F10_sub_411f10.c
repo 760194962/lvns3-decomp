@@ -153,14 +153,14 @@ LABEL_411fb6:
             *v30 = 100;
         j += 4;
     } while (j < 36);
-    sub_4121a0(216, 60, &g_429da0, 229, 228, 0, 0);
+    msg_run(216, 60, &g_429da0, 229, 228, 0, 0);
     sub_41dd20(&v13, "%c%c%!3d%c", 182, 0, v28, 175);
     *(unsigned short *)&v32 = g_434e36;
-    sub_4121a0(_INSERT(0, 0, g_434e34), v32, &v13, 229, 228, 0, 0);
+    msg_run(_INSERT(0, 0, g_434e34), v32, &v13, 229, 228, 0, 0);
     *(unsigned short *)&v34 = g_434e36;
     iter = 0;
     v37 = _INSERT(v30, 0, 120);
-    sub_4121a0(_INSERT(0, 0, g_434e34), v34, &g_429db0, 229, 228, 0, 0);
+    msg_run(_INSERT(0, 0, g_434e34), v34, &g_429db0, 229, 228, 0, 0);
     do
     {
         v4 = 0;
@@ -172,12 +172,12 @@ LABEL_411fb6:
         else
             v0 = &g_429750;
         iter += 4;
-        sub_4121a0(200, v37);
+        msg_run(200, v37);
         sub_41dd20(&v13, "%c%c%!3d%c", 182, 0, *(int *)((char *)&v11 + iter), 175);
-        v38 = sub_4121a0(352, v37, &v13, 229, 228, 0, 0);
+        v38 = msg_run(352, v37, &v13, 229, 228, 0, 0);
         v39 = _INSERT(v38, 0, g_434e34);
         v40 = _INSERT((short)v37, 0, (unsigned short)v37 + 36);
-        sub_4121a0(v39, v37, &g_429db0, 229, 228, 0, 0);
+        msg_run(v39, v37, &g_429db0, 229, 228, 0, 0);
         v37 = v40;
     } while (iter < 36);
     blit_back_to_front(&g_43ca40.field_0);

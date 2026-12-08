@@ -43,7 +43,7 @@ python3 tools/decompile.py /path/to/LVNS3.EXE 0x401230 # one
 | CD music (`0x401190`–`0x401610`) | understood, see `docs/cd-music.md` |
 | Bytecode interpreter (`0x40CA90`) | opcode table and arguments understood |
 | Message interpreter (`0x4121A0`) | layout, typing, control codes understood |
-| Palette / transitions | mostly understood |
+| Transitions (`0x408EE0`, `0x41A180`) | the effects the scripts use: `src/trans.c` |
 | Menus, save/load, title, album | not yet |
 
 ## Related

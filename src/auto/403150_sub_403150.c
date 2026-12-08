@@ -23,7 +23,7 @@ void sub_403150(void)
     sub_403500(&g_43ca30);
     sub_403500(&g_43c640);
     sub_40c690();
-    sub_401140();
+    cd_close();
     sub_41ce70();
     return;
 }

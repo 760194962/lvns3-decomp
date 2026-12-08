@@ -26,10 +26,10 @@ char script_test_flag(int a0)
     blit_back_to_front(NULL);
     g_434e34 = 224;
     g_434e36 = 144;
-    v0 = sub_4121a0(224, 144, a0, 229, 228, 0, 0);
+    v0 = msg_run(224, 144, a0, 229, 228, 0, 0);
     g_434e34 = 224;
     v1 = _INSERT(v0, 0, g_434e36);
-    sub_4121a0(224, v1, &g_429370, 229, 228, 0, 0);
+    msg_run(224, v1, &g_429370, 229, 228, 0, 0);
     blit_back_to_front(&g_43ca40.field_0);
     g_434e34 = 272;
     g_434e36 = g_434e36 + 8;

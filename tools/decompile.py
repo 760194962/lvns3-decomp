@@ -26,8 +26,10 @@ def main():
     import angr
 
     p = angr.Project(exe, auto_load_libs=False)
-    cfg = p.analyses.CFGFast(normalize=True, data_references=True)
     funcs = {int(r["address"], 16): r for r in load_csv("functions.csv")}
+    # jump-table targets that the original reaches with a tail jump are real
+    # functions too; telling angr keeps them out of their caller
+    cfg = p.analyses.CFGFast(normalize=True, data_references=True, function_starts=sorted(funcs))
     for r in load_csv("globals.csv"):
         p.kb.labels[int(r["address"], 16)] = r["name"]
     for a, r in funcs.items():

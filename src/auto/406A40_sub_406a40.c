@@ -67,7 +67,7 @@ void sub_406a40(void)
         show_back();
         g_434e34 = 216;
         g_434e36 = 300;
-        sub_4121a0(216, 300, &g_4294a0, 229, 228, 0, 0);
+        msg_run(216, 300, &g_4294a0, 229, 228, 0, 0);
         blit_back_to_front(&g_43ca40.field_0);
         sub_404040();
     }

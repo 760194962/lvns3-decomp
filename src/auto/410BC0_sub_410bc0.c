@@ -76,7 +76,7 @@ unsigned int sub_410bc0(unsigned int a0, unsigned int iter, unsigned int a2, uns
     do
     {
         show_back(v7, v8, v9, v10);
-        sub_4121a0(232, 128, &g_4294e0, 229, 228, 0, 0);
+        msg_run(232, 128, &g_4294e0, 229, 228, 0, 0);
         blit_back_to_front(&g_43ca40.field_0);
         g_434e34 = 240;
         g_434e36 = 180;
@@ -84,7 +84,7 @@ unsigned int sub_410bc0(unsigned int a0, unsigned int iter, unsigned int a2, uns
         if (v0 == 0xffff)
             break;
         show_back();
-        sub_4121a0(200, 180, &g_429658, 229, 228, 0, 0);
+        msg_run(200, 180, &g_429658, 229, 228, 0, 0);
         blit_back_to_front(&g_43ca40.field_0);
         g_434e34 = 288;
         g_434e36 = 220;
@@ -305,7 +305,7 @@ unsigned int sub_410bc0(unsigned int a0, unsigned int iter, unsigned int a2, uns
         }
         sub_4108f0();
         show_back();
-        sub_4121a0(200, 200, &g_4296d0, 229, 228, 0, 0);
+        msg_run(200, 200, &g_4296d0, 229, 228, 0, 0);
         v5 = 1;
         blit_back_to_front(&g_43ca40.field_0);
         sub_404040();

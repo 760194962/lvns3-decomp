@@ -24,3 +24,8 @@ address,name,type,notes
 0x43C634,g_cd_holdoff,u16,"ticks before the loop poll may restart"
 0x43C648,g_cd_present,u16,"CD audio available"
 0x43C64A,g_script_stop,u16,"set by 21 00"
+0x43B628,g_bpp,u16,"desktop bits per pixel"
+0x43B62E,g_in_transition,u16,"set while an effect runs"
+0x434D30,g_weather,u8,"weather overlay kind (0 none)"
+0x43BE70,g_skip,u16,"skipping: transitions become 11"
+0x436F84,g_force_fade,u16,"transitions become 0"

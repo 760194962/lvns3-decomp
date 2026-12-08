@@ -55,7 +55,7 @@ unsigned int sub_402e90(void)
     }
     if (v10)
         GetCurrentDirectoryA(v5, &g_4323f0);
-    sub_401000(0);
+    cd_open(0);
     if (!sub_40c330())
         return 0;
     g_43be7c = sub_40c6b0("KNJ_ALL.KNJ", &v7, 0);

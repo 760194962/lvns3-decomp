@@ -118,7 +118,7 @@ unsigned int sub_41fc60(unsigned short *a0, unsigned int idx, unsigned int a2)
         v27 += 1;
     } while (node < &count2);
     v6 = 0;
-    sub_4121a0(0, 0, g_42abf8[idx], 229, 228, 0, 0);
+    msg_run(0, 0, g_42abf8[idx], 229, 228, 0, 0);
     sub_403a70(&g_43ca40, 640, 480, 0, 0);
     sub_420ed0(&v14, 0);
     sub_403b40(v18, &g_43ca40);
@@ -139,7 +139,7 @@ unsigned int sub_41fc60(unsigned short *a0, unsigned int idx, unsigned int a2)
     {
         i += 4;
         sub_403a70(&g_43ca40, 640, 480, 0, 0);
-        sub_4121a0(0, 0, *(int *)((char *)i - 4), 229, 228, 0, 0);
+        msg_run(0, 0, *(int *)((char *)i - 4), 229, 228, 0, 0);
         v32 = v31 + 4;
         sub_403b40(v31, &g_43ca40);
         v31 = v32;
@@ -151,7 +151,7 @@ unsigned int sub_41fc60(unsigned short *a0, unsigned int idx, unsigned int a2)
         if (!a2 || v34 == &g_42ac98[0] || v34 == &g_42aca4)
         {
             sub_403a70(&g_43ca40, 640, 480, 0, 0);
-            sub_4121a0(0, 0, *v34, 229, 228, 0, 0);
+            msg_run(0, 0, *v34, 229, 228, 0, 0);
             sub_403b40(v33, &g_43ca40);
             if (v34 == &g_42ac98[0])
                 text_draw_glyph((unsigned short)*v33 - 24, v33[1], 250, 229, 228);
@@ -244,13 +244,13 @@ unsigned int sub_41fc60(unsigned short *a0, unsigned int idx, unsigned int a2)
             sub_403a70(&g_43ca40, 640, 480, 0, 0);
             if (v12 != 0xffffffff)
             {
-                sub_4121a0(0, 0, *(int *)&(&g_42ac48)[4 * v12], 229, 228, 0, 0);
+                msg_run(0, 0, *(int *)&(&g_42ac48)[4 * v12], 229, 228, 0, 0);
                 v12 = 0xffffffff;
             }
             if (v4 != -0x1)
             {
                 v12 = v47;
-                sub_4121a0(0, 0, *(int *)&(&g_42ac48)[4 * v47], 232, 228, 0, 0);
+                msg_run(0, 0, *(int *)&(&g_42ac48)[4 * v47], 232, 228, 0, 0);
             }
             blit_back_to_front(&g_43ca40);
         }
@@ -332,13 +332,13 @@ LABEL_42045f:
             sub_403a70(&g_43ca40, 640, 480, 0, 0);
             if (v9 != 0xffffffff)
             {
-                sub_4121a0(0, 0, g_42ac98[v9], 229, 228, 0, 0);
+                msg_run(0, 0, g_42ac98[v9], 229, 228, 0, 0);
                 v9 = -0x1;
             }
             if (v53 != -0x1)
             {
                 v9 = v56;
-                sub_4121a0(0, 0, g_42ac98[v56], 232, 228, 0, 0);
+                msg_run(0, 0, g_42ac98[v56], 232, 228, 0, 0);
             }
             blit_back_to_front(&g_43ca40);
         }
@@ -416,7 +416,7 @@ LABEL_42045f:
                     v1 = 0;
                     v0 = 182;
                     sub_41dd20(&v23, "%c%c%!2d%c");
-                    sub_4121a0((unsigned short)(((unsigned short)((v5 ^ (int)(v5) >> 31 & 0xffff) - ((int)(v5) >> 31)) & 7 ^ (unsigned short)((int)(v5) >> 31)) - ((int)(v5) >> 31 & 0xffff)) * 72 + 32, (unsigned short)((int)(v5 + ((int)(v5) >> 31 & 7)) >> 3) * 28 + 326, &v23, 229, 228, 0, 0);
+                    msg_run((unsigned short)(((unsigned short)((v5 ^ (int)(v5) >> 31 & 0xffff) - ((int)(v5) >> 31)) & 7 ^ (unsigned short)((int)(v5) >> 31)) - ((int)(v5) >> 31 & 0xffff)) * 72 + 32, (unsigned short)((int)(v5 + ((int)(v5) >> 31 & 7)) >> 3) * 28 + 326, &v23, 229, 228, 0, 0);
                     v5 = 0xffffffff;
                 }
                 if (v61 != -0x1)
@@ -427,7 +427,7 @@ LABEL_42045f:
                     v1 = 0;
                     v0 = 182;
                     sub_41dd20(&v23, "%c%c%!2d%c");
-                    sub_4121a0((unsigned short)(((unsigned short)((v64 ^ (int)(v64) >> 31 & 0xffff) - ((int)(v64) >> 31)) & 7 ^ (unsigned short)((int)(v64) >> 31)) - ((int)(v64) >> 31 & 0xffff)) * 72 + 32, (unsigned short)((int)(v64 + ((int)(v64) >> 31 & 7)) >> 3) * 28 + 326, &v23, 232, 228, 0, 0);
+                    msg_run((unsigned short)(((unsigned short)((v64 ^ (int)(v64) >> 31 & 0xffff) - ((int)(v64) >> 31)) & 7 ^ (unsigned short)((int)(v64) >> 31)) - ((int)(v64) >> 31 & 0xffff)) * 72 + 32, (unsigned short)((int)(v64 + ((int)(v64) >> 31 & 7)) >> 3) * 28 + 326, &v23, 232, 228, 0, 0);
                 }
                 blit_back_to_front(&g_43ca40);
             }

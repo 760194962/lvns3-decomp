@@ -60,7 +60,7 @@ unsigned int choice_run(char *a0)
     }
     sub_40e620(v8);
     v15 = sub_41cdc0(g_43be80);
-    sub_4121a0(16, 10, *(short *)(v15 + v8 * 2 + 2) + v15, 229, 228, 1, 1);
+    msg_run(16, 10, *(short *)(v15 + v8 * 2 + 2) + v15, 229, 228, 1, 1);
     blit_back_to_front(&g_43ca40.field_0);
     g_434e36 = g_434e36 + 12;
     if (g_43c64a)

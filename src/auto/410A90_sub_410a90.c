@@ -34,7 +34,7 @@ unsigned int sub_410a90(void)
             sub_4040a0(30);
             pal_dim();
         }
-        sub_4121a0(232, 128, &g_429028, 229, 228, 0, 0);
+        msg_run(232, 128, &g_429028, 229, 228, 0, 0);
         blit_back_to_front(&g_43ca40.field_0);
         g_434e34 = 240;
         g_434e36 = 180;

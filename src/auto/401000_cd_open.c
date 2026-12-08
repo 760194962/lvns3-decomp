@@ -1,4 +1,4 @@
-/* sub_401000 @ 0x401000 */
+/* cd_open @ 0x401000 -- open cdaudio (TMSF); arg: quiet */
 extern int g_4250b8;
 extern int g_4250bc;
 extern Byte g_4250c0;
@@ -9,7 +9,7 @@ extern unsigned int g_434880;
 extern char g_434d42;
 extern unsigned int g_43c630;
 
-void sub_401000(unsigned int a0)
+void cd_open(unsigned int a0)
 {
     unsigned int v6;  // eax
     unsigned int v7;  // 4098

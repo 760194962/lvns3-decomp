@@ -141,7 +141,7 @@ unsigned int sub_4114f0(void)
                                     }
                                     g_43dd94 = g_43dd94 - 1;
                                     sub_4108f0();
-                                    sub_4121a0(192, 200, &g_4296b0, 229, 228, 0, 0);
+                                    msg_run(192, 200, &g_4296b0, 229, 228, 0, 0);
                                     v8 = 0;
                                     v9 = 0;
                                     blit_back_to_front(&g_43ca40.field_0);

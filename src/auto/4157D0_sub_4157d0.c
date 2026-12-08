@@ -111,7 +111,7 @@ unsigned short sub_4157d0(char **a0, unsigned short a1, unsigned int a2, unsigne
                     *(unsigned short *)((char *)&v4 + 0x4 * v16) = g_434e34;
                     *(unsigned short *)(&v5 + 0x4 * v16) = g_434e36;
                     g_43be70 = 0;
-                    sub_4121a0(g_434e34, g_434e36, j, v17, 228, 0, 0);
+                    msg_run(g_434e34, g_434e36, j, v17, 228, 0, 0);
                     v15 += 1;
                     sub_403b40(&v6 + 0x10 * v16, &g_43ca40);
                     g_434e36 = g_434e36 + 4;
@@ -176,7 +176,7 @@ unsigned short sub_4157d0(char **a0, unsigned short a1, unsigned int a2, unsigne
                 g_43be70 = 0;
                 v31 = a3 * 4;
                 v11 = *(int *)&(&v5)[v31];
-                sub_4121a0(*(int *)((char *)&v4 + v31), (unsigned short)v11, *(int *)((char *)a0 + v31), 230, 228, 0, 0);
+                msg_run(*(int *)((char *)&v4 + v31), (unsigned short)v11, *(int *)((char *)a0 + v31), 230, 228, 0, 0);
             }
             if ((short)v2 >= 0)
             {
@@ -184,7 +184,7 @@ unsigned short sub_4157d0(char **a0, unsigned short a1, unsigned int a2, unsigne
                 v33 = v32[a2];
                 g_43be70 = 0;
                 v11 = *(int *)((char *)a0 + 0x4 * v32);
-                sub_4121a0(*(int *)((char *)&v4 + 0x4 * v32), *(int *)(&v5 + 0x4 * v32), v11, 229 + (v33 < 1), 228, 0, 0);
+                msg_run(*(int *)((char *)&v4 + 0x4 * v32), *(int *)(&v5 + 0x4 * v32), v11, 229 + (v33 < 1), 228, 0, 0);
             }
             blit_back_to_front(&g_43ca40);
         }
@@ -273,7 +273,7 @@ LABEL_415dae:
             {
                 v38 = *(int *)(&v5 + 0x4 * v37);
                 g_43be70 = 0;
-                sub_4121a0(*(int *)((char *)&v4 + 0x4 * v37), v38, *(int *)((char *)a0 + 0x4 * v37), 229, 228, 0, 0);
+                msg_run(*(int *)((char *)&v4 + 0x4 * v37), v38, *(int *)((char *)a0 + 0x4 * v37), 229, 228, 0, 0);
                 blit_back_to_front(&g_43ca40);
                 break;
             }
