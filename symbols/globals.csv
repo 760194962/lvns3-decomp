@@ -29,3 +29,6 @@ address,name,type,notes
 0x434D30,g_weather,u8,"weather overlay kind (0 none)"
 0x43BE70,g_skip,u16,"skipping: transitions become 11"
 0x436F84,g_force_fade,u16,"transitions become 0"
+0x43BE7C,g_font,HGLOBAL,"current 24x24 font"
+0x432354,g_font_choice,u32,"0 Leaf font, 1-7 LVNS3_0n.KNJ"
+0x4392D8,g_font_present,u8[7],"LVNS3_01..07.KNJ exist"
