@@ -1,4 +1,6 @@
 address,name,notes
+0x401000,cd_open,"open cdaudio (TMSF); arg: quiet"
+0x401140,cd_close,"MCI stop + close"
 0x401190,cd_poll_loop,"timer poll: restart a looping CD track once MCI reports stopped"
 0x401230,cd_play,"play music n (table 0x428540 + 2 = CD track); loop flag cuts 187 frames early"
 0x401490,cd_stop,"MCI stop; state 0; current = 0xFF"
