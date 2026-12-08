@@ -55,14 +55,14 @@ void name_load_default(WORD *dst, int idx)
     }
 }
 
-/* 0x420ED0: draw the 6 edited glyphs at (176, 24), highlighting index <= cur in 0xE8. */
+/* 0x420ED0: draw the 6 edited glyphs at (176, 24), highlighting index == cur in 0xE8. */
 void name_draw(const WORD *buf, int cur)
 {
     int i;
     WORD x = 176;
 
     for (i = 0; i < 6; i++, x = (WORD)(x + 24)) {
-        WORD col = (i <= cur) ? PAL_TEXT_CURSOR : PAL_TEXT_WHITE;
+        WORD col = (i == cur) ? PAL_TEXT_CURSOR : PAL_TEXT_WHITE;
         text_draw_glyph(x, 24, (short)buf[i], col, PAL_TEXT_BLACK);
     }
 }

@@ -229,13 +229,10 @@ void weather_set(BYTE mode)
             y_steady += 16;
             y_enter  -= 496;
         }
-        /* Faithful to 0x415F70: mode 2 normalizes to 1 and jumps to init_flags;
-         * mode 1 breaks out without updating g_weather. */
-        if (mode == 2) {
+        /* 0x4162AA: both mode 1 and mode 2 normalize to 1 and jump to init_flags. */
+        if (mode == 2)
             mode = 1;
-            goto init_flags;
-        }
-        break;
+        goto init_flags;
 
     case 4:
     case 5:
@@ -531,12 +528,29 @@ void weather_petals_step(int light)
         }
     }
     if (do_advance) {
+        static const int dx_tbl[4] = { 16,  6, 12,  4 };
+        static const int dy_tbl[4] = {  8,  3,  6,  2 };
+        static const int ph_tbl[4] = {  0, 90, 45, 135 };
+        static const int kx_tbl[4] = { 20,  8, 15,  5 };
+        static const int ky_tbl[4] = {  4,  2,  3,  1 };
+
         for (i = 0; i < count; i++) {
             int px = g_weather_pos[i].x;
             int py = g_weather_pos[i].y;
+            int g  = i & 3;
 
-            /* 4-entry jump table at 0x416FC0 dispatches on (i & 3) to add
-             * per-class petal drift to (px, py) (not recovered by angr). */
+            /* 4-entry jump table at 0x416FC0 dispatches on (i & 3):
+             * 3/4 of petals drift steadily; 1/4 sway along sin_deg(). */
+            if ((i >> 2) & 3) {
+                px += dx_tbl[g];
+                py += dy_tbl[g];
+            } else {
+                int ang = (int)(((g_weather_anim + (DWORD)(i >> 4) * 10u) * 4u
+                                 + (DWORD)ph_tbl[g]) % 180u);
+                int sv  = sin_deg((WORD)ang);
+                px += (sv * kx_tbl[g]) / 32768;
+                py += (sv * ky_tbl[g]) / 32768 + ky_tbl[g];
+            }
             if (g_weather != 6) {
                 if (px >= 656)
                     px -= 672;

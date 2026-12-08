@@ -56,6 +56,7 @@ void    game_exit(const char *msg);
 void    album_load(void);
 void    font_select(void);
 void    weather_redraw(void);
+void    name_load_default(WORD *dst, int idx);
 
 /* =========================================================================
  * Platform State
@@ -656,8 +657,15 @@ BOOL lvns3_InvalidateRect(HWND hWnd, const RECT *lpRect, BOOL bErase)
 BOOL lvns3_UpdateWindow(HWND hWnd)
 {
     (void)hWnd;
-    if (s_dirty_present)
+    if (s_dirty_present) {
+#ifdef __SWITCH__
+        DWORD now = lvns3_GetTickCount();
+        if (s_headless || now - s_last_present_ms >= 12)
+            present_front();
+#else
         present_front();
+#endif
+    }
     return TRUE;
 }
 
@@ -1357,6 +1365,13 @@ static void init_buffers_and_globals(void)
     memset(g_seen_flags, 0, 512);
     memset(g_gs_save + 0x1FE, 0, 512);
 
+    /* Load default hero names (藤田 / 浩之 / ヒロ / ひろゆき / ヒロユキ) */
+    for (i = 0; i < 5; i++) {
+        name_load_default(g_hero_names[i], i);
+        memcpy(g_gs_prev + 0xB4 + i * 12, g_hero_names[i], 12);
+        memcpy(g_gs_save + 0xB4 + i * 12, g_hero_names[i], 12);
+    }
+
     /* Default white palette + text colors at 0xE4..0xEB */
     for (i = 0; i < PAL_COUNT; i++) {
         g_pal_default[i].peRed   = 0xFF;
@@ -1507,8 +1522,12 @@ int main(int argc, char **argv)
             SDL_Quit();
             return 1;
         }
+#ifdef __SWITCH__
         s_ren = SDL_CreateRenderer(s_win, -1,
                                    SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+#else
+        s_ren = SDL_CreateRenderer(s_win, -1, SDL_RENDERER_ACCELERATED);
+#endif
         if (!s_ren)
             s_ren = SDL_CreateRenderer(s_win, -1, SDL_RENDERER_SOFTWARE);
         s_tex = SDL_CreateTexture(s_ren, SDL_PIXELFORMAT_ARGB8888,

@@ -693,8 +693,16 @@ WORD game_start_menu(void)
                     }
                 }
             } else {
-                if (ok == 1)
+                if (ok == 1) {
                     save_inherit_flags();
+                } else {
+                    int k;
+                    for (k = 0; k < 5; k++) {
+                        name_load_default(g_hero_names[k], k);
+                        memcpy(g_gs_prev + 0xB4 + k * 12, g_hero_names[k], 12);
+                        memcpy(g_gs_save + 0xB4 + k * 12, g_hero_names[k], 12);
+                    }
+                }
                 do_names = 1;
                 pick_done = 1;
             }

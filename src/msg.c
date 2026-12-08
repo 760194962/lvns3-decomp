@@ -1231,7 +1231,6 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
             if (g_msg_x >= 592) {
                 int hang = (g_msg_x < 616) && is_kinsoku(g_kinsoku, glyph);
                 if (!hang) {
-                    wrapped = 1;
                     g_msg_y = (WORD)(g_msg_y + 30);
                     g_msg_x = margin_x;
                 }
@@ -1248,8 +1247,10 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
                 g_msg_x = margin_x;
             }
             if (typing && g_skip != 1) {
-                if ((g_auto_skip != 1 || !g_can_skip) && allow_typing)
+                if ((g_auto_skip != 1 || !g_can_skip) && allow_typing) {
+                    blit_back_to_front(&g_dirty_rect);
                     wait_ticks(speed);
+                }
             }
         }
 
@@ -1264,7 +1265,7 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
         }
     }
 
-    if (g_skip && allow_typing)
+    if ((g_skip || !typing || (g_auto_skip && g_can_skip)) && allow_typing)
         blit_back_to_front(&g_dirty_rect);
     return p;
 }
@@ -1366,7 +1367,6 @@ void msg_redraw(const BYTE *end)
             if (g_msg_x >= 592) {
                 int hang = (g_msg_x < 616) && is_kinsoku(g_kinsoku, glyph);
                 if (!hang) {
-                    wrapped = 1;
                     g_msg_y = (WORD)(g_msg_y + 30);
                     g_msg_x = g_msg_page_x;
                 }
@@ -1476,7 +1476,6 @@ void backlog_draw_msg(WORD margin_x, WORD start_y, const BYTE *src, WORD col, WO
             if (x >= 592) {
                 int hang = (x < 616) && is_kinsoku(g_kinsoku, glyph);
                 if (!hang) {
-                    wrapped = 1;
                     y = (WORD)(y + 30);
                     x = margin_x;
                 }
@@ -1742,7 +1741,6 @@ void msg_overlay_step(void)
             if (g_ov_x >= 592) {
                 int hang = (g_ov_x < 616) && is_kinsoku(g_ov_kinsoku, glyph);
                 if (!hang) {
-                    g_ov_wrapped = 1;
                     g_ov_y = (WORD)(g_ov_y + 30);
                     g_ov_x = g_ov_margin_x;
                 }
