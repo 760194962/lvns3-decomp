@@ -1,0 +1,32 @@
+# Saves and the game-state block
+
+`LVNS3_xx.SAV` (00-04 bookmarks, 99 system) is the game-state block at
+0x434C40 (9028 bytes) encrypted by 0x405300: bytes 0..0xB2 are a random key,
+then `enc[i] = plain[i] + key[i % 0xB3] + i`; the u32 at 0x11C is the byte sum
+of the plain block with it zeroed.
+
+Pointers 0x428564 / 68 / 6C / 70 → 0x434C40 (now), 0x4392E0 (previous: the last
+choice, 0x40FCE0), 0x432530 (temporary), 0x436F90 (what a save writes; copied
+from "now" when a message begins, 0x40FCB0).
+
+| Offset | Field |
+|---|---|
+| 0xB4 | names: 5 × 6 glyph values (u16, 0xFFFF unused) |
+| 0xF0 | weather |
+| 0xF2 | character drawing order [6] (u16) |
+| 0xFE | script position (the message opcode) |
+| 0x100 | script number |
+| 0x102 / 0x103 / 0x104 / 0x106 / 0x108 | music, sound effect, its playing flag, loops, fade-in |
+| 0x10A / 0x10B / 0x10C / 0x10D | background shown / stored, V CG, H CG |
+| 0x10E | characters [6] (u16 id) |
+| 0x11A | colour filter |
+| 0x120 | script variables (256 bytes; 0x8C queued music, 0x8E next filter, 0x90 choice, 0xAB day, 0xAE time, 0xB0 place, 0xC9 next weather, 0xD2-0xDB message position and colours) |
+| 0x1B2 | save time: u16 year, month, day, hour, minute, second |
+| 0x1B9 / 0x1BA | furthest day / not a bookmark |
+| 0x1FE | flags, 128 bytes |
+| 0x3FE.. | history: u16, u16, then 2000 × (u16, u16) |
+
+Loading (0x40FD10): music stopped, buffers cleared, variables and flags
+restored, script loaded at the saved position, music, background or CG,
+characters in drawing order, sound effect, palette, filter, weather, in effect
+0, wait 300 ms; the message is then shown again from its start.
