@@ -1,4 +1,4 @@
-/* trans_in_9 @ 0x41B550 -- in 9 */
+/* trans_in_9 @ 0x41B550 -- in 9: open from the middle line, 200 ms */
 typedef struct ustruct_3 {
     int field_0;
     unsigned int field_4;
@@ -6,12 +6,12 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern char g_434d30;
-extern unsigned short g_43b62e;
-extern int g_43b630;
-extern unsigned short g_43b652;
-extern unsigned short g_43ca08;
+extern int g_front_buffer;
+extern char g_weather;
+extern unsigned short g_in_transition;
+extern int g_back_buffer;
+extern unsigned short g_weather_erase;
+extern unsigned short g_weather_draw_only;
 
 void trans_in_9(void)
 {
@@ -55,18 +55,18 @@ void trans_in_9(void)
     char v17;  // [bp-0x4]
 
     v19 = 1;
-    g_43b62e = 1;
-    v16 = g_434d30;
-    if (g_434d30)
+    g_in_transition = 1;
+    v16 = g_weather;
+    if (g_weather)
     {
-        g_43b652 = 1;
-        sub_4165d0();
+        g_weather_erase = 1;
+        weather_redraw();
     }
     pal_restore();
-    v9 = sub_41cdb0(g_43487c) + 1064;
+    v9 = mem_lock(g_front_buffer) + 1064;
     i = 1;
     v10 = 0;
-    v11 = sub_41cdb0(g_43b630) + 1064;
+    v11 = mem_lock(g_back_buffer) + 1064;
     count = GetTickCount();
     do
     {
@@ -139,13 +139,13 @@ void trans_in_9(void)
             if (v16)
             {
                 v22 = 1;
-                g_43ca08 = 1;
-                g_434d30 = v16;
-                sub_4165d0();
+                g_weather_draw_only = 1;
+                g_weather = v16;
+                weather_redraw();
                 blit_back_to_front(NULL);
-                g_43b652 = 1;
-                g_434d30 = v16;
-                sub_4165d0();
+                g_weather_erase = 1;
+                g_weather = v16;
+                weather_redraw();
             }
             else
             {
@@ -153,14 +153,14 @@ void trans_in_9(void)
             }
         }
     } while (i);
-    sub_41cdd0(g_43487c);
-    sub_41cdd0(g_43b630);
+    mem_unlock(g_front_buffer);
+    mem_unlock(g_back_buffer);
     if (v16)
     {
-        g_43ca08 = 1;
-        g_434d30 = v16;
-        sub_4165d0();
+        g_weather_draw_only = 1;
+        g_weather = v16;
+        weather_redraw();
     }
-    g_43b62e = 0;
+    g_in_transition = 0;
     return;
 }

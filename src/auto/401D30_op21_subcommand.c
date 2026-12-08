@@ -1,7 +1,7 @@
 /* op21_subcommand @ 0x401D30 -- bytecode 21: sub-commands (08 = wait u32 ms) */
-extern int g_43487c;
-extern int g_43be7c;
-extern unsigned short g_43c64a;
+extern int g_front_buffer;
+extern int g_font;
+extern unsigned short g_script_stop;
 
 char * op21_subcommand(char *a0)
 {
@@ -17,35 +17,35 @@ char * op21_subcommand(char *a0)
     switch (*a0)
     {
     case 0:
-        g_43c64a = 1;
+        g_script_stop = 1;
         return v0;
     case 1:
-        sub_40e620(_INSERT(a0, 0, *v0));
-        sub_41cdc0(g_43487c);
-        v2 = sub_41cdc0(g_43be7c);
+        history_push(_INSERT(a0, 0, *v0));
+        mem_wire(g_front_buffer);
+        v2 = mem_wire(g_font);
         v3 = _INSERT(v2, 0, v0[2]);
         *(unsigned short *)&v4 = v0[1];
         msg_show(_INSERT(0, 0, *v0), v4, v3);
-        sub_41cde0(g_43be7c);
-        sub_41cde0(g_43487c);
+        mem_unwire(g_font);
+        mem_unwire(g_front_buffer);
         return v0 + 3;
     case 2:
-        sub_40e620(_INSERT(a0, 0, *v0));
-        sub_41cdc0(g_43487c);
-        v7 = sub_41cdc0(g_43be7c);
+        history_push(_INSERT(a0, 0, *v0));
+        mem_wire(g_front_buffer);
+        v7 = mem_wire(g_font);
         v8 = _INSERT(v7, 0, v0[2]);
         *(unsigned short *)&v9 = v0[1];
-        sub_401ff0(_INSERT(0, 0, *v0), v9, v8);
-        sub_41cde0(g_43be7c);
-        sub_41cde0(g_43487c);
+        msg_show_wave_v(_INSERT(0, 0, *v0), v9, v8);
+        mem_unwire(g_font);
+        mem_unwire(g_front_buffer);
         return v0 + 3;
     case 3:
-        sub_402ba0();
+        title2_card();
         return v0;
     case 4: case 5: case 6: case 7:
         return v0;
     case 8:
-        return sub_401e60(v0);
+        return op21_wait_ms(v0);
     default:
         return v0;
     }

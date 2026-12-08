@@ -6,18 +6,18 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern char g_434890;
-extern char g_436f87;
-extern unsigned short g_43b628;
-extern HPALETTE g_43bdf8;
-extern char g_43c650;
+extern char g_pal_cur;
+extern char g_disp_state;
+extern unsigned short g_bpp;
+extern HPALETTE g_hpal;
+extern char g_pal_disp;
 
 void pal_restore(void)
 {
-    sub_4039e0(&g_43c650, &g_434890);
-    AnimatePalette(g_43bdf8, 0, 236, &g_43c650);
-    if (g_43b628 > 8)
+    pal_copy_all(&g_pal_disp, &g_pal_cur);
+    AnimatePalette(g_hpal, 0, 236, &g_pal_disp);
+    if (g_bpp > 8)
         blit_back_to_front(NULL);
-    g_436f87 = 1;
+    g_disp_state = 1;
     return;
 }

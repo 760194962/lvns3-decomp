@@ -6,13 +6,13 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern char g_434d30;
-extern unsigned short g_43b62e;
-extern int g_43b630;
-extern unsigned short g_43b652;
-extern unsigned short g_43ca08;
-extern char g_43ca40;
+extern int g_front_buffer;
+extern char g_weather;
+extern unsigned short g_in_transition;
+extern int g_back_buffer;
+extern unsigned short g_weather_erase;
+extern unsigned short g_weather_draw_only;
+extern char g_dirty_rect;
 
 void trans_in_13(void)
 {
@@ -81,18 +81,18 @@ void trans_in_13(void)
     char v29;  // [bp-0x4]
 
     v31 = 1;
-    g_43b62e = 1;
-    v24 = g_434d30;
-    if (g_434d30)
+    g_in_transition = 1;
+    v24 = g_weather;
+    if (g_weather)
     {
-        g_43b652 = 1;
-        sub_4165d0();
+        g_weather_erase = 1;
+        weather_redraw();
     }
     pal_restore();
-    v16 = sub_41cdb0(g_43487c) + 1064;
+    v16 = mem_lock(g_front_buffer) + 1064;
     i = 1;
     v12 = 0;
-    v15 = sub_41cdb0(g_43b630) + 1064;
+    v15 = mem_lock(g_back_buffer) + 1064;
     count = GetTickCount();
     do
     {
@@ -106,10 +106,10 @@ void trans_in_13(void)
         if (v12 != v25)
         {
             v12 = v25;
-            v27 = v25 * (short)sub_41caa0(0) >> 15;
+            v27 = v25 * (short)sin_half_deg(0) >> 15;
             if (v27 > 320)
                 v27 = 320;
-            v28 = v25 * (short)sub_41cb00(0) >> 15;
+            v28 = v25 * (short)cos_half_deg(0) >> 15;
             v20 = v28;
             if (v28 > 240)
                 v28 = 240;
@@ -117,10 +117,10 @@ void trans_in_13(void)
             do
             {
                 *(unsigned short *)&v34 = j;
-                v26 = v25 * (short)sub_41cb00(v34) >> 15;
+                v26 = v25 * (short)cos_half_deg(v34) >> 15;
                 if (v26 > 240)
                     v26 = 240;
-                v23 = v25 * (short)sub_41caa0(v34) >> 15;
+                v23 = v25 * (short)sin_half_deg(v34) >> 15;
                 if (v23 > 320)
                     v23 = 320;
                 if (v26 == v28)
@@ -246,30 +246,30 @@ void trans_in_13(void)
             if (v24)
             {
                 v34 = 1;
-                g_43ca08 = 1;
-                g_434d30 = v24;
-                sub_4165d0();
+                g_weather_draw_only = 1;
+                g_weather = v24;
+                weather_redraw();
                 blit_back_to_front(NULL);
-                g_43b652 = 1;
-                g_434d30 = v24;
-                sub_4165d0();
+                g_weather_erase = 1;
+                g_weather = v24;
+                weather_redraw();
             }
             else
             {
-                sub_403a70(&g_43ca40, 320 - v20, 240 - v20, v20 + 320, v20 + 240);
-                blit_back_to_front(&g_43ca40);
+                rect_set(&g_dirty_rect, 320 - v20, 240 - v20, v20 + 320, v20 + 240);
+                blit_back_to_front(&g_dirty_rect);
             }
         }
     } while (i);
-    sub_41cdd0(g_43b630);
-    sub_41cdd0(g_43487c);
+    mem_unlock(g_back_buffer);
+    mem_unlock(g_front_buffer);
     if (v24)
     {
-        g_43ca08 = 1;
-        g_434d30 = v24;
-        sub_4165d0();
+        g_weather_draw_only = 1;
+        g_weather = v24;
+        weather_redraw();
     }
-    g_43b62e = 0;
+    g_in_transition = 0;
     show_back();
     return;
 }

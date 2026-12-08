@@ -7,27 +7,27 @@ typedef struct st_405930_0 {
 } st_405930_0;
 
 extern char g_425b60;
-extern char g_434890;
+extern char g_pal_cur;
 extern char g_434891;
 extern char g_434892;
-extern struct_g_434d32 g_434d32;
-extern struct_g_434d3e g_434d3e;
-extern char g_434d4a;
-extern char g_434d4b;
+extern struct_g_434d32 g_chr_order;
+extern struct_g_434d3e g_script_pos;
+extern char g_bg_shown;
+extern char g_bg_stored;
 extern char g_434d4c;
 extern char g_434d4d;
-extern char g_434d5a;
+extern char g_color_filter;
 extern char g_434dee;
 extern char g_434e0b;
 extern char g_434e29;
-extern unsigned int g_43b630;
-extern unsigned int g_43b680;
-extern unsigned int g_43be28;
+extern unsigned int g_back_buffer;
+extern unsigned int g_pal_base;
+extern unsigned int g_chr_pal_slot;
 extern unsigned int g_43be2c;
-extern int g_43be74;
-extern unsigned short g_43be84;
-extern char g_43bea0;
-extern char g_43c270;
+extern int g_bg_buf;
+extern unsigned short g_game_mode;
+extern char g_pal_bg;
+extern char g_pal_prev;
 
 void bg_load(char a0)
 {
@@ -42,52 +42,52 @@ void bg_load(char a0)
     char v1;  // [bp-0x24]
     char v2;  // [bp-0x20]
 
-    sub_4039e0(&g_43c270, &g_434890);
+    pal_copy_all(&g_pal_prev, &g_pal_cur);
     g_434d4c = 0xff;
     g_434d4d = 0xff;
-    iter = &g_434d32.field_0;
+    iter = &g_chr_order.field_0;
     do
     {
         iter->field_0 = 0xffff;
         iter = &iter->field_2;
         iter->field_1a = 0xffff;
-    } while (iter < &g_434d3e.field_0);
+    } while (iter < &g_script_pos.field_0);
     v5 = _INSERT(v4, 0, a0);
     g_43be2c = 0xffffffff;
-    g_43be28 = 0xffffffff;
-    g_434d5a = 0;
-    v6 = g_43be74;
-    g_434d4b = a0;
+    g_chr_pal_slot = 0xffffffff;
+    g_color_filter = 0;
+    v6 = g_bg_buf;
+    g_bg_stored = a0;
     if (v6)
-        sub_403500(&g_43be74);
+        handle_free(&g_bg_buf);
     if (!(char)v5)
     {
         g_434892 = 0;
         g_434891 = 0;
-        g_434890 = 0;
+        g_pal_cur = 0;
         screen_fill(0);
     }
     else if ((char)v5 == 254)
     {
         g_434892 = 0xff;
         g_434891 = 0xff;
-        g_434890 = 0xff;
+        g_pal_cur = 0xff;
         screen_fill(0);
     }
     else if ((char)v5 == 253)
     {
-        g_434890 = 0xff;
+        g_pal_cur = 0xff;
         g_434892 = 0;
         g_434891 = 0;
         screen_fill(0);
     }
     else if ((char)v5 == 252)
     {
-        sub_4086a0(0);
+        blood_slash(0);
     }
     else if ((char)v5 == 251)
     {
-        g_434890 = 0xff;
+        g_pal_cur = 0xff;
         g_434891 = 120;
         g_434892 = 0;
         screen_fill(0);
@@ -95,7 +95,7 @@ void bg_load(char a0)
     else
     {
         v8 = (char)(_INSERT((char)v5, 1, 0) % 50);
-        if (g_43be84 == 4)
+        if (g_game_mode == 4)
         {
             if (v8 == 0x11 || v8 == 18 || v8 == 33 || v8 == 0x22)
             {
@@ -148,23 +148,23 @@ LABEL_405b2c:
                 }
             }
         }
-        sub_41dd20(&v2, "S%02d%c.LF2", v8, *(char *)(unsigned short)&(&g_425b60)[(char)v5 / 50]);
-        v0 = sub_40c6b0(&v2, &v1, 0);
-        sub_403cb0(g_43b630);
-        sub_40bcc0(g_43b630, v0, 0, 0, 0);
-        sub_403500(&v0);
-        sub_405f80(v5, &g_434890);
+        str_format(&v2, "S%02d%c.LF2", v8, *(char *)(unsigned short)&(&g_425b60)[(char)v5 / 50]);
+        v0 = pak_load(&v2, &v1, 0);
+        fill_buffer(g_back_buffer);
+        lf2_draw(g_back_buffer, v0, 0, 0, 0);
+        handle_free(&v0);
+        weather_set_palette(v5, &g_pal_cur);
     }
-    g_43be74 = sub_41cbc0(0x4b000, "BACK GRP");
-    sub_405e40(g_43be74, g_43b630);
-    g_434d4a = v5;
-    g_434d4b = v5;
-    sub_4039e0(&g_43bea0, &g_434890);
-    v9 = sub_403a20(&g_43b680, &g_434890, 0, 124);
+    g_bg_buf = mem_alloc(0x4b000, "BACK GRP");
+    bg_backup(g_bg_buf, g_back_buffer);
+    g_bg_shown = v5;
+    g_bg_stored = v5;
+    pal_copy_all(&g_pal_bg, &g_pal_cur);
+    v9 = pal_copy_range(&g_pal_base, &g_pal_cur, 0, 124);
     if (g_434dee)
     {
         v10 = _INSERT(v9, 0, g_434dee);
-        sub_406160(v10, 0);
+        pal_apply_filter(v10, 0);
         g_434dee = 0;
     }
     return;

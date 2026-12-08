@@ -2,12 +2,12 @@
 extern int g_4250b8;
 extern int g_4250bc;
 extern Byte g_4250c0;
-extern unsigned short g_432352;
-extern unsigned int g_432360;
-extern unsigned int g_432384;
-extern unsigned int g_434880;
-extern char g_434d42;
-extern unsigned int g_43c630;
+extern unsigned short g_cd_loop;
+extern unsigned int g_cd_status;
+extern unsigned int g_hwnd;
+extern unsigned int g_cd_state;
+extern char g_cd_current;
+extern unsigned int g_cd_device;
 
 void cd_open(unsigned int a0)
 {
@@ -22,36 +22,36 @@ void cd_open(unsigned int a0)
 
     auxGetNumDevs();
     if (!a0)
-        g_434d42 = 0xff;
-    g_432360 = 4;
-    g_434880 = 0;
+        g_cd_current = 0xff;
+    g_cd_status = 4;
+    g_cd_state = 0;
     v4 = "cdaudio";
-    g_432352 = 1;
-    v2 = g_432384;
+    g_cd_loop = 1;
+    v2 = g_hwnd;
     v6 = mciSendCommandA(0, 2051, 0x2001, &v2);
     if (v6)
     {
-        g_43c630 = 0;
-        g_432360 = 0;
+        g_cd_device = 0;
+        g_cd_status = 0;
         if (a0)
             return;
         if (v6 != 265 && v6 != 291)
-            sub_41dd20(v5, g_4250b8);
+            str_format(v5, g_4250b8);
         else
-            sub_41dd20(v5, "%s%s", g_4250b8, g_4250bc);
+            str_format(v5, "%s%s", g_4250b8, g_4250bc);
         ShowCursor(1);
-        MessageBoxA(g_432384, v5, &g_4250c0, MB_ICONSTOP);
+        MessageBoxA(g_hwnd, v5, &g_4250c0, MB_ICONSTOP);
         ShowCursor(0);
         return;
     }
     else
     {
-        v7 = g_432360;
-        g_43c630 = v3;
+        v7 = g_cd_status;
+        g_cd_device = v3;
         if (v7 != 4)
             return;
         v1 = 10;
-        v0 = g_432384;
+        v0 = g_hwnd;
         mciSendCommandA(v3, 2061, 0x400, &v0);
         return;
     }

@@ -6,12 +6,12 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern char g_434d30;
-extern unsigned short g_43b62e;
-extern int g_43b630;
-extern unsigned short g_43b652;
-extern unsigned short g_43ca08;
+extern int g_front_buffer;
+extern char g_weather;
+extern unsigned short g_in_transition;
+extern int g_back_buffer;
+extern unsigned short g_weather_erase;
+extern unsigned short g_weather_draw_only;
 
 void trans_in_18(void)
 {
@@ -51,18 +51,18 @@ void trans_in_18(void)
     char v18;  // [bp-0x4]
 
     v20 = 1;
-    g_43b62e = 1;
-    v17 = g_434d30;
-    if (g_434d30)
+    g_in_transition = 1;
+    v17 = g_weather;
+    if (g_weather)
     {
-        g_43b652 = 1;
-        sub_4165d0();
+        g_weather_erase = 1;
+        weather_redraw();
     }
     pal_restore();
-    v10 = sub_41cdb0(g_43487c) + 1064;
+    v10 = mem_lock(g_front_buffer) + 1064;
     iter = &v9;
     v22 = 120;
-    for (v11 = sub_41cdb0(g_43b630) + 1064; v22; iter += 1)
+    for (v11 = mem_lock(g_back_buffer) + 1064; v22; iter += 1)
     {
         v22 -= 1;
         *iter = 0;
@@ -72,10 +72,10 @@ void trans_in_18(void)
     {
         v13 = j;
         k = 0;
-        v15 = sub_403ff0();
+        v15 = tick();
         do
         {
-            v25 = sub_403860(2);
+            v25 = random_byte(2);
             v26 = (int)(v25 * 30 + ((int)(v25 * 30) >> 31 & 0xff)) >> 8;
             while (1)
             {
@@ -119,13 +119,13 @@ void trans_in_18(void)
         {
             *(char *)&v23 = v17;
             v24 = 1;
-            g_43ca08 = 1;
-            g_434d30 = v17;
-            sub_4165d0();
+            g_weather_draw_only = 1;
+            g_weather = v17;
+            weather_redraw();
             blit_back_to_front(NULL);
-            g_43b652 = 1;
-            g_434d30 = v23;
-            sub_4165d0();
+            g_weather_erase = 1;
+            g_weather = v23;
+            weather_redraw();
         }
         else
         {
@@ -134,14 +134,14 @@ void trans_in_18(void)
         wait_since(v15, 4);
         j = v13 - 1;
     } while (j);
-    sub_41cdd0(g_43b630);
-    sub_41cdd0(g_43487c);
+    mem_unlock(g_back_buffer);
+    mem_unlock(g_front_buffer);
     if (v17)
     {
-        g_43ca08 = 1;
-        g_434d30 = v17;
-        sub_4165d0();
+        g_weather_draw_only = 1;
+        g_weather = v17;
+        weather_redraw();
     }
-    g_43b62e = 0;
+    g_in_transition = 0;
     return;
 }

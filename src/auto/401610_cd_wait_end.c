@@ -1,11 +1,11 @@
 /* cd_wait_end @ 0x401610 -- poll MCI mode every 600 ms until a one-shot track stops */
-extern unsigned short g_432352;
-extern unsigned int g_432360;
-extern unsigned int g_432384;
-extern unsigned int g_434880;
-extern char g_434d42;
-extern unsigned int g_43c630;
-extern unsigned short g_43c648;
+extern unsigned short g_cd_loop;
+extern unsigned int g_cd_status;
+extern unsigned int g_hwnd;
+extern unsigned int g_cd_state;
+extern char g_cd_current;
+extern unsigned int g_cd_device;
+extern unsigned short g_cd_present;
 
 void cd_wait_end(void)
 {
@@ -15,12 +15,12 @@ void cd_wait_end(void)
     unsigned int v1;  // [bp-0xc]
     unsigned int v2;  // [bp-0x8]
 
-    if (g_434880 != 1)
+    if (g_cd_state != 1)
         return;
-    if (g_432360 == 4 && g_43c648 == 1 && g_434d42 != 0xff && !g_432352)
+    if (g_cd_status == 4 && g_cd_present == 1 && g_cd_current != 0xff && !g_cd_loop)
     {
-        v4 = g_43c630;
-        v5 = g_432384;
+        v4 = g_cd_device;
+        v5 = g_hwnd;
         while (1)
         {
             v0 = v5;
@@ -29,8 +29,8 @@ void cd_wait_end(void)
             if (v1 == 525)
                 break;
             wait_ticks(60);
-            v4 = g_43c630;
-            v5 = g_432384;
+            v4 = g_cd_device;
+            v5 = g_hwnd;
         }
     }
     cd_stop();

@@ -1,12 +1,12 @@
-/* text_draw_glyph @ 0x414540 -- glyph with shadow at (+2,+2) */
-extern unsigned short g_4324f2;
-extern unsigned short g_4324f4;
-extern unsigned int g_4324fc;
-extern int g_43487c;
-extern int g_43be7c;
+/* text_draw_glyph @ 0x414540 -- glyph into the FRONT buffer, shadow at (+2,+2) per pixel */
+extern unsigned short g_fb_width;
+extern unsigned short g_fb_height;
+extern unsigned int g_front_pixels;
+extern int g_front_buffer;
+extern int g_font;
 extern unsigned int g_43c62c;
 extern unsigned int g_43c63c;
-extern int g_43ca40;
+extern int g_dirty_rect;
 
 void text_draw_glyph(unsigned short a0, unsigned short a1, short a2, unsigned short a3, unsigned short a4)
 {
@@ -136,21 +136,21 @@ void text_draw_glyph(unsigned short a0, unsigned short a1, short a2, unsigned sh
     }
     else if (!a2)
     {
-        sub_403a90(&g_43ca40, (short)v15, (short)v17, (unsigned short)v15 + 26, (unsigned short)v17 + 26);
+        rect_expand(&g_dirty_rect, (short)v15, (short)v17, (unsigned short)v15 + 26, (unsigned short)v17 + 26);
         return;
     }
     else
     {
-        v12 = sub_41cdb0(g_43be7c);
-        g_43c62c = sub_41cdb0(g_43487c);
+        v12 = mem_lock(g_font);
+        g_43c62c = mem_lock(g_front_buffer);
         v18 = (short)v17;
         g_43c63c = g_43c62c + 40;
         v19 = g_43c63c + 0x400;
         v12 += (a2 - 1) * 72;
-        g_4324fc = v19;
+        g_front_pixels = v19;
         v10 = v18;
         v11 = (short)v15;
-        v20 = g_4324f2 * (g_4324f4 - v18 - 1) + v19 + v11;
+        v20 = g_fb_width * (g_fb_height - v18 - 1) + v19 + v11;
         v9 = v20;
         if (a3 != 0xffff)
         {
@@ -161,7 +161,7 @@ void text_draw_glyph(unsigned short a0, unsigned short a1, short a2, unsigned sh
             v8 = v22 | 0x202 | v114 * 0x200000 & 0x200000 | v23 * 0x40000 & 0x40000;
             v7 = v19;
             v6 = v20;
-            v5 = g_4324f2;
+            v5 = g_fb_width;
             v4 = v18;
             v3 = &v8;
             v2 = &v13;
@@ -259,7 +259,7 @@ LABEL_4146c8:
                 v8 = v54 | 0x202 | v114 * 0x200000 & 0x200000 | v23 * 0x40000 & 0x40000;
                 v7 = v19;
                 v6 = v20;
-                v5 = g_4324f2;
+                v5 = g_fb_width;
                 v4 = v18;
                 v3 = &v8;
                 v2 = &v13;
@@ -328,7 +328,7 @@ LABEL_4146c8:
                 v8 = v84 | 0x202 | v114 * 0x200000 & 0x200000 | v23 * 0x40000 & 0x40000;
                 v7 = v19;
                 v6 = v20;
-                v5 = g_4324f2;
+                v5 = g_fb_width;
                 v4 = v18;
                 v3 = &v8;
                 v2 = &v13;
@@ -392,9 +392,9 @@ LABEL_4146c8:
                 } while (k);
             }
         }
-        sub_403a90(&g_43ca40, v11, v10, v11 + 26, v10 + 26);
-        sub_41cdd0(g_43487c);
-        sub_41cdd0(g_43be7c);
+        rect_expand(&g_dirty_rect, v11, v10, v11 + 26, v10 + 26);
+        mem_unlock(g_front_buffer);
+        mem_unlock(g_font);
         return;
     }
 }

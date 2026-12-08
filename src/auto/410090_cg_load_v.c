@@ -1,20 +1,20 @@
 /* cg_load_v @ 0x410090 -- event CG V%02x.LF2 */
 extern char g_426d28;
-extern unsigned int g_434890;
+extern unsigned int g_pal_cur;
 extern char g_434bd8;
 extern char g_434bf4;
-extern char g_434d4a;
+extern char g_bg_shown;
 extern char g_434d4c;
 extern char g_434d4d;
-extern char g_434d5a;
+extern char g_color_filter;
 extern char g_434d61;
 extern char g_434dee;
 extern char g_434e29;
-extern unsigned int g_43b630;
-extern unsigned int g_43b680;
-extern unsigned int g_43be28;
+extern unsigned int g_back_buffer;
+extern unsigned int g_pal_base;
+extern unsigned int g_chr_pal_slot;
 extern unsigned int g_43be2c;
-extern unsigned short g_43be84;
+extern unsigned short g_game_mode;
 
 void cg_load_v(unsigned short a0)
 {
@@ -34,19 +34,19 @@ void cg_load_v(unsigned short a0)
     unsigned int v7;  // [bp-0x24]
     char v8;  // [bp-0x20]
 
-    sub_4218c0(0, v3, v4, v5);
+    chr_pal_lock(0, v3, v4, v5);
     g_43be2c = 0xffffffff;
-    g_43be28 = 0xffffffff;
+    g_chr_pal_slot = 0xffffffff;
     g_434e29 = 0;
-    g_434d4a = 0xff;
-    sub_405db0();
+    g_bg_shown = 0xff;
+    bg_free();
     g_434d4d = 0xff;
     v9 = a0;
     if (g_434d4c == (char)v9)
         return;
     g_434d4c = v9;
-    g_434d5a = 0;
-    sub_403cb0(g_43b630);
+    g_color_filter = 0;
+    fill_buffer(g_back_buffer);
     if (v9)
     {
         if (v9 >= 128 && v9 <= 134)
@@ -57,16 +57,16 @@ void cg_load_v(unsigned short a0)
         }
         else
         {
-            if (g_43be84 == 4 && (v9 == 0x11 || v9 == 18))
+            if (g_game_mode == 4 && (v9 == 0x11 || v9 == 18))
                 v9 = (unsigned short)-((g_434d61 & 1) < 1) + 18;
             v2 = v9;
             v1 = "V%02x.LF2";
             v0 = &v8;
         }
-        sub_41dd20(v0, v1, v2);
-        v6 = sub_40c6b0(&v8, &v7, 0);
-        sub_40bcc0(g_43b630, v6, 0, 0, 0);
-        sub_403500(&v6);
+        str_format(v0, v1, v2);
+        v6 = pak_load(&v8, &v7, 0);
+        lf2_draw(g_back_buffer, v6, 0, 0, 0);
+        handle_free(&v6);
         if (v9 >= 128 && v9 <= 134)
         {
             v10 = &g_434bd8;
@@ -75,21 +75,21 @@ void cg_load_v(unsigned short a0)
             {
                 v12 = v11 + 3;
                 v13 = v10 + 4;
-                sub_40e770(v10, v11[2], v11[1], v14);
+                pal_set_entry(v10, v11[2], v11[1], v14);
                 v10 = v13;
                 v11 = v12;
             } while (v10 < &g_434bf4);
         }
-        if (g_43be84 == 4)
+        if (g_game_mode == 4)
         {
-            sub_410930(0);
-            sub_4108f0();
+            album_add(0);
+            album_save();
         }
     }
-    sub_403a20(&g_43b680, &g_434890, 0, 220);
+    pal_copy_range(&g_pal_base, &g_pal_cur, 0, 220);
     if (!g_434dee)
         return;
-    sub_406160(g_434dee, 0);
+    pal_apply_filter(g_434dee, 0);
     g_434dee = 0;
     return;
 }

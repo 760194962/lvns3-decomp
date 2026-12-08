@@ -1,13 +1,13 @@
 /* cd_play @ 0x401230 -- play music n (table 0x428540 + 2 = CD track); loop flag cuts 187 frames early */
-extern char g_428540;
-extern unsigned short g_432352;
-extern unsigned int g_432360;
-extern unsigned int g_432384;
-extern unsigned int g_434880;
-extern char g_434d42;
-extern unsigned int g_43c630;
-extern unsigned short g_43c634;
-extern unsigned short g_43c648;
+extern char g_music_to_track;
+extern unsigned short g_cd_loop;
+extern unsigned int g_cd_status;
+extern unsigned int g_hwnd;
+extern unsigned int g_cd_state;
+extern char g_cd_current;
+extern unsigned int g_cd_device;
+extern unsigned short g_cd_holdoff;
+extern unsigned short g_cd_present;
 
 void cd_play(char a0)
 {
@@ -35,46 +35,46 @@ void cd_play(char a0)
 
     if (a0 == 0xff)
         return;
-    v17 = g_434880;
-    if (a0 == g_434d42 && g_434880 == 1)
+    v17 = g_cd_state;
+    if (a0 == g_cd_current && g_cd_state == 1)
         return;
-    if (!g_43c648)
+    if (!g_cd_present)
     {
-        g_432352 = 1;
-        g_434d42 = a0;
-        g_434880 = 1;
+        g_cd_loop = 1;
+        g_cd_current = a0;
+        g_cd_state = 1;
         return;
     }
-    v18 = g_432360;
-    if (!g_432360)
+    v18 = g_cd_status;
+    if (!g_cd_status)
     {
         cd_open(1);
-        v17 = g_434880;
-        v18 = g_432360;
+        v17 = g_cd_state;
+        v18 = g_cd_status;
     }
     if (v18 != 4)
     {
-        g_432352 = 1;
-        g_434d42 = a0;
-        g_434880 = 1;
+        g_cd_loop = 1;
+        g_cd_current = a0;
+        g_cd_state = 1;
         return;
     }
     if (v17 == 1)
         cd_stop();
-    g_434d42 = a0;
-    v3 = g_432384;
+    g_cd_current = a0;
+    v3 = g_hwnd;
     v6 = 10;
-    v0 = *&(&g_428540)[a0] + 1;
-    mciSendCommandA(g_43c630, 2061, 0x400, &v3);
-    v4 = g_432384;
+    v0 = *&(&g_music_to_track)[a0] + 1;
+    mciSendCommandA(g_cd_device, 2061, 0x400, &v3);
+    v4 = g_hwnd;
     v15 = v0 + 1;
-    mciSendCommandA(g_43c630, 2055, 0x8, &v14);
-    v5 = g_432384;
+    mciSendCommandA(g_cd_device, 2055, 0x8, &v14);
+    v5 = g_hwnd;
     v6 = 2;
-    mciSendCommandA(g_43c630, 2061, 0x400, &v5);
+    mciSendCommandA(g_cd_device, 2061, 0x400, &v5);
     v13 = v15;
     v12 = 1;
-    mciSendCommandA(g_43c630, 2068, 0x110, &v10);
+    mciSendCommandA(g_cd_device, 2068, 0x110, &v10);
     v19 = v11 >> 16;
     v0 += 1;
     v20 = v11;
@@ -115,15 +115,15 @@ void cd_play(char a0)
         }
     }
 LABEL_4013f7:
-    v3 = g_432384;
+    v3 = g_hwnd;
     v6 = 10;
-    mciSendCommandA(g_43c630, 2061, 0x400, &v3);
-    v7 = g_432384;
+    mciSendCommandA(g_cd_device, 2061, 0x400, &v3);
+    v7 = g_hwnd;
     v8 = v0;
     v9 = ((char)v19 * 0x10000 | node) * 0x100 | iter * 0x10000 | v8;
-    if (!mciSendCommandA(g_43c630, 2054, 0xd, &v7))
-        g_434880 = 1;
-    g_43c634 = 10;
-    g_432352 = v16;
+    if (!mciSendCommandA(g_cd_device, 2054, 0xd, &v7))
+        g_cd_state = 1;
+    g_cd_holdoff = 10;
+    g_cd_loop = v16;
     return;
 }

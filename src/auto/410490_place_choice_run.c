@@ -10,10 +10,10 @@ extern char g_434e10;
 extern char g_434e11;
 extern char g_434e1d;
 extern unsigned short g_434e36;
-extern unsigned short g_43be70;
-extern unsigned int g_43be80;
-extern unsigned short g_43c64a;
-extern struct_g_43ca40 g_43ca40;
+extern unsigned short g_skip;
+extern unsigned int g_msg_data;
+extern unsigned short g_script_stop;
+extern struct_g_43ca40 g_dirty_rect;
 
 unsigned int place_choice_run(char *a0)
 {
@@ -56,14 +56,14 @@ unsigned int place_choice_run(char *a0)
         }
         v7 += 1;
     } while (v7 < 12);
-    sub_40e620(*&v1[0]);
-    v13 = sub_41cdc0(g_43be80);
+    history_push(*&v1[0]);
+    v13 = mem_wire(g_msg_data);
     msg_run(16, 10, *(short *)(v13 + *&v1[0] * 2 + 2) + v13, 229, 228, 1, 1);
-    blit_back_to_front(&g_43ca40.field_0);
+    blit_back_to_front(&g_dirty_rect.field_0);
     g_434e36 = g_434e36 + 12;
-    if (g_43c64a)
+    if (g_script_stop)
     {
-        sub_41cde0(g_43be80);
+        mem_unwire(g_msg_data);
         return 0;
     }
     i = 0;
@@ -79,15 +79,15 @@ unsigned int place_choice_run(char *a0)
             *(unsigned int *)&(&v5)[4 * idx] = v17 + v13;
         } while ((short)v6 > (short)i);
     }
-    g_43be70 = 0;
-    v18 = sub_4157d0(&v5, v6, &v2, -0x1, 0, 1, 1) & 0xff;
-    v0 = g_43be80;
+    g_skip = 0;
+    v18 = menu_run(&v5, v6, &v2, -0x1, 0, 1, 1) & 0xff;
+    v0 = g_msg_data;
     g_434e10 = (&v3)[v18];
-    sub_41cde0(v0);
-    g_43be70 = 0;
-    if (!g_43c64a)
+    mem_unwire(v0);
+    g_skip = 0;
+    if (!g_script_stop)
     {
-        sub_40e620(*(int *)&v1[1 + v18]);
+        history_push(*(int *)&v1[1 + v18]);
         return &v8[1 + *(short *)&(&v4)[2 * v18]];
     }
     return 0;

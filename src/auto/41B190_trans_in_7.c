@@ -6,13 +6,13 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern char g_434d30;
-extern unsigned short g_43b62e;
-extern int g_43b630;
-extern unsigned short g_43b652;
-extern unsigned short g_43ca08;
-extern unsigned int g_43ca40;
+extern int g_front_buffer;
+extern char g_weather;
+extern unsigned short g_in_transition;
+extern int g_back_buffer;
+extern unsigned short g_weather_erase;
+extern unsigned short g_weather_draw_only;
+extern unsigned int g_dirty_rect;
 
 void trans_in_7(void)
 {
@@ -54,23 +54,23 @@ void trans_in_7(void)
     char v20;  // [bp-0x4]
 
     v22 = 1;
-    g_43b62e = 1;
-    v18 = g_434d30;
-    if (g_434d30)
+    g_in_transition = 1;
+    v18 = g_weather;
+    if (g_weather)
     {
-        g_43b652 = 1;
-        sub_4165d0();
+        g_weather_erase = 1;
+        weather_redraw();
     }
     pal_restore();
-    v9 = sub_41cdb0(g_43487c) + 1064;
+    v9 = mem_lock(g_front_buffer) + 1064;
     v17 = 0;
     v13 = 56;
-    v10 = sub_41cdb0(g_43b630) + 1064;
+    v10 = mem_lock(g_back_buffer) + 1064;
     do
     {
         v14 = v13;
-        v16 = sub_403ff0();
-        sub_403a70(&g_43ca40, 640, 480, 0, 0);
+        v16 = tick();
+        rect_set(&g_dirty_rect, 640, 480, 0, 0);
         v26 = v17;
         v11 = 16;
         do
@@ -106,7 +106,7 @@ void trans_in_7(void)
                 v24 = v1;
                 v25 = v0;
                 v22 = (v8 >> 10 & 1 ? 0xffffffff : 1);
-                sub_403a90(&g_43ca40, v19, 0, v19 + 1, 480);
+                rect_expand(&g_dirty_rect, v19, 0, v19 + 1, 480);
             }
             v26 = (unsigned short)v19 - 15;
             v11 = v12 - 1;
@@ -115,30 +115,30 @@ void trans_in_7(void)
         {
             *(char *)&v23 = v18;
             v24 = 1;
-            g_43ca08 = 1;
-            g_434d30 = v18;
-            sub_4165d0();
+            g_weather_draw_only = 1;
+            g_weather = v18;
+            weather_redraw();
             blit_back_to_front(NULL);
-            g_43b652 = 1;
-            g_434d30 = v23;
-            sub_4165d0();
+            g_weather_erase = 1;
+            g_weather = v23;
+            weather_redraw();
         }
         else
         {
-            blit_back_to_front(&g_43ca40);
+            blit_back_to_front(&g_dirty_rect);
         }
         wait_since(v16, 2);
         v17 += 16;
         v13 = v14 - 1;
     } while ((v14 - 1) * 0x10000);
-    sub_41cdd0(g_43487c);
-    sub_41cdd0(g_43b630);
+    mem_unlock(g_front_buffer);
+    mem_unlock(g_back_buffer);
     if (v18)
     {
-        g_43ca08 = 1;
-        g_434d30 = v18;
-        sub_4165d0();
+        g_weather_draw_only = 1;
+        g_weather = v18;
+        weather_redraw();
     }
-    g_43b62e = 0;
+    g_in_transition = 0;
     return;
 }

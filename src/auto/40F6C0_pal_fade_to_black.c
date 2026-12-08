@@ -1,14 +1,14 @@
 /* pal_fade_to_black @ 0x40F6C0 -- bytecode 72: n x 800 ms */
-extern char g_434d30;
-extern char g_436f87;
-extern unsigned short g_43b628;
-extern unsigned short g_43b62e;
-extern unsigned short g_43b652;
-extern unsigned short g_43bdfc;
-extern unsigned short g_43be70;
-extern unsigned short g_43c264;
-extern unsigned short g_43c624;
-extern unsigned short g_43ca08;
+extern char g_weather;
+extern char g_disp_state;
+extern unsigned short g_bpp;
+extern unsigned short g_in_transition;
+extern unsigned short g_weather_erase;
+extern unsigned short g_can_skip;
+extern unsigned short g_skip;
+extern unsigned short g_auto_skip;
+extern unsigned short g_pal_steps;
+extern unsigned short g_weather_draw_only;
 
 void pal_fade_to_black(short a0)
 {
@@ -20,18 +20,18 @@ void pal_fade_to_black(short a0)
     unsigned int v0;  // [bp-0x8]
     unsigned int count;  // [bp-0x4]
 
-    if (!g_436f87)
+    if (!g_disp_state)
         return;
-    if (g_43be70 != 1 && a0 && (g_43c264 != 1 || g_43bdfc != 1))
+    if (g_skip != 1 && a0 && (g_auto_skip != 1 || g_can_skip != 1))
     {
-        if (g_43b628 > 8)
+        if (g_bpp > 8)
         {
-            g_43b62e = 1;
-            v2 = g_434d30;
-            if (g_434d30)
+            g_in_transition = 1;
+            v2 = g_weather;
+            if (g_weather)
             {
-                g_43b652 = 1;
-                sub_4165d0();
+                g_weather_erase = 1;
+                weather_redraw();
             }
         }
         else
@@ -41,51 +41,51 @@ void pal_fade_to_black(short a0)
         i = 1;
         v0 = 0;
         v4 = a0 * 800;
-        *(unsigned short *)&v0 = g_43c624;
+        *(unsigned short *)&v0 = g_pal_steps;
         count = GetTickCount();
         do
         {
             v5 = GetTickCount() - count;
-            if (g_43be70)
+            if (g_skip)
                 v5 = v4;
             if ((int)v4 <= (int)v5)
             {
                 v5 = v4;
                 i = 0;
             }
-            v6 = (int)(g_43c624 * (v4 - v5)) / (int)v4;
+            v6 = (int)(g_pal_steps * (v4 - v5)) / (int)v4;
             if (v0 != v6 || !i)
             {
                 if (v2)
                 {
-                    g_43ca08 = 1;
-                    g_434d30 = v2;
-                    sub_4165d0();
-                    sub_40f360(v6, 0);
-                    g_434d30 = v2;
-                    g_43b652 = 1;
-                    sub_4165d0();
+                    g_weather_draw_only = 1;
+                    g_weather = v2;
+                    weather_redraw();
+                    pal_scale_all(v6, 0);
+                    g_weather = v2;
+                    g_weather_erase = 1;
+                    weather_redraw();
                 }
                 else
                 {
-                    sub_40f360(v6, 0);
+                    pal_scale_all(v6, 0);
                 }
             }
             v0 = v6;
-            sub_4035d0();
+            pump_messages();
         } while (i);
         if (v2)
         {
-            g_43ca08 = 1;
-            g_434d30 = v2;
-            sub_4165d0();
+            g_weather_draw_only = 1;
+            g_weather = v2;
+            weather_redraw();
         }
-        g_43b62e = 0;
+        g_in_transition = 0;
     }
     else
     {
-        sub_40fb80();
+        pal_set_black();
     }
-    g_436f87 = 0;
+    g_disp_state = 0;
     return;
 }

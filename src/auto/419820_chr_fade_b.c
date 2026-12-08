@@ -6,29 +6,29 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern unsigned short g_429fa0[];
+extern unsigned short g_dither4x4[];
 extern unsigned short g_429fc8[];
-extern int g_43487c;
+extern int g_front_buffer;
 extern char g_434a7c;
 extern char g_434a7d;
 extern char g_434a7e;
 extern unsigned int g_434a80;
-extern char g_434d30;
-extern char g_434d5a;
-extern unsigned short g_436f84;
-extern unsigned short g_43b628;
-extern unsigned short g_43b62e;
-extern int g_43b630;
-extern int g_43b638;
+extern char g_weather;
+extern char g_color_filter;
+extern unsigned short g_force_fade;
+extern unsigned short g_bpp;
+extern unsigned short g_in_transition;
+extern int g_back_buffer;
+extern int g_chr_pal_locked;
 extern int g_43b63c;
-extern unsigned short g_43b652;
-extern unsigned short g_43bdfc;
-extern int g_43be28;
+extern unsigned short g_weather_erase;
+extern unsigned short g_can_skip;
+extern int g_chr_pal_slot;
 extern int g_43be2c;
-extern unsigned short g_43be70;
-extern unsigned short g_43c264;
-extern unsigned short g_43ca08;
-extern char g_43ca40;
+extern unsigned short g_skip;
+extern unsigned short g_auto_skip;
+extern unsigned short g_weather_draw_only;
+extern char g_dirty_rect;
 
 void chr_fade_b(char a0, unsigned int a1)
 {
@@ -79,39 +79,39 @@ void chr_fade_b(char a0, unsigned int a1)
     char v22;  // [bp-0x4]
 
     v23 = 1;
-    if (g_43be70 != 1 && g_436f84 != 1 && (g_43c264 != 1 || g_43bdfc != 1))
+    if (g_skip != 1 && g_force_fade != 1 && (g_auto_skip != 1 || g_can_skip != 1))
     {
-        if (g_43b628 > 8)
+        if (g_bpp > 8)
             a1 *= 2;
-        g_43b62e = 1;
-        v21 = g_434d30;
-        if (g_434d30)
+        g_in_transition = 1;
+        v21 = g_weather;
+        if (g_weather)
         {
-            g_43b652 = 1;
-            sub_4165d0();
+            g_weather_erase = 1;
+            weather_redraw();
         }
-        v13 = sub_41cdb0(g_43487c) + 1064;
+        v13 = mem_lock(g_front_buffer) + 1064;
         v19 = 0;
-        v14 = sub_41cdb0(g_43b630) + 1064;
-        if (g_43b638 != -0x1)
+        v14 = mem_lock(g_back_buffer) + 1064;
+        if (g_chr_pal_locked != -0x1)
         {
-            chr_palette(&v11[3], (int)(g_43b638 + (g_43b638 >> 31 & 0xff)) >> 8);
-            if (g_43be28 != -0x1 && g_43be28 != g_43b638)
+            chr_palette(&v11[3], (int)(g_chr_pal_locked + (g_chr_pal_locked >> 31 & 0xff)) >> 8);
+            if (g_chr_pal_slot != -0x1 && g_chr_pal_slot != g_chr_pal_locked)
             {
-                chr_palette(&v9[3], (int)(g_43be28 + (g_43be28 >> 31 & 0xff)) >> 8);
+                chr_palette(&v9[3], (int)(g_chr_pal_slot + (g_chr_pal_slot >> 31 & 0xff)) >> 8);
                 v19 = 1;
             }
             else
             {
-                chr_palette(&v9[3], (int)(g_43b638 + (g_43b638 >> 31 & 0xff)) >> 8);
+                chr_palette(&v9[3], (int)(g_chr_pal_locked + (g_chr_pal_locked >> 31 & 0xff)) >> 8);
             }
         }
-        else if (g_43be28 != -0x1)
+        else if (g_chr_pal_slot != -0x1)
         {
-            idx = (int)(g_43be28 + (g_43be28 >> 31 & 0xff)) >> 8;
+            idx = (int)(g_chr_pal_slot + (g_chr_pal_slot >> 31 & 0xff)) >> 8;
             chr_palette(&v11[3], idx);
             chr_palette(&v9[3], idx);
-            sub_403a20(&g_434a80, &v11[3], 0, 48);
+            pal_copy_range(&g_434a80, &v11[3], 0, 48);
         }
         if (g_43b63c != -0x1)
         {
@@ -131,20 +131,20 @@ void chr_fade_b(char a0, unsigned int a1)
             idx = (int)(g_43be2c + (g_43be2c >> 31 & 0xff)) >> 8;
             chr_palette(&v12, idx);
             chr_palette(&v10, idx);
-            sub_403a20(&g_434a80, &v11[3], 48, 48);
+            pal_copy_range(&g_434a80, &v11[3], 48, 48);
         }
         if (!v19)
         {
-            if (g_434d5a)
-                sub_406160(g_434d5a, 0);
+            if (g_color_filter)
+                pal_apply_filter(g_color_filter, 0);
             pal_restore();
         }
         i = 0;
         v18 = &g_429fc8[(char)(a0 % 3)];
         do
         {
-            v17 = sub_403ff0();
-            v31 = g_429fa0[i];
+            v17 = tick();
+            v31 = g_dither4x4[i];
             v32 = v31 + *(short *)v18;
             v15 = v32 + v13;
             v16 = v32 + v14;
@@ -185,14 +185,14 @@ void chr_fade_b(char a0, unsigned int a1)
             v29 = v45 >> 18 & 1;
             if (v21)
             {
-                g_43ca08 = 1;
-                g_434d30 = v21;
-                sub_4165d0();
+                g_weather_draw_only = 1;
+                g_weather = v21;
+                weather_redraw();
             }
-            if (g_43b628 > 8 && !((char)i & 1))
+            if (g_bpp > 8 && !((char)i & 1))
                 continue;
             v46 = *(short *)v18;
-            sub_403a70(&g_43ca40, v46, 0, v46 + 320, 480);
+            rect_set(&g_dirty_rect, v46, 0, v46 + 320, 480);
             if (v19)
             {
                 k = 0;
@@ -207,7 +207,7 @@ void chr_fade_b(char a0, unsigned int a1)
                     k = idx;
                 } while (k < 384);
                 pal_restore();
-                if (g_43b628 > 8)
+                if (g_bpp > 8)
                     continue;
                 if (v21)
                 {
@@ -220,31 +220,31 @@ void chr_fade_b(char a0, unsigned int a1)
                 v8 = NULL;
                 goto LABEL_419c51;
             }
-            v8 = &g_43ca40;
+            v8 = &g_dirty_rect;
 LABEL_419c51:
             blit_back_to_front(v8);
             if (v21)
             {
-                g_43b652 = 1;
-                g_434d30 = v21;
-                sub_4165d0();
+                g_weather_erase = 1;
+                g_weather = v21;
+                weather_redraw();
             }
-            if (g_43b628 <= 8 || (char)i & 1)
+            if (g_bpp <= 8 || (char)i & 1)
                 wait_since(v17, a1);
             i += 1;
         } while (i < 16);
-        sub_41cdd0(g_43487c);
-        sub_41cdd0(g_43b630);
+        mem_unlock(g_front_buffer);
+        mem_unlock(g_back_buffer);
         if (v21)
         {
-            g_43ca08 = 1;
-            g_434d30 = v21;
-            sub_4165d0();
+            g_weather_draw_only = 1;
+            g_weather = v21;
+            weather_redraw();
         }
-        g_43b62e = 0;
+        g_in_transition = 0;
         return;
     }
     pal_restore();
-    sub_418c10(a0);
+    show_back_col(a0);
     return;
 }

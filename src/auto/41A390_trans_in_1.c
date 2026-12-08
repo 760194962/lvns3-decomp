@@ -10,13 +10,13 @@ extern char g_429fd8;
 extern char g_429fd9;
 extern char g_42a04e;
 extern char g_42a04f;
-extern int g_43487c;
-extern char g_434d30;
-extern unsigned short g_43b62e;
-extern int g_43b630;
-extern unsigned short g_43b652;
-extern unsigned short g_43ca08;
-extern unsigned int g_43ca40;
+extern int g_front_buffer;
+extern char g_weather;
+extern unsigned short g_in_transition;
+extern int g_back_buffer;
+extern unsigned short g_weather_erase;
+extern unsigned short g_weather_draw_only;
+extern unsigned int g_dirty_rect;
 
 void trans_in_1(void)
 {
@@ -147,24 +147,24 @@ void trans_in_1(void)
     char v27;  // [bp-0x4]
 
     v29 = 1;
-    g_43b62e = 1;
-    v18 = g_434d30;
-    if (g_434d30)
+    g_in_transition = 1;
+    v18 = g_weather;
+    if (g_weather)
     {
-        g_43b652 = 1;
-        sub_4165d0();
+        g_weather_erase = 1;
+        weather_redraw();
     }
     pal_restore();
-    v16 = sub_41cdb0(g_43487c) + 1064;
-    v30 = sub_41cdb0(g_43b630);
+    v16 = mem_lock(g_front_buffer) + 1064;
+    v30 = mem_lock(g_back_buffer);
     v21 = 116;
     iter = g_42a04e;
     v17 = v30 + 1064;
     iter1 = g_42a04f;
     iter2 = 0;
     node = (-(g_42a04f * 640) + g_42a04e + 19160) * 16;
-    v20 = sub_403ff0();
-    sub_403a70(&g_43ca40, 640, 480, 0, 0);
+    v20 = tick();
+    rect_set(&g_dirty_rect, 640, 480, 0, 0);
     while (1)
     {
         v35 = v21;
@@ -224,7 +224,7 @@ void trans_in_1(void)
                         v42 = v56 >> 21 & 1;
                         v43 = v56 >> 18 & 1;
                         node += 16;
-                        v57 = (unsigned int)sub_403a90(&g_43ca40, iter * 16, v9, (iter + 1) * 16, v8);
+                        v57 = (unsigned int)rect_expand(&g_dirty_rect, iter * 16, v9, (iter + 1) * 16, v8);
                         iter2 += 1;
                         if (!((char)iter2 & 7))
                         {
@@ -234,22 +234,22 @@ void trans_in_1(void)
                             {
                                 v32 = 1;
                                 wait_since(v6, v7);
-                                v58 = sub_403ff0();
-                                g_43ca08 = 1;
+                                v58 = tick();
+                                g_weather_draw_only = 1;
                                 *(char *)&v31 = v18;
                                 v20 = v58;
-                                g_434d30 = v18;
-                                sub_4165d0();
+                                g_weather = v18;
+                                weather_redraw();
                                 blit_back_to_front(NULL);
-                                g_43b652 = 1;
-                                g_434d30 = v31;
-                                v57 = (unsigned int)sub_4165d0();
+                                g_weather_erase = 1;
+                                g_weather = v31;
+                                v57 = (unsigned int)weather_redraw();
                             }
                             else
                             {
                                 wait_since(v6, v7);
-                                v20 = sub_403ff0();
-                                v57 = (unsigned int)blit_back_to_front(&g_43ca40);
+                                v20 = tick();
+                                v57 = (unsigned int)blit_back_to_front(&g_dirty_rect);
                             }
                         }
                         iter += 1;
@@ -311,7 +311,7 @@ void trans_in_1(void)
                         v65 = v79 >> 21 & 1;
                         v66 = v79 >> 18 & 1;
                         node -= 16;
-                        v80 = (unsigned int)sub_403a90(&g_43ca40, iter * 16, v11, (iter + 1) * 16, v10);
+                        v80 = (unsigned int)rect_expand(&g_dirty_rect, iter * 16, v11, (iter + 1) * 16, v10);
                         iter2 += 1;
                         if (!((char)iter2 & 7))
                         {
@@ -321,22 +321,22 @@ void trans_in_1(void)
                             {
                                 v32 = 1;
                                 wait_since(v6, v7);
-                                v81 = sub_403ff0();
-                                g_43ca08 = 1;
+                                v81 = tick();
+                                g_weather_draw_only = 1;
                                 *(char *)&v31 = v18;
                                 v20 = v81;
-                                g_434d30 = v18;
-                                sub_4165d0();
+                                g_weather = v18;
+                                weather_redraw();
                                 blit_back_to_front(NULL);
-                                g_43b652 = 1;
-                                g_434d30 = v31;
-                                v80 = (unsigned int)sub_4165d0();
+                                g_weather_erase = 1;
+                                g_weather = v31;
+                                v80 = (unsigned int)weather_redraw();
                             }
                             else
                             {
                                 wait_since(v6, v7);
-                                v20 = sub_403ff0();
-                                v80 = (unsigned int)blit_back_to_front(&g_43ca40);
+                                v20 = tick();
+                                v80 = (unsigned int)blit_back_to_front(&g_dirty_rect);
                             }
                         }
                         iter -= 1;
@@ -399,7 +399,7 @@ void trans_in_1(void)
                     v88 = v102 >> 21 & 1;
                     v89 = v102 >> 18 & 1;
                     node -= 0x2800;
-                    v103 = (unsigned int)sub_403a90(&g_43ca40, v13, iter1 * 16, v12, (iter1 + 1) * 16);
+                    v103 = (unsigned int)rect_expand(&g_dirty_rect, v13, iter1 * 16, v12, (iter1 + 1) * 16);
                     iter2 += 1;
                     if (!((char)iter2 & 7))
                     {
@@ -409,22 +409,22 @@ void trans_in_1(void)
                         {
                             v32 = 1;
                             wait_since(v6, v7);
-                            v104 = sub_403ff0();
-                            g_43ca08 = 1;
+                            v104 = tick();
+                            g_weather_draw_only = 1;
                             *(char *)&v31 = v18;
                             v20 = v104;
-                            g_434d30 = v18;
-                            sub_4165d0();
+                            g_weather = v18;
+                            weather_redraw();
                             blit_back_to_front(NULL);
-                            g_43b652 = 1;
-                            g_434d30 = v31;
-                            v103 = (unsigned int)sub_4165d0();
+                            g_weather_erase = 1;
+                            g_weather = v31;
+                            v103 = (unsigned int)weather_redraw();
                         }
                         else
                         {
                             wait_since(v6, v7);
-                            v20 = sub_403ff0();
-                            v103 = (unsigned int)blit_back_to_front(&g_43ca40);
+                            v20 = tick();
+                            v103 = (unsigned int)blit_back_to_front(&g_dirty_rect);
                         }
                     }
                     iter1 += 1;
@@ -483,7 +483,7 @@ void trans_in_1(void)
                     v111 = v125 >> 21 & 1;
                     v112 = v125 >> 18 & 1;
                     node += 0x2800;
-                    v126 = (unsigned int)sub_403a90(&g_43ca40, v15, iter1 * 16, v14, (iter1 + 1) * 16);
+                    v126 = (unsigned int)rect_expand(&g_dirty_rect, v15, iter1 * 16, v14, (iter1 + 1) * 16);
                     iter2 += 1;
                     if (!((char)iter2 & 7))
                     {
@@ -493,22 +493,22 @@ void trans_in_1(void)
                         {
                             v32 = 1;
                             wait_since(v6, v7);
-                            v127 = sub_403ff0();
-                            g_43ca08 = 1;
+                            v127 = tick();
+                            g_weather_draw_only = 1;
                             *(char *)&v31 = v18;
                             v20 = v127;
-                            g_434d30 = v18;
-                            sub_4165d0();
+                            g_weather = v18;
+                            weather_redraw();
                             blit_back_to_front(NULL);
-                            g_43b652 = 1;
-                            g_434d30 = v31;
-                            v126 = (unsigned int)sub_4165d0();
+                            g_weather_erase = 1;
+                            g_weather = v31;
+                            v126 = (unsigned int)weather_redraw();
                         }
                         else
                         {
                             wait_since(v6, v7);
-                            v20 = sub_403ff0();
-                            v126 = (unsigned int)blit_back_to_front(&g_43ca40);
+                            v20 = tick();
+                            v126 = (unsigned int)blit_back_to_front(&g_dirty_rect);
                         }
                     }
                     iter1 -= 1;
@@ -524,14 +524,14 @@ void trans_in_1(void)
         v21 -= 2;
     }
     blit_back_to_front(NULL);
-    sub_41cdd0(g_43b630);
-    sub_41cdd0(g_43487c);
+    mem_unlock(g_back_buffer);
+    mem_unlock(g_front_buffer);
     if (v18)
     {
-        g_43ca08 = 1;
-        g_434d30 = v18;
-        sub_4165d0();
+        g_weather_draw_only = 1;
+        g_weather = v18;
+        weather_redraw();
     }
-    g_43b62e = 0;
+    g_in_transition = 0;
     return;
 }

@@ -6,27 +6,27 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern char g_434d30;
-extern unsigned short g_43b62e;
-extern unsigned int g_43b630;
-extern unsigned short g_43ca08;
+extern int g_front_buffer;
+extern char g_weather;
+extern unsigned short g_in_transition;
+extern unsigned int g_back_buffer;
+extern unsigned short g_weather_draw_only;
 
 int show_back(void)
 {
     unsigned int v2;  // eax
     unsigned int v0;  // [bp-0x8]
 
-    v0 = g_43b630;
-    g_43b62e = 1;
-    sub_403d00(g_43487c, v0);
-    if (g_434d30)
+    v0 = g_back_buffer;
+    g_in_transition = 1;
+    buf_copy(g_front_buffer, v0);
+    if (g_weather)
     {
-        g_43ca08 = 1;
-        g_434d30 = g_434d30;
-        sub_4165d0();
+        g_weather_draw_only = 1;
+        g_weather = g_weather;
+        weather_redraw();
     }
     v2 = (unsigned int)blit_back_to_front(NULL);
-    g_43b62e = 0;
+    g_in_transition = 0;
     return v2;
 }

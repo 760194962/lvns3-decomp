@@ -6,12 +6,12 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern char g_4279f8[];
+extern char g_kinsoku[];
 extern char g_4279f9[];
-extern char g_43236c;
-extern char g_434878;
-extern unsigned int g_434880;
-extern char g_434890[];
+extern char g_input_flags;
+extern char g_text_speed;
+extern unsigned int g_cd_state;
+extern char g_pal_cur[];
 extern char g_434891[];
 extern char g_434892[];
 extern unsigned short g_434b4a[];
@@ -19,13 +19,13 @@ extern unsigned short g_434b4c[];
 extern unsigned short g_434b4e[];
 extern unsigned short g_434b50[];
 extern unsigned short g_434b52[];
-extern char g_434d42;
-extern char g_434d4a;
+extern char g_cd_current;
+extern char g_bg_shown;
 extern char g_434d4c;
 extern char g_434d4d;
-extern unsigned short g_434d4e[];
-extern char g_434d60;
-extern char g_434dec;
+extern unsigned short g_chr_id[];
+extern char g_vars;
+extern char g_cd_queued;
 extern char g_434dee;
 extern char g_434dfd;
 extern char g_434dfe;
@@ -39,21 +39,21 @@ extern unsigned short g_434e34;
 extern unsigned short g_434e36;
 extern unsigned short g_434e38;
 extern unsigned short g_434e3a;
-extern unsigned short g_436f84;
-extern char g_436f87;
+extern unsigned short g_force_fade;
+extern char g_disp_state;
 extern unsigned short g_4394d2;
 extern unsigned short g_4394d4;
 extern unsigned short g_4394d6;
 extern unsigned short g_4394d8;
 extern unsigned short g_4394da;
-extern unsigned short g_43b638;
+extern unsigned short g_chr_pal_locked;
 extern unsigned short g_43b63c;
-extern unsigned short g_43bdfc;
-extern unsigned short g_43be70;
-extern int g_43be80;
-extern unsigned short g_43c264;
-extern unsigned short g_43c64a;
-extern struct_g_43ca40 g_43ca40;
+extern unsigned short g_can_skip;
+extern unsigned short g_skip;
+extern int g_msg_data;
+extern unsigned short g_auto_skip;
+extern unsigned short g_script_stop;
+extern struct_g_43ca40 g_dirty_rect;
 
 char * msg_run(unsigned short a0, unsigned short a1, char *a2, unsigned short a3, unsigned short a4, unsigned int a5, int a6)
 {
@@ -162,12 +162,12 @@ char * msg_run(unsigned short a0, unsigned short a1, char *a2, unsigned short a3
     char v12[944];  // [bp-0x3b0]
 
     *(unsigned int *)((char *)&v8 + 2) = 0;
-    if (!g_43be70)
-        sub_404180();
+    if (!g_skip)
+        input_clear();
     if (a6)
     {
         v13 = a2;
-        v10 = sub_41cdf0(g_43be80);
+        v10 = mem_lock_once(g_msg_data);
         v14 = a1;
         v15 = a3;
         g_434e32 = (unsigned short)&v13[-1 * v10];
@@ -177,7 +177,7 @@ char * msg_run(unsigned short a0, unsigned short a1, char *a2, unsigned short a3
         g_4394d6 = v14;
         g_4394d8 = v15;
         g_4394da = v16;
-        sub_40fcb0();
+        gs_save_bookmark();
     }
     else
     {
@@ -186,7 +186,7 @@ char * msg_run(unsigned short a0, unsigned short a1, char *a2, unsigned short a3
         v15 = a3;
         v16 = a4;
     }
-    v17 = g_434878;
+    v17 = g_text_speed;
     g_434e34 = a0;
     v2 = v17;
     v3 = 1;
@@ -202,18 +202,18 @@ char * msg_run(unsigned short a0, unsigned short a1, char *a2, unsigned short a3
         idx = v19;
         v26 = v21;
         v27 = v23;
-        if (g_43be70 != 1)
+        if (g_skip != 1)
         {
 LABEL_412299:
-            if (!v1 && v2 && g_43236c & 48)
+            if (!v1 && v2 && g_input_flags & 48)
             {
                 v3 = 0;
-                sub_404180();
+                input_clear();
             }
             idx = v20;
             v26 = v22;
             v27 = v24;
-            if (g_436f84 == 1)
+            if (g_force_fade == 1)
             {
                 v3 = 0;
                 idx = v20;
@@ -235,7 +235,7 @@ LABEL_412299:
             switch (v30)
             {
             case 0:
-                sub_404040();
+                wait_confirm();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
@@ -250,39 +250,39 @@ LABEL_412299:
                 v8 = v9;
                 goto LABEL_4134d7;
             case 25:
-                sub_405db0();
+                bg_free();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 26:
                 v13 = iter + 1;
                 screen_fill(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 27:
                 v13 = iter + 1;
                 trans_out(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 28:
                 v13 = iter + 1;
                 cg_load_h(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 29:
                 v13 = iter + 1;
                 cg_load_v(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -292,8 +292,8 @@ LABEL_412299:
                 v34 = _INSERT(CONCAT(v33, 0), 0, v33 + iter[2]);
                 v13 = iter + 3;
                 chr_load(v32, v34);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -310,18 +310,18 @@ LABEL_412299:
                     }
                     else
                     {
-                        sub_418c10(_INSERT(CONCAT(v35, 0), 0, (char)v35 - 1));
+                        show_back_col(_INSERT(CONCAT(v35, 0), 0, (char)v35 - 1));
                         break;
                     }
                 case 1:
                     if (!v35)
                     {
-                        sub_418d40();
+                        chr_wipe_all();
                         goto LABEL_41249f;
                     }
                     else
                     {
-                        sub_418f50(_INSERT(CONCAT(v35, 0), 0, (char)v35 - 1));
+                        chr_wipe_col(_INSERT(CONCAT(v35, 0), 0, (char)v35 - 1));
                         break;
                     }
                 case 2:
@@ -338,36 +338,36 @@ LABEL_412299:
                 case 3:
                     if (!v35)
                     {
-                        sub_419d10();
+                        chr_blinds_all();
                         goto LABEL_41249f;
                     }
                     else
                     {
-                        sub_419f30(_INSERT(CONCAT(v35, 0), 0, (char)v35 - 1));
+                        chr_blinds_col(_INSERT(CONCAT(v35, 0), 0, (char)v35 - 1));
                     }
                 default:
                     goto LABEL_41249f;
                 }
 LABEL_41249f:
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 32:
                 v13 = iter + 1;
                 trans_in(_INSERT(v30, 0, *iter));
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 33:
-                blit_back_to_front(&g_43ca40.field_0);
+                blit_back_to_front(&g_dirty_rect.field_0);
                 v13 = iter + 1;
-                sub_406160(*iter, 1);
-                if (!g_43be70)
-                    sub_404180();
+                pal_apply_filter(*iter, 1);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -378,21 +378,21 @@ LABEL_41249f:
                 goto LABEL_4134d7;
             case 35:
                 v13 = iter + 1;
-                sub_406160(*iter, 0);
-                if (!g_43be70)
-                    sub_404180();
+                pal_apply_filter(*iter, 0);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 60:
                 v13 = iter + 2;
-                *&(&g_434d60)[*iter] = iter[1];
+                *&(&g_vars)[*iter] = iter[1];
                 v8 = v9;
                 goto LABEL_4134d7;
             case 61:
                 index = *iter;
                 v13 = iter + 2;
-                (&g_434d60)[index] = (&g_434d60)[index] + iter[1];
+                (&g_vars)[index] = (&g_vars)[index] + iter[1];
                 v8 = v9;
                 goto LABEL_4134d7;
             case 75:
@@ -401,33 +401,33 @@ LABEL_41249f:
                 v13 = iter;
                 goto LABEL_4134d7;
             case 76:
-                sub_40fb80();
+                pal_set_black();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 77:
                 v13 = iter + 1;
                 pal_fade_to_black(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 78:
                 v13 = iter + 1;
                 pal_fade_from_black(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 79:
-                sub_40fbe0();
+                pal_save();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 80:
-                sub_40fc00();
+                pal_load_saved();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
@@ -436,59 +436,59 @@ LABEL_41249f:
                 do
                 {
                     v43 = v42 + 1;
-                    memset(&g_434890[4 * v42], -0x1, 3);
+                    memset(&g_pal_cur[4 * v42], -0x1, 3);
                     v42 = v43;
                 } while (v42 < 228);
                 pal_restore();
-                g_436f87 = 2;
+                g_disp_state = 2;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 82:
                 v13 = iter + 1;
-                sub_40f9b0(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                pal_fade_to_white(*iter);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 83:
                 v13 = iter + 1;
-                sub_40f830(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                pal_fade_from_white(*iter);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 84:
                 pal_undim();
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 85:
                 pal_dim();
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 86:
                 v13 = iter + 1;
-                sub_40eb40(_INSERT(v30, 0, *iter));
-                if (!g_43be70)
-                    sub_404180();
+                pal_fade_black_to_dim(_INSERT(v30, 0, *iter));
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 87:
                 v13 = iter + 1;
-                sub_40ec20(_INSERT(v30, 0, *iter));
-                if (!g_43be70)
-                    sub_404180();
+                pal_fade_dim_to_black(_INSERT(v30, 0, *iter));
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -496,9 +496,9 @@ LABEL_41249f:
                 v13 = iter + 1;
                 v46 = *(v13 - 1);
                 v8 = v9;
-                if (g_434d42 != v46)
+                if (g_cd_current != v46)
                 {
-                    if (g_434d42 != 0xff)
+                    if (g_cd_current != 0xff)
                     {
                         cd_mark_finish();
                         cd_fade_out();
@@ -530,33 +530,33 @@ LABEL_41249f:
                 goto LABEL_4134d7;
             case 96:
                 cd_fade_out();
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 97:
                 cd_wait_end();
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 98:
-                if (g_434d42 != *iter)
+                if (g_cd_current != *iter)
                 {
                     v13 = iter + 1;
-                    g_434dec = *iter;
+                    g_cd_queued = *iter;
                     v8 = v9;
                     goto LABEL_4134d7;
                 }
                 else
                 {
-                    g_434dec = 0;
-                    if (g_434880 == 2)
-                        g_434880 = 1;
+                    g_cd_queued = 0;
+                    if (g_cd_state == 2)
+                        g_cd_state = 1;
                     v13 = iter + 1;
                     v8 = v9;
                     goto LABEL_4134d7;
@@ -565,9 +565,9 @@ LABEL_41249f:
                 v13 = iter + 1;
                 v47 = *(v13 - 1);
                 v8 = v9;
-                if (g_434d42 != v47)
+                if (g_cd_current != v47)
                 {
-                    if (g_434d42 != 0xff)
+                    if (g_cd_current != 0xff)
                     {
                         cd_mark_finish();
                         cd_fade_out();
@@ -585,7 +585,7 @@ LABEL_41249f:
                 v8 = v9;
                 goto LABEL_4134d7;
             case 124:
-                sub_401a90();
+                se_unload();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
@@ -597,37 +597,37 @@ LABEL_41249f:
                 v8 = v9;
                 goto LABEL_4134d7;
             case 126:
-                sub_401930();
+                se_stop();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 127:
                 v13 = iter + 1;
                 v51 = _INSERT(iter, 0, *iter);
-                sub_401ad0(v51);
+                se_nop_a4(v51);
                 v8 = v9;
                 goto LABEL_4134d7;
             case 128:
                 v13 = iter + 1;
-                sub_401ae0(_INSERT(v30, 0, *iter));
+                se_nop_a5(_INSERT(v30, 0, *iter));
                 v8 = v9;
                 goto LABEL_4134d7;
             case 129:
-                blit_back_to_front(&g_43ca40.field_0);
-                sub_401af0();
-                if (!g_43be70)
-                    sub_404180();
+                blit_back_to_front(&g_dirty_rect.field_0);
+                se_wait_end();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 130:
                 v13 = iter + 2;
-                sub_401d00(*iter, iter[1] * 20);
+                se_fade_in(*iter, iter[1] * 20);
                 v8 = v9;
                 goto LABEL_4134d7;
             case 131:
-                sub_401d20();
+                se_fade_out();
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
@@ -658,21 +658,21 @@ LABEL_41249f:
             case 141:
                 v8 = v9;
                 v13 = iter;
-                if (!g_436f84)
+                if (!g_force_fade)
                 {
-                    blit_back_to_front(&g_43ca40.field_0);
+                    blit_back_to_front(&g_dirty_rect.field_0);
                     *(unsigned short *)&v53 = g_434e3a;
                     v54 = a6;
                     *(unsigned short *)&v55 = g_434e38;
                     v56 = _INSERT(v54, 0, g_434e36);
                     v57 = _INSERT(v53, 0, g_434e34);
                     v58 = wait_icon_draw(v57, v56, 250, v55, v53, v54);
-                    if (g_43c64a)
+                    if (g_script_stop)
                         return NULL;
                     if (v58)
                     {
                         iter -= 1;
-                        sub_413920(iter);
+                        msg_redraw(iter);
                     }
                     v3 = 1;
                     v8 = v9;
@@ -681,21 +681,21 @@ LABEL_41249f:
                 }
                 break;
             case 142:
-                blit_back_to_front(&g_43ca40.field_0);
+                blit_back_to_front(&g_dirty_rect.field_0);
                 *(unsigned short *)&v59 = g_434e3a;
                 v60 = a6;
                 *(unsigned short *)&v61 = g_434e38;
                 v62 = _INSERT(v60, 0, g_434e36);
                 v63 = _INSERT(v59, 0, g_434e34);
                 v64 = wait_icon_draw(v63, v62, 253, v61, v59, v60);
-                if (g_43c64a)
+                if (g_script_stop)
                 {
                     return NULL;
                 }
                 else if (v64)
                 {
                     v13 = iter - 1;
-                    sub_413920(v13);
+                    msg_redraw(v13);
                     v8 = v9;
                     goto LABEL_4134d7;
                 }
@@ -739,10 +739,10 @@ LABEL_41249f:
             case 146:
                 if (v3)
                 {
-                    if (g_43bdfc != 1 || g_43c264 != 1)
+                    if (g_can_skip != 1 || g_auto_skip != 1)
                         wait_ticks(*iter);
-                    if (!g_43be70)
-                        sub_404180();
+                    if (!g_skip)
+                        input_clear();
                 }
                 v13 = iter + 1;
                 v8 = v9;
@@ -764,33 +764,33 @@ LABEL_41249f:
                 v8 = v9;
                 goto LABEL_4134d7;
             case 150:
-                blit_back_to_front(&g_43ca40.field_0);
+                blit_back_to_front(&g_dirty_rect.field_0);
                 v65 = 0;
-                sub_4039e0(v12, &g_434890[0]);
+                pal_copy_all(v12, &g_pal_cur[0]);
                 do
                 {
                     idx = v65 * 4;
                     v65 += 1;
-                    g_434890[idx] = g_434890[idx] * 10 / 15;
+                    g_pal_cur[idx] = g_pal_cur[idx] * 10 / 15;
                     g_434891[idx] = g_434891[idx] * 10 / 15;
                     g_434892[idx] = g_434892[idx] * 10 / 15;
                 } while (v65 < 15);
-                sub_40f9b0(1);
+                pal_fade_to_white(1);
                 wait_ticks(50);
-                sub_40f830(1);
-                sub_4039e0(&g_434890[0], v12);
-                g_436f87 = 3;
-                if (!g_43be70)
-                    sub_404180();
+                pal_fade_from_white(1);
+                pal_copy_all(&g_pal_cur[0], v12);
+                g_disp_state = 3;
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 151:
                 v13 = iter + 1;
-                sub_408280(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                screen_quake(*iter);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -799,7 +799,7 @@ LABEL_41249f:
                 v66 = _INSERT(v27, 0, iter[1]);
                 v67 = _INSERT(v26, 0, iter[2]);
                 v13 = iter + 3;
-                if ((*(unsigned short *)&v9 != 189 || (v8 = v9, (char)idx != g_434d4a)) && (*(unsigned short *)&v9 != 191 || (v8 = v9, (char)idx != g_434d4c)) && (*(unsigned short *)&v9 != 192 || (v8 = v9, (char)idx != g_434d4d)))
+                if ((*(unsigned short *)&v9 != 189 || (v8 = v9, (char)idx != g_bg_shown)) && (*(unsigned short *)&v9 != 191 || (v8 = v9, (char)idx != g_434d4c)) && (*(unsigned short *)&v9 != 192 || (v8 = v9, (char)idx != g_434d4d)))
                 {
                     show_back();
                     if ((unsigned short)v66 && (unsigned short)v66 != 11)
@@ -824,29 +824,29 @@ LABEL_41249f:
                         cg_load_h((char)idx);
                     }
 LABEL_412d06:
-                    if (g_434880 == 2)
+                    if (g_cd_state == 2)
                     {
                         cd_fade_out();
-                        if (g_434dec)
+                        if (g_cd_queued)
                         {
                             v0 = 1;
-                            cd_play(g_434dec);
+                            cd_play(g_cd_queued);
                         }
                     }
-                    g_434dec = 0;
-                    sub_415f70(g_434e29);
+                    g_cd_queued = 0;
+                    weather_set(g_434e29);
                     g_434e29 = 0;
                     if ((unsigned short)v67 != 0xff)
                     {
                         v0 = (!g_434d4c ? 11 : v67);
                         trans_in((!g_434d4c ? 11 : v67));
                     }
-                    if ((unsigned short)idx && (g_43bdfc != 1 || g_43c264 != 1))
+                    if ((unsigned short)idx && (g_can_skip != 1 || g_auto_skip != 1))
                         wait_ticks(100);
                     pal_dim();
-                    sub_413920(v13);
-                    if (!g_43be70)
-                        sub_404180();
+                    msg_redraw(v13);
+                    if (!g_skip)
+                        input_clear();
                     v3 = 1;
                     v8 = v9;
                     goto LABEL_4134d7;
@@ -854,7 +854,7 @@ LABEL_412d06:
                 break;
             case 156: case 157: case 158:
                 v68 = iter + 1;
-                sub_4218c0(1);
+                chr_pal_lock(1);
                 v69 = *(v68 - 1);
                 v70 = *v68;
                 v71 = v68[1];
@@ -862,19 +862,19 @@ LABEL_412d06:
                 v13 = v68 + 2;
                 idx = _INSERT(CONCAT(v70 * 0x100, 0), 0, v70 * 0x100 + v71);
                 *(unsigned short *)&v4 = v69 & 15;
-                if (*(unsigned short *)&v9 == 195 || (v8 = v9, g_434d4e[v4 & 0xffff] != (unsigned short)idx))
+                if (*(unsigned short *)&v9 == 195 || (v8 = v9, g_chr_id[v4 & 0xffff] != (unsigned short)idx))
                 {
                     show_back();
                     pal_undim();
                     wait_ticks(20);
                     if (*(unsigned short *)&v9 == 195)
                     {
-                        if ((unsigned short)idx != 0xffff && !(v73 = v4 & 0xffff, g_434d4e[v73] == 0xffff || *(char *)((void*)&g_434d4e[v73] + 1) == *(char *)((void*)&idx + 1)))
+                        if ((unsigned short)idx != 0xffff && !(v73 = v4 & 0xffff, g_chr_id[v73] == 0xffff || *(char *)((void*)&g_chr_id[v73] + 1) == *(char *)((void*)&idx + 1)))
                         {
                             bg_erase(0);
                             v72 = 128;
                             chr_fade_a(4);
-                            sub_4218c0(0);
+                            chr_pal_lock(0);
                         }
                         else
                         {
@@ -886,11 +886,11 @@ LABEL_412d06:
                     {
                         if (*(unsigned short *)&v9 == 193)
                         {
-                            if ((unsigned short)idx != 0xffff && g_434d4e[v4 & 0xffff] != 0xffff && *(char *)((void*)&g_434d4e[v4 & 0xffff] + 1) != *(char *)((void*)&idx + 1))
+                            if ((unsigned short)idx != 0xffff && g_chr_id[v4 & 0xffff] != 0xffff && *(char *)((void*)&g_chr_id[v4 & 0xffff] + 1) != *(char *)((void*)&idx + 1))
                             {
                                 bg_erase((char)v4 + 1);
                                 chr_fade_b(_INSERT(0, 0, v4), 4);
-                                sub_4218c0(0);
+                                chr_pal_lock(0);
                             }
                             else
                             {
@@ -903,14 +903,14 @@ LABEL_412d06:
                         chr_fade_b(v4);
                     else
                         chr_fade_a(4);
-                    if (v71 != 0xff && (g_43bdfc != 1 || g_43c264 != 1))
+                    if (v71 != 0xff && (g_can_skip != 1 || g_auto_skip != 1))
                         wait_ticks(50);
                     pal_dim();
-                    sub_413920(v13);
-                    if (!g_43be70)
-                        sub_404180();
+                    msg_redraw(v13);
+                    if (!g_skip)
+                        input_clear();
                     v3 = 1;
-                    sub_4218c0(0);
+                    chr_pal_lock(0);
                     v8 = v9;
                     goto LABEL_4134d7;
                 }
@@ -941,33 +941,33 @@ LABEL_412d06:
                 }
                 bg_load(v4);
                 chr_load(*(unsigned int *)&v8, idx);
-                if (g_434880 == 2)
+                if (g_cd_state == 2)
                 {
                     cd_fade_out();
-                    if (g_434dec)
+                    if (g_cd_queued)
                     {
                         v0 = 1;
-                        cd_play(g_434dec);
+                        cd_play(g_cd_queued);
                     }
                 }
-                g_434dec = 0;
-                sub_415f70(g_434e29);
+                g_cd_queued = 0;
+                weather_set(g_434e29);
                 g_434e29 = 0;
                 if ((unsigned short)v81 != 0xff)
                 {
                     v0 = (!g_434d4c ? 11 : v81);
                     trans_in((!g_434d4c ? 11 : v81));
                 }
-                if (g_43bdfc != 1 || g_43c264 != 1)
+                if (g_can_skip != 1 || g_auto_skip != 1)
                     wait_ticks(100);
                 pal_dim();
-                sub_413920(v13);
-                if (!g_43be70)
-                    sub_404180();
+                msg_redraw(v13);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 goto LABEL_4134d7;
             case 160: case 161:
-                sub_4218c0(1);
+                chr_pal_lock(1);
                 show_back();
                 pal_undim();
                 wait_ticks(20);
@@ -1013,7 +1013,7 @@ LABEL_412d06:
                         v95 = _INSERT(CONCAT(v93, 0), 0, v93 + *v91 * 0x100);
                         iter = v91 + 2;
                         v96 = (unsigned short)v95 & 0xff00;
-                        if (v96 == g_43b638 || v96 == g_43b63c)
+                        if (v96 == g_chr_pal_locked || v96 == g_43b63c)
                         {
                             chr_load(v94, v95);
                             *(unsigned int *)&(&v11)[4 * v90] = 1;
@@ -1025,7 +1025,7 @@ LABEL_412d06:
                     chr_fade_a(4);
                     v98 = 0;
                     idx = 0;
-                    sub_4218c0(1);
+                    chr_pal_lock(1);
                     do
                     {
                         v99 = v13 + 1;
@@ -1045,14 +1045,14 @@ LABEL_412d06:
                     if (v98)
                         chr_fade_a(4);
                 }
-                if (g_43bdfc != 1 || g_43c264 != 1)
+                if (g_can_skip != 1 || g_auto_skip != 1)
                     wait_ticks(50);
                 pal_dim();
-                sub_413920(v13);
-                if (!g_43be70)
-                    sub_404180();
+                msg_redraw(v13);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
-                sub_4218c0(0);
+                chr_pal_lock(0);
                 v8 = v9;
                 goto LABEL_4134d7;
             case 162:
@@ -1068,22 +1068,22 @@ LABEL_412d06:
                 v8 = v9;
                 goto LABEL_4134d7;
             case 164:
-                sub_413920(iter);
+                msg_redraw(iter);
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 165:
-                sub_408920();
-                if (!g_43be70)
-                    sub_404180();
+                claw_effect();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 166:
-                sub_40b230(1);
-                if (!g_43be70)
-                    sub_404180();
+                blood_drip(1);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
@@ -1096,26 +1096,26 @@ LABEL_412d06:
                 v8 = v9;
                 goto LABEL_4134d7;
             case 168:
-                sub_4086a0(1);
-                if (!g_43be70)
-                    sub_404180();
+                blood_slash(1);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 169:
                 v13 = iter + 2;
-                sub_41c180(*(v13 - 2), iter[1]);
-                if (!g_43be70)
-                    sub_404180();
+                trans_in_push(*(v13 - 2), iter[1]);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 170:
                 v13 = iter + 1;
-                sub_415f70(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                weather_set(*iter);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -1151,27 +1151,27 @@ LABEL_412d06:
                 break;
             case 206:
                 v13 = iter + 1;
-                sub_4218c0(*iter);
+                chr_pal_lock(*iter);
                 v8 = v9;
                 goto LABEL_4134d7;
             case 207:
-                g_43bdfc = 1;
+                g_can_skip = 1;
                 v8 = v9;
                 v13 = iter;
                 goto LABEL_4134d7;
             case 208:
                 v13 = iter + 1;
                 date_set(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
             case 209:
                 v13 = iter + 1;
                 time_set(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
                 goto LABEL_4134d7;
@@ -1182,9 +1182,9 @@ LABEL_412d06:
                 goto LABEL_4134d7;
             case 211:
                 v13 = iter + 1;
-                sub_408a20(*iter);
-                if (!g_43be70)
-                    sub_404180();
+                zoom_punch(*iter);
+                if (!g_skip)
+                    input_clear();
                 v3 = 1;
                 v8 = v9;
             default:
@@ -1207,7 +1207,7 @@ LABEL_4134d7:
                             do
                             {
                                 v24 = v108 * 2;
-                                v106 = g_4279f8[v24] * 0x100 + g_4279f9[v24];
+                                v106 = g_kinsoku[v24] * 0x100 + g_4279f9[v24];
                                 if (v106 == idx)
                                 {
                                     v107 = 1;
@@ -1241,11 +1241,11 @@ LABEL_4134d7:
                         g_434e36 = g_434e36 + 30;
                         g_434e34 = a0;
                     }
-                    if (v3 && g_43be70 != 1)
+                    if (v3 && g_skip != 1)
                     {
-                        if (g_43c264 == 1)
+                        if (g_auto_skip == 1)
                         {
-                            if (g_43bdfc || !a5)
+                            if (g_can_skip || !a5)
                                 goto LABEL_41362f;
                         }
                         else
@@ -1265,15 +1265,15 @@ LABEL_41362f:
                 {
 LABEL_413648:
                     v20 = idx;
-                    sub_4035d0();
+                    pump_messages();
                     *(unsigned int *)((char *)&v8 + 2) = 0;
                     v22 = v21;
-                    if (g_43be70 != 1)
+                    if (g_skip != 1)
                         goto LABEL_412299;
-                    if (g_43236c & 48)
+                    if (g_input_flags & 48)
                     {
-                        g_43be70 = 0;
-                        sub_404180();
+                        g_skip = 0;
+                        input_clear();
                         continue;
                     }
                 }
@@ -1290,10 +1290,10 @@ LABEL_4134d0:
             goto LABEL_4134d7;
         }
     }
-    if (!g_43be70)
+    if (!g_skip)
         return iter;
     if (!a5)
         return iter;
-    blit_back_to_front(&g_43ca40.field_0);
+    blit_back_to_front(&g_dirty_rect.field_0);
     return iter;
 }

@@ -21,17 +21,17 @@ typedef struct st_40ca90_0 {
     char field_0;
 } st_40ca90_0;
 
-extern st_40ca90_0 *g_428564;
-extern char g_43236c;
-extern int g_43487c;
-extern unsigned int g_434880;
-extern char g_434890;
-extern ustruct_5 *g_434d3e;
-extern unsigned short g_434d40;
-extern char g_434d42;
-extern char g_434d60;
+extern st_40ca90_0 *g_gs_now;
+extern char g_input_flags;
+extern int g_front_buffer;
+extern unsigned int g_cd_state;
+extern char g_pal_cur;
+extern ustruct_5 *g_script_pos;
+extern unsigned short g_script_num;
+extern char g_cd_current;
+extern char g_vars;
 extern char g_434de2;
-extern char g_434dec;
+extern char g_cd_queued;
 extern char g_434dee;
 extern char g_434dfb;
 extern char g_434dfd;
@@ -51,22 +51,22 @@ extern char g_434e0a;
 extern char g_434e0b;
 extern char g_434e10;
 extern char g_434e29;
-extern char g_434e3e;
-extern char g_436f86;
-extern char g_436f87;
+extern char g_seen_flags;
+extern char g_have_prev;
+extern char g_disp_state;
 extern char g_4370b0;
 extern char g_43713f;
 extern char g_437149;
 extern char g_43714a;
 extern char g_43718e;
-extern unsigned int g_43b630;
-extern char g_43b670;
-extern unsigned short g_43bdfc;
-extern int g_43be30;
-extern int g_43be7c;
-extern int g_43be80;
-extern unsigned short g_43c64a;
-extern struct_g_43ca40 g_43ca40;
+extern unsigned int g_back_buffer;
+extern char g_save_slot;
+extern unsigned short g_can_skip;
+extern int g_event_data;
+extern int g_font;
+extern int g_msg_data;
+extern unsigned short g_script_stop;
+extern struct_g_43ca40 g_dirty_rect;
 
 void script_run(void)
 {
@@ -133,27 +133,27 @@ void script_run(void)
     int v9;  // [bp-0x4]
     int v10;  // [bp+0x0]
 
-    v8 = sub_41cdc0(g_43be30, v1, v2, v3, v4);
+    v8 = mem_wire(g_event_data, v1, v2, v3, v4);
     v7 = 1;
-    v12 = v8 + (short)g_434d3e;
+    v12 = v8 + (short)g_script_pos;
     while (1)
     {
         iter = v12 + 1;
-        *(unsigned short *)&g_434d3e = v12 - v8;
+        *(unsigned short *)&g_script_pos = v12 - v8;
         v5 = *((char *)iter - 1);
         v16 = *((char *)iter - 1) - 32;
         switch (v16)
         {
         case 1:
             v12 = op21_subcommand(iter);
-            if (g_43c64a)
+            if (g_script_stop)
             {
                 v7 = 0;
                 goto LABEL_40dad6;
             }
             continue;
         case 2:
-            *(short *)&g_434d3e = *(short *)((char *)v8 + 2 * *(char *)iter + 2);
+            *(short *)&g_script_pos = *(short *)((char *)v8 + 2 * *(char *)iter + 2);
             script_run();
             v12 = v8 + (unsigned short)(iter - v8) + 1;
             goto LABEL_40dad6;
@@ -162,73 +162,73 @@ void script_run(void)
             wait_ticks(*(char *)iter);
             goto LABEL_40dad6;
         case 4:
-            *(unsigned short *)&g_434d3e = (unsigned short)(iter - v8) - 1;
-            sub_40fc20();
-            blit_back_to_front(&g_43ca40.field_0);
-            if (g_436f87 == 1)
+            *(unsigned short *)&g_script_pos = (unsigned short)(iter - v8) - 1;
+            gs_save_tmp();
+            blit_back_to_front(&g_dirty_rect.field_0);
+            if (g_disp_state == 1)
                 pal_dim();
-            if (!g_436f87)
-                sub_40eb40(1);
+            if (!g_disp_state)
+                pal_fade_black_to_dim(1);
             v12 = choice_run(iter);
-            if (g_43c64a || (g_436f86 = 1, sub_40fc50(), g_43c64a))
+            if (g_script_stop || (g_have_prev = 1, gs_commit_prev(), g_script_stop))
             {
                 v7 = 0;
                 goto LABEL_40dad6;
             }
             continue;
         case 5:
-            sub_404040();
+            wait_confirm();
             v12 = iter;
             goto LABEL_40dad6;
         case 6:
-            *(unsigned short *)&g_434d3e = iter - v8;
-            sub_40fce0();
+            *(unsigned short *)&g_script_pos = iter - v8;
+            gs_save_prev();
             v12 = iter;
             goto LABEL_40dad6;
         case 7:
-            sub_40fd10(1);
+            game_load(1);
             v12 = iter;
             goto LABEL_40dad6;
         case 8:
             v8 = (char)iter[1];
             v5 = (char)iter[2];
-            sub_41cde0(g_43be30);
+            mem_unwire(g_event_data);
             v0 = 1;
-            sub_402c70(*(char *)iter * 0x100 + v8);
-            v8 = sub_41cdc0(g_43be30);
-            *(short *)&g_434d3e = *(short *)((char *)v8 + 2 * v5 + 2);
-            v12 = (short)g_434d3e + v8;
+            script_load(*(char *)iter * 0x100 + v8);
+            v8 = mem_wire(g_event_data);
+            *(short *)&g_script_pos = *(short *)((char *)v8 + 2 * v5 + 2);
+            v12 = (short)g_script_pos + v8;
             goto LABEL_40dad6;
         case 9:
-            *(short *)&g_434d3e = *(short *)((char *)v8 + 2 * *(char *)iter + 2);
-            v12 = (short)g_434d3e + v8;
+            *(short *)&g_script_pos = *(short *)((char *)v8 + 2 * *(char *)iter + 2);
+            v12 = (short)g_script_pos + v8;
             goto LABEL_40dad6;
         case 10:
-            sub_41cde0(g_43be30);
+            mem_unwire(g_event_data);
             v0 = 1;
-            sub_402c70(g_434e0b + 49);
-            v8 = sub_41cdc0(g_43be30);
-            *(short *)&g_434d3e = (short)v8[4];
-            v12 = v8 + (short)g_434d3e;
+            script_load(g_434e0b + 49);
+            v8 = mem_wire(g_event_data);
+            *(short *)&g_script_pos = (short)v8[4];
+            v12 = v8 + (short)g_script_pos;
             goto LABEL_40dad6;
         case 11:
-            *(unsigned short *)&g_434d3e = (unsigned short)(iter - v8) - 1;
-            sub_40fc20();
-            if (g_436f87 == 1)
+            *(unsigned short *)&g_script_pos = (unsigned short)(iter - v8) - 1;
+            gs_save_tmp();
+            if (g_disp_state == 1)
                 pal_dim();
-            if (!g_436f87)
-                sub_40eb40(1);
+            if (!g_disp_state)
+                pal_fade_black_to_dim(1);
             g_434e10 = 0;
-            blit_back_to_front(&g_43ca40.field_0);
+            blit_back_to_front(&g_dirty_rect.field_0);
             v12 = place_choice_run(iter);
-            if (g_43c64a || (g_436f86 = 1, sub_40fc50(), g_43c64a))
+            if (g_script_stop || (g_have_prev = 1, gs_commit_prev(), g_script_stop))
             {
                 v7 = 0;
                 goto LABEL_40dad6;
             }
             continue;
         case 12:
-            sub_410610();
+            place_choice_clear();
             v12 = iter;
             goto LABEL_40dad6;
         case 13:
@@ -247,12 +247,12 @@ void script_run(void)
             g_434e03 = 0;
             g_434e04 = 0;
             g_434e05 = 0;
-            sub_41cde0(g_43be30);
+            mem_unwire(g_event_data);
             v0 = 1;
-            sub_402c70(v19 * 0x100 + v8);
-            v8 = sub_41cdc0(g_43be30);
-            *(short *)&g_434d3e = *(short *)((char *)v8 + 2 * v5 + 2);
-            v12 = (short)g_434d3e + v8;
+            script_load(v19 * 0x100 + v8);
+            v8 = mem_wire(g_event_data);
+            *(short *)&g_script_pos = *(short *)((char *)v8 + 2 * v5 + 2);
+            v12 = (short)g_script_pos + v8;
             goto LABEL_40dad6;
         case 15:
             v20 = iter + 2;
@@ -270,15 +270,15 @@ void script_run(void)
             g_434e07 = 0;
             g_434e08 = 0;
             g_434e09 = 0;
-            sub_41cde0(g_43be30);
+            mem_unwire(g_event_data);
             v0 = 1;
-            sub_402c70(v22 * 0x100 + v8);
-            v8 = sub_41cdc0(g_43be30);
-            *(short *)&g_434d3e = *(short *)((char *)v8 + 2 * v5 + 2);
-            v12 = (short)g_434d3e + v8;
+            script_load(v22 * 0x100 + v8);
+            v8 = mem_wire(g_event_data);
+            *(short *)&g_script_pos = *(short *)((char *)v8 + 2 * v5 + 2);
+            v12 = (short)g_script_pos + v8;
             goto LABEL_40dad6;
         case 17:
-            g_43bdfc = 1;
+            g_can_skip = 1;
             v12 = iter;
             goto LABEL_40dad6;
         case 18:
@@ -290,7 +290,7 @@ void script_run(void)
             time_set(*(char *)iter);
             goto LABEL_40dad6;
         case 20:
-            v23 = &(&g_434d60)[*(char *)iter];
+            v23 = &(&g_vars)[*(char *)iter];
             if ((int)(*v23 + (char)iter[1]) > 0xff)
             {
                 v12 = iter + 2;
@@ -304,7 +304,7 @@ void script_run(void)
                 goto LABEL_40dad6;
             }
         case 21:
-            v24 = &(&g_434d60)[*(char *)iter];
+            v24 = &(&g_vars)[*(char *)iter];
             if (*v24 <= (char)(char)iter[1])
             {
                 v12 = iter + 2;
@@ -326,13 +326,13 @@ void script_run(void)
             bg_erase(*(char *)iter);
             goto LABEL_40dad6;
         case 30:
-            sub_405db0();
+            bg_free();
             v12 = iter;
             goto LABEL_40dad6;
         case 31:
             v12 = iter + 1;
             screen_fill(*(char *)iter);
-            sub_403d00(g_43487c, g_43b630);
+            buf_copy(g_front_buffer, g_back_buffer);
             blit_back_to_front(NULL);
             goto LABEL_40dad6;
         case 32:
@@ -367,18 +367,18 @@ void script_run(void)
                 }
                 else
                 {
-                    sub_418c10(_INSERT(CONCAT(v30, 0), 0, v30 - 1));
+                    show_back_col(_INSERT(CONCAT(v30, 0), 0, v30 - 1));
                     break;
                 }
             case 1:
                 if (!v30)
                 {
-                    sub_418d40();
+                    chr_wipe_all();
                     break;
                 }
                 else
                 {
-                    sub_418f50(_INSERT(CONCAT(v30, 0), 0, v30 - 1));
+                    chr_wipe_col(_INSERT(CONCAT(v30, 0), 0, v30 - 1));
                     break;
                 }
             case 2:
@@ -395,12 +395,12 @@ void script_run(void)
             case 3:
                 if (!v30)
                 {
-                    sub_419d10();
+                    chr_blinds_all();
                     break;
                 }
                 else
                 {
-                    sub_419f30(_INSERT(CONCAT(v30, 0), 0, v30 - 1));
+                    chr_blinds_col(_INSERT(CONCAT(v30, 0), 0, v30 - 1));
                     break;
                 }
             default:
@@ -413,7 +413,7 @@ void script_run(void)
             goto LABEL_40dad6;
         case 38:
             v12 = iter + 1;
-            sub_406160(*(char *)iter, 1);
+            pal_apply_filter(*(char *)iter, 1);
             goto LABEL_40dad6;
         case 39:
             v12 = iter + 1;
@@ -421,15 +421,15 @@ void script_run(void)
             goto LABEL_40dad6;
         case 40:
             v12 = iter + 1;
-            sub_406160(*(char *)iter, 0);
+            pal_apply_filter(*(char *)iter, 0);
             goto LABEL_40dad6;
         case 41:
             v12 = iter + 2;
-            sub_41c180(*((char *)v12 - 2), (char)iter[1]);
+            trans_in_push(*((char *)v12 - 2), (char)iter[1]);
             goto LABEL_40dad6;
         case 42:
             v12 = iter + 1;
-            sub_415f70(*(char *)iter);
+            weather_set(*(char *)iter);
             goto LABEL_40dad6;
         case 43:
             v12 = iter + 1;
@@ -439,32 +439,32 @@ void script_run(void)
             v12 = iter + *(char *)iter + 1;
             goto LABEL_40dad6;
         case 54:
-            if (*&(&g_434d60)[*(char *)iter] == (char)iter[1])
+            if (*&(&g_vars)[*(char *)iter] == (char)iter[1])
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 55:
-            if (*&(&g_434d60)[*(char *)iter] != (char)iter[1])
+            if (*&(&g_vars)[*(char *)iter] != (char)iter[1])
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 56:
-            if ((char)*&(&g_434d60)[*(char *)iter] > (char)(char)iter[1])
+            if ((char)*&(&g_vars)[*(char *)iter] > (char)(char)iter[1])
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 57:
-            if ((char)*&(&g_434d60)[*(char *)iter] < (char)(char)iter[1])
+            if ((char)*&(&g_vars)[*(char *)iter] < (char)(char)iter[1])
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 58:
-            if ((char)*&(&g_434d60)[*(char *)iter] >= (char)(char)iter[1])
+            if ((char)*&(&g_vars)[*(char *)iter] >= (char)(char)iter[1])
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 59:
-            if ((char)*&(&g_434d60)[*(char *)iter] <= (char)(char)iter[1])
+            if ((char)*&(&g_vars)[*(char *)iter] <= (char)(char)iter[1])
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
@@ -479,42 +479,42 @@ void script_run(void)
             v12 = iter + 1;
             goto LABEL_40dad6;
         case 62:
-            if (*&(&g_434d60)[*(char *)iter] & 1 << ((char)iter[1] & 31))
+            if (*&(&g_vars)[*(char *)iter] & 1 << ((char)iter[1] & 31))
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 63:
-            if (!(*&(&g_434d60)[*(char *)iter] & 1 << ((char)iter[1] & 31)))
+            if (!(*&(&g_vars)[*(char *)iter] & 1 << ((char)iter[1] & 31)))
                 iter += (char)iter[2];
             v12 = iter + 3;
             goto LABEL_40dad6;
         case 64:
-            if (g_43236c & 32)
+            if (g_input_flags & 32)
                 iter += *(char *)iter;
             v12 = iter + 1;
             goto LABEL_40dad6;
         case 65:
             v12 = iter + 2;
-            *&(&g_434d60)[*(char *)iter] = (char)iter[1];
+            *&(&g_vars)[*(char *)iter] = (char)iter[1];
             goto LABEL_40dad6;
         case 66:
             idx = *(char *)iter;
             v12 = iter + 2;
-            (&g_434d60)[idx] = (&g_434d60)[idx] + (char)iter[1];
+            (&g_vars)[idx] = (&g_vars)[idx] + (char)iter[1];
             goto LABEL_40dad6;
         case 67:
             if ((char)iter[2])
             {
                 idx1 = *(char *)iter;
                 v12 = iter + 3;
-                (&g_434d60)[idx1] = (&g_434d60)[idx1] | (char)(1 << ((char)iter[1] & 31));
+                (&g_vars)[idx1] = (&g_vars)[idx1] | (char)(1 << ((char)iter[1] & 31));
                 goto LABEL_40dad6;
             }
             else
             {
                 index = *(char *)iter;
                 v12 = iter + 3;
-                (&g_434d60)[index] = (&g_434d60)[index] & ~(char)(1 << ((char)iter[1] & 31));
+                (&g_vars)[index] = (&g_vars)[index] & ~(char)(1 << ((char)iter[1] & 31));
                 goto LABEL_40dad6;
             }
         case 73: case 74:
@@ -522,45 +522,45 @@ void script_run(void)
             {
                 g_434dfd = 0;
                 v39 = _INSERT(v16, 0, *(char *)iter);
-                sub_40e620(v39);
-                sub_41cdc0(g_43487c);
-                sub_41cdc0(g_43be7c);
+                history_push(v39);
+                mem_wire(g_front_buffer);
+                mem_wire(g_font);
                 msg_show(*(char *)iter, g_434dfe, g_434dff);
-                sub_41cde0(g_43be7c);
+                mem_unwire(g_font);
                 v12 = iter + 1;
-                sub_41cde0(g_43487c);
+                mem_unwire(g_front_buffer);
                 goto LABEL_40dad6;
             }
             else if (g_434e00)
             {
                 g_434e00 = 0;
                 v40 = _INSERT(v16, 0, *(char *)iter);
-                sub_40e620(v40);
-                sub_41cdc0(g_43487c);
-                sub_41cdc0(g_43be7c);
-                sub_401ff0(*(char *)iter, g_434e01, g_434e02);
-                sub_41cde0(g_43be7c);
+                history_push(v40);
+                mem_wire(g_front_buffer);
+                mem_wire(g_font);
+                msg_show_wave_v(*(char *)iter, g_434e01, g_434e02);
+                mem_unwire(g_font);
                 v12 = iter + 1;
-                sub_41cde0(g_43487c);
+                mem_unwire(g_front_buffer);
                 goto LABEL_40dad6;
             }
             else
             {
-                if (g_436f87 == 1)
+                if (g_disp_state == 1)
                     pal_dim();
-                if (!g_436f87)
-                    sub_40eb40(1);
+                if (!g_disp_state)
+                    pal_fade_black_to_dim(1);
                 v41 = _INSERT(v14, 0, *(char *)iter);
                 v12 = iter + 1;
-                sub_40e620(v41);
-                v42 = sub_41cdc0(g_43be80);
-                sub_41cdc0(g_43487c);
-                sub_41cdc0(g_43be7c);
+                history_push(v41);
+                v42 = mem_wire(g_msg_data);
+                mem_wire(g_front_buffer);
+                mem_wire(g_font);
                 msg_run(16, 10, v42 + *(short *)(v42 + (char)v41 * 2 + 2), 229, 228, 1, 1);
-                sub_41cde0(g_43be7c);
-                sub_41cde0(g_43487c);
-                sub_41cde0(g_43be80);
-                if (g_43c64a)
+                mem_unwire(g_font);
+                mem_unwire(g_front_buffer);
+                mem_unwire(g_msg_data);
+                if (g_script_stop)
                 {
                     v7 = 0;
                     goto LABEL_40dad6;
@@ -583,7 +583,7 @@ void script_run(void)
             v12 = iter;
             goto LABEL_40dad6;
         case 81:
-            sub_40fb80();
+            pal_set_black();
             v12 = iter;
             goto LABEL_40dad6;
         case 82:
@@ -595,11 +595,11 @@ void script_run(void)
             pal_fade_from_black(_INSERT(v16, 0, *(char *)iter));
             goto LABEL_40dad6;
         case 84:
-            sub_40fbe0();
+            pal_save();
             v12 = iter;
             goto LABEL_40dad6;
         case 85:
-            sub_40fc00();
+            pal_load_saved();
             v12 = iter;
             goto LABEL_40dad6;
         case 86:
@@ -607,20 +607,20 @@ void script_run(void)
             do
             {
                 v46 = v45 + 1;
-                memset(&(&g_434890)[4 * v45], -0x1, 3);
+                memset(&(&g_pal_cur)[4 * v45], -0x1, 3);
                 v45 = v46;
             } while (v45 < 228);
             pal_restore();
-            g_436f87 = 2;
+            g_disp_state = 2;
             v12 = iter;
             goto LABEL_40dad6;
         case 87:
             v12 = iter + 1;
-            sub_40f9b0(_INSERT(v16, 0, *(char *)iter));
+            pal_fade_to_white(_INSERT(v16, 0, *(char *)iter));
             goto LABEL_40dad6;
         case 88:
             v12 = iter + 1;
-            sub_40f830(_INSERT(v16, 0, *(char *)iter));
+            pal_fade_from_white(_INSERT(v16, 0, *(char *)iter));
             goto LABEL_40dad6;
         case 89:
             pal_undim();
@@ -632,21 +632,21 @@ void script_run(void)
             goto LABEL_40dad6;
         case 91:
             v12 = iter + 1;
-            sub_40eb40(_INSERT(v16, 0, *(char *)iter));
+            pal_fade_black_to_dim(_INSERT(v16, 0, *(char *)iter));
             goto LABEL_40dad6;
         case 92:
             v12 = iter + 1;
-            sub_40ec20(_INSERT(v16, 0, *(char *)iter));
+            pal_fade_dim_to_black(_INSERT(v16, 0, *(char *)iter));
             goto LABEL_40dad6;
         case 93:
             v12 = iter + 1;
-            sub_4218c0(*(char *)iter);
+            chr_pal_lock(*(char *)iter);
             goto LABEL_40dad6;
         case 96:
             v12 = iter + 1;
-            if (*(char *)iter != g_434d42)
+            if (*(char *)iter != g_cd_current)
             {
-                if (g_434d42 != 0xff)
+                if (g_cd_current != 0xff)
                 {
                     cd_mark_finish();
                     cd_fade_out();
@@ -680,25 +680,25 @@ void script_run(void)
             v12 = iter;
             goto LABEL_40dad6;
         case 103:
-            if (g_434d42 != *(char *)iter)
+            if (g_cd_current != *(char *)iter)
             {
                 v12 = iter + 1;
-                g_434dec = *(char *)iter;
+                g_cd_queued = *(char *)iter;
                 goto LABEL_40dad6;
             }
             else
             {
-                g_434dec = 0;
-                if (g_434880 == 2)
-                    g_434880 = 1;
+                g_cd_queued = 0;
+                if (g_cd_state == 2)
+                    g_cd_state = 1;
                 v12 = iter + 1;
                 goto LABEL_40dad6;
             }
         case 104:
             v12 = iter + 1;
-            if (*(char *)iter != g_434d42)
+            if (*(char *)iter != g_cd_current)
             {
-                if (g_434d42 != 0xff)
+                if (g_cd_current != 0xff)
                 {
                     cd_mark_finish();
                     cd_fade_out();
@@ -715,35 +715,35 @@ void script_run(void)
             v52 = (int)(v51 + (v51 >> 31 & 7)) >> 3;
             if (v52 < 0x200)
             {
-                *&(&g_434e3e)[v52] = *&(&g_434e3e)[v52] | (char)(1 << ((char)(((v51 ^ v51 >> 31) - (v51 >> 31) & 7 ^ v51 >> 31) - (v51 >> 31)) & 31));
+                *&(&g_seen_flags)[v52] = *&(&g_seen_flags)[v52] | (char)(1 << ((char)(((v51 ^ v51 >> 31) - (v51 >> 31) & 7 ^ v51 >> 31) - (v51 >> 31)) & 31));
                 goto LABEL_40dad6;
             }
             continue;
         case 113:
-            sub_408270();
+            op91_nop();
             v12 = iter;
             goto LABEL_40dad6;
         case 114:
             v12 = iter + 1;
-            sub_408280(*(char *)iter);
+            screen_quake(*(char *)iter);
             goto LABEL_40dad6;
         case 115:
-            v53 = sub_403860(2);
+            v53 = random_byte(2);
             v54 = (char)iter[1] * v53;
             v12 = iter + 2;
-            *&(&g_434d60)[*((char *)v12 - 2)] = v54 + ((int)(v54) >> 31 & 0xff) >> 8;
+            *&(&g_vars)[*((char *)v12 - 2)] = v54 + ((int)(v54) >> 31 & 0xff) >> 8;
             goto LABEL_40dad6;
         case 116:
-            v9 = sub_41cbc0(9028, "save tmp");
+            v9 = mem_alloc(9028, "save tmp");
             v55 = 0;
-            v56 = sub_41cdb0(v9);
+            v56 = mem_lock(v9);
             do
             {
                 v57 = v55 + 1;
-                v56[v55] = *(char *)&g_428564[v55];
+                v56[v55] = *(char *)&g_gs_now[v55];
                 v55 = v57;
             } while ((unsigned short)v55 < 9028);
-            sub_405060(g_43b670);
+            save_read_slot(g_save_slot);
             v58 = 80;
             if (v56[442] == 1)
             {
@@ -782,36 +782,36 @@ void script_run(void)
                     g_437149 = g_437149 + 1;
             }
             g_43714a = 0;
-            if ((short)(g_434d40 & 0xfff8) < 0x1000)
+            if ((short)(g_script_num & 0xfff8) < 0x1000)
             {
-                v65 = g_434d40 >> 3;
-                *&(&g_43718e)[v65] = *&(&g_43718e)[v65] | (char)(1 << ((char)g_434d40 & 7 & 31));
+                v65 = g_script_num >> 3;
+                *&(&g_43718e)[v65] = *&(&g_43718e)[v65] | (char)(1 << ((char)g_script_num & 7 & 31));
             }
             v66 = 0;
-            sub_405220(g_43b670);
+            save_write_slot(g_save_slot);
             do
             {
                 v67 = v66 + 1;
-                *(char *)&g_428564[v66] = v56[v66];
+                *(char *)&g_gs_now[v66] = v56[v66];
                 v66 = v67;
             } while ((unsigned short)v66 < 9028);
-            sub_405630();
-            sub_403500(&v10);
+            sys_save_merge();
+            handle_free(&v10);
             v12 = iter;
             goto LABEL_40dad6;
         case 117:
-            g_436f86 = 0;
+            g_have_prev = 0;
             v68 = *(char *)iter;
             if (!*(char *)iter)
             {
                 v12 = iter + 1;
-                sub_41e4f0(_INSERT(CONCAT(v68, 0), 0, v68));
+                staff_roll_credits(_INSERT(CONCAT(v68, 0), 0, v68));
                 goto LABEL_40dad6;
             }
             else
             {
                 v12 = iter + 1;
-                sub_41f160(_INSERT(CONCAT(v68, 0), 0, v68));
+                staff_roll_lyrics(_INSERT(CONCAT(v68, 0), 0, v68));
                 goto LABEL_40dad6;
             }
         case 118:
@@ -844,27 +844,27 @@ void script_run(void)
             }
             continue;
         case 119:
-            sub_408920();
+            claw_effect();
             v12 = iter;
             goto LABEL_40dad6;
         case 120:
-            sub_40b230(1);
+            blood_drip(1);
             v12 = iter;
             goto LABEL_40dad6;
         case 121:
-            sub_4086a0(1);
+            blood_slash(1);
             v12 = iter;
             goto LABEL_40dad6;
         case 122:
             v12 = iter + 1;
-            sub_408a20(*(char *)iter);
+            zoom_punch(*(char *)iter);
             goto LABEL_40dad6;
         case 128:
             v12 = iter + 1;
             se_load(*(char *)iter);
             goto LABEL_40dad6;
         case 129:
-            sub_401a90();
+            se_unload();
             v12 = iter;
             goto LABEL_40dad6;
         case 130:
@@ -875,37 +875,37 @@ void script_run(void)
             se_play(v76, v75);
             goto LABEL_40dad6;
         case 131:
-            sub_401930();
+            se_stop();
             v12 = iter;
             goto LABEL_40dad6;
         case 132:
             v12 = iter + 1;
             v77 = _INSERT(iter, 0, *(char *)iter);
-            sub_401ad0(v77);
+            se_nop_a4(v77);
             goto LABEL_40dad6;
         case 133:
             v12 = iter + 1;
-            sub_401ae0(_INSERT(v16, 0, *(char *)iter));
+            se_nop_a5(_INSERT(v16, 0, *(char *)iter));
             goto LABEL_40dad6;
         case 134:
-            sub_401af0();
+            se_wait_end();
             v12 = iter;
             goto LABEL_40dad6;
         case 135:
             v12 = iter + 2;
-            sub_401d00(*(char *)iter, (char)iter[1] * 20);
+            se_fade_in(*(char *)iter, (char)iter[1] * 20);
             goto LABEL_40dad6;
         case 136:
-            sub_401d20();
+            se_fade_out();
             v12 = iter;
         case 0:
             v7 = 0;
-            g_43c64a = 1;
+            g_script_stop = 1;
             v12 = iter;
         case 22: case 23: case 24: case 25: case 26: case 27: case 44: case 45: case 46: case 47: case 48: case 49: case 50: case 51: case 52: case 68: case 69: case 70: case 71: case 72: case 77: case 78: case 79: case 94: case 95: case 105: case 106: case 107: case 108: case 109: case 110: case 111: case 123: case 124: case 125: case 126: case 127:
 LABEL_40dad6:
-            sub_403860(1);
-            sub_4035d0();
+            random_byte(1);
+            pump_messages();
             v13 = v13;
             if (!v7)
                 goto LABEL_40daf1;
@@ -917,6 +917,6 @@ LABEL_40dad6:
         }
     }
 LABEL_40daf1:
-    sub_41cde0(g_43be30);
+    mem_unwire(g_event_data);
     return;
 }

@@ -11,18 +11,18 @@ typedef struct ustruct_7 {
     unsigned short field_1c;
 } ustruct_7;
 
-extern unsigned short g_42e554[];
-extern unsigned int g_434890;
+extern unsigned short g_chr_pos_x[];
+extern unsigned int g_pal_cur;
 extern char g_434a80;
-extern ustruct_7 *g_434d32;
-extern unsigned short g_434d4e[];
-extern char g_434d5a;
+extern ustruct_7 *g_chr_order;
+extern unsigned short g_chr_id[];
+extern char g_color_filter;
 extern char g_434d61;
-extern int g_43b630;
-extern unsigned int g_43b638;
+extern int g_back_buffer;
+extern unsigned int g_chr_pal_locked;
 extern unsigned int g_43b63c;
-extern unsigned int g_43b680;
-extern unsigned int g_43be28;
+extern unsigned int g_pal_base;
+extern unsigned int g_chr_pal_slot;
 extern unsigned int g_43be2c;
 
 void chr_load(char a0, unsigned short a1)
@@ -50,11 +50,11 @@ void chr_load(char a0, unsigned short a1)
         return;
     v7 = 0;
     v8 = a1 & 0xff00;
-    if (g_43be28 != 0xffffffff && !(v9 = v8, g_43be28 != v9))
+    if (g_chr_pal_slot != 0xffffffff && !(v9 = v8, g_chr_pal_slot != v9))
     {
         v10 = 0;
         v7 = 1;
-        g_43be28 = v9;
+        g_chr_pal_slot = v9;
     }
     else
     {
@@ -75,11 +75,11 @@ void chr_load(char a0, unsigned short a1)
         if (v7)
             goto LABEL_42161c;
         v12 = v8;
-        if (v12 == g_43b638 && g_43be28 == 0xffffffff)
+        if (v12 == g_chr_pal_locked && g_chr_pal_slot == 0xffffffff)
         {
             v10 = 0;
             v7 = 1;
-            g_43be28 = v12;
+            g_chr_pal_slot = v12;
         }
     }
     if (v7)
@@ -94,11 +94,11 @@ void chr_load(char a0, unsigned short a1)
 LABEL_42161c:
     if (v7)
         goto LABEL_421669;
-    if (g_43b638 == 0xffffffff && g_43be28 == 0xffffffff)
+    if (g_chr_pal_locked == 0xffffffff && g_chr_pal_slot == 0xffffffff)
     {
         v10 = 0;
         v7 = 1;
-        g_43be28 = v8;
+        g_chr_pal_slot = v8;
     }
 LABEL_421641:
     if (v7)
@@ -112,11 +112,11 @@ LABEL_421641:
 LABEL_421669:
     if (v7)
         goto LABEL_4216a4;
-    if (g_43be28 == 0xffffffff)
+    if (g_chr_pal_slot == 0xffffffff)
     {
         v10 = 0;
         v7 = 1;
-        g_43be28 = v8;
+        g_chr_pal_slot = v8;
     }
 LABEL_421685:
     if (v7)
@@ -132,24 +132,24 @@ LABEL_4216a4:
         return;
 LABEL_4216ac:
     v0 = (!(g_434d61 & 1) ? a1 & 0xff7f : a1 | 128);
-    sub_41dd20(&v6, "C%04x.LF2");
-    v1 = sub_40c6b0(&v6, &v2, 0);
-    sub_40bc90(v1, &v3);
-    v15 = g_42e554[(char)(a0 % 3)];
-    if ((int)(g_42e554[(char)(a0 % 3)] + (v4 & 0xffff) + (v5 & 0xffff)) > 640)
+    str_format(&v6, "C%04x.LF2");
+    v1 = pak_load(&v6, &v2, 0);
+    lf2_read_header(v1, &v3);
+    v15 = g_chr_pos_x[(char)(a0 % 3)];
+    if ((int)(g_chr_pos_x[(char)(a0 % 3)] + (v4 & 0xffff) + (v5 & 0xffff)) > 640)
         v15 = 640 - (unsigned short)v4 - (unsigned short)v5;
     v16 = v10 + 124;
-    sub_40bcc0(g_43b630, v1, v15, 0, v16);
-    sub_403500(&v1);
+    lf2_draw(g_back_buffer, v1, v15, 0, v16);
+    handle_free(&v1);
     chr_palette(&(&g_434a80)[4 * v10], a1 >> 8);
-    sub_403a20(&g_43b680, &g_434890, v16, 48);
-    if (g_434d5a)
-        sub_406160(g_434d5a, 0);
+    pal_copy_range(&g_pal_base, &g_pal_cur, v16, 48);
+    if (g_color_filter)
+        pal_apply_filter(g_color_filter, 0);
     index = a0;
-    g_434d4e[index] = a1;
+    g_chr_id[index] = a1;
     idx = index * 2;
-    *(unsigned short *)(idx + (char *)&g_434d32) = 0xffff;
-    sub_421800();
-    *(unsigned short *)(idx + (char *)&g_434d32) = 5;
+    *(unsigned short *)(idx + (char *)&g_chr_order) = 0xffff;
+    chr_compact_order();
+    *(unsigned short *)(idx + (char *)&g_chr_order) = 5;
     return;
 }

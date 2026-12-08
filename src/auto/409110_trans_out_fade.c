@@ -17,12 +17,12 @@ typedef struct ustruct_5 {
     unsigned short field_1a;
 } ustruct_5;
 
-extern unsigned int g_43487c;
-extern ustruct_5 g_434d32;
-extern ustruct_5 g_434d3e;
-extern char g_436f87;
-extern unsigned int g_43b630;
-extern unsigned int g_43be28;
+extern unsigned int g_front_buffer;
+extern ustruct_5 g_chr_order;
+extern ustruct_5 g_script_pos;
+extern char g_disp_state;
+extern unsigned int g_back_buffer;
+extern unsigned int g_chr_pal_slot;
 extern unsigned int g_43be2c;
 
 void trans_out_fade(void)
@@ -31,20 +31,20 @@ void trans_out_fade(void)
     int v0;  // [bp-0x4]
 
     v0 = 1;
-    if (g_436f87 == 1)
+    if (g_disp_state == 1)
         pal_fade_to_black(v0);
     else
-        sub_40ec20(v0);
-    sub_403c40(g_43487c);
-    sub_403cb0(g_43b630);
-    iter = &g_434d32.field_0;
+        pal_fade_dim_to_black(v0);
+    buf_clear_show(g_front_buffer);
+    fill_buffer(g_back_buffer);
+    iter = &g_chr_order.field_0;
     do
     {
         iter->field_0 = 0xffff;
         iter = &iter->field_2;
         iter->field_1a = 0xffff;
-    } while (iter < &g_434d3e.field_0);
+    } while (iter < &g_script_pos.field_0);
     g_43be2c = 0xffffffff;
-    g_43be28 = 0xffffffff;
+    g_chr_pal_slot = 0xffffffff;
     return;
 }

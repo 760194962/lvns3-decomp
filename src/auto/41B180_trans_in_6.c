@@ -2,6 +2,6 @@
 void trans_in_6(void)
 {
     pal_restore();
-    sub_419d10();
+    chr_blinds_all();
     return;
 }

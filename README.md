@@ -14,37 +14,53 @@ No game files are included. You need your own copy of the 1997 CD.
 |---|---|
 | Target | `LVNS3.EXE` as `LVNS3.EX` on the 1997 CD (copied and renamed by the installer) |
 | Size / SHA-1 | 206 336 bytes / `d0af21cf49baa831759d46c77cc412c186228e4b` |
-| Built | 1997-05-11, Microsoft linker 4.20 (Visual C++ 4.2), 323 functions |
+| Built | 1997-05-11, Microsoft linker 4.20 (Visual C++ 4.2), 337 functions (287 game + 50 CRT) |
 | Disc | redump: *To Heart* (Japan), version 1.00 |
 
 ## Layout
 
-- `symbols/functions.csv`, `symbols/globals.csv` — the knowledge base: address, name,
-  what it does. Everything else is generated from these.
-- `src/auto/` — machine decompilation of every function (angr), with the names applied.
-  One file per function, `ADDRESS_name.c`. Regenerate, don't hand-edit.
-- `src/` (other than `auto/`) — hand-cleaned C, module by module, as functions get
-  understood. Each function keeps its address in a comment.
-- `docs/` — formats and behaviour written out in prose.
+- `symbols/functions.csv`, `symbols/globals.csv` — the knowledge base: all **337 / 337**
+  functions (287 game functions + 50 MSVC 4.2 `LIBC.LIB` CRT functions) and **144**
+  global variables with addresses, names, and notes.
+- `src/auto/` — machine decompilation of every function (angr), with all symbol names
+  applied (`ADDRESS_name.c`, zero remaining `sub_*` functions). Regenerate, don't hand-edit.
+- `src/` (other than `auto/`) — hand-cleaned, syntax-checked readable C (`gcc -Wall -Wextra`),
+  organized into 16 modules plus `src/lvns3.h`, covering 100% of the 287 game functions
+  (`0x401000`–`0x4218F0`). Every function keeps its original virtual address in a comment.
+- `docs/` — file formats and behaviour notes written out in prose.
 - `tools/decompile.py` — regenerates `src/auto/` from your EXE.
 
-## Regenerating
+## Modules (`src/`)
+
+| File | Address range(s) | Contents |
+|---|---|---|
+| `src/lvns3.h` | — | Shared constants, structs, palette layout, input flags, global externs |
+| `src/win32.c` | `0x402E90`–`0x4042C0`, `0x406E50`–`0x407210`, `0x416FD0`–`0x4172F0`, `0x41CB60`–`0x41CE70` | `WinMain`, `WndProc`, init/shutdown, registry config, input/timing, tracked `GlobalAlloc` allocator |
+| `src/cd.c` | `0x401000`–`0x401610` | MCI CD-DA playback, loop polling, aux fade-out (`docs/cd-music.md`) |
+| `src/se.c` | `0x4016B0`–`0x401D20` | WaveOut 22050 Hz 16-bit mono PCM sound effects (`TH_VDnn.P16`) & volume fades |
+| `src/pak_img.c` | `0x403A70`–`0x404190`, `0x40BC90`–`0x40C6B0`, `0x41C9E0`–`0x41CB00`, `0x41D690`–`0x41E280`, `0x41EE10` | File I/O, `LEAFPACK` PAK archives, LZSS, `LF2`/`LFG` decoders, DIB blitters, Q15 trig, `str_format` |
+| `src/gfx.c` | `0x403430`–`0x403A20`, `0x405930`–`0x406160`, `0x40E6D0`–`0x410090`, `0x418BB0`–`0x419F30`, `0x41EE80`–`0x41EFF0`, `0x421560`–`0x4218F0` | Palette engine, colour filters, backgrounds, V/H event CGs, character sprites & palette banks |
+| `src/trans.c` | `0x408EE0`–`0x40BC20`, `0x4191A0`, `0x41A180`–`0x41C9A0` | All 33 in/out screen transitions (fades, tiles, diamonds, dither, blinds, wipe, squeeze, iris, scroll/slide/push, melt, zoom) |
+| `src/text.c` | `0x414540`, `0x4147F0`–`0x414920` | 24x24 1-bpp glyph drawing and `KNJ_ALL` / `MKFONT` (`LVNS3_01..07.KNJ`) font loading |
+| `src/script.c` | `0x401D30`–`0x401E60`, `0x402BA0`–`0x402E50`, `0x408270`, `0x40CA90`, `0x410330`–`0x410610` | `.SCN` loading, bytecode VM (`0x20`–`0xCF`), `op21` subcommands, standard & place choices |
+| `src/msg.c` | `0x401ED0`–`0x402B50`, `0x4121A0`–`0x414270`, `0x416690`, `0x41CEE0`–`0x41D490` | Message interpreter, kinsoku/names, redraw/backlog text, blinking wait icon, wavy distorted messages (`docs/messages.md`) |
+| `src/save.c` | `0x404F40`–`0x405820`, `0x40E170`–`0x40E620`, `0x40FC20`–`0x40FD10`, `0x414980`–`0x414C30` | Save encryption (`LVNS3_00..04/99.SAV`), snapshots, `game_load`, 2000-entry scenario backlog, 5-slot bookmark UI (`docs/save.md`) |
+| `src/effects.c` | `0x4042F0`–`0x404C80`, `0x405F80`, `0x408280`–`0x408A20`, `0x40B230`, `0x415F70`–`0x416990` | Rain & sakura weather overlays, clock & calendar page-flip, screen quake, zoom punch, claw & blood effects |
+| `src/opening.c` | `0x406490`–`0x406A40`, `0x407380`–`0x4080F0`, `0x40DD40`–`0x40DD80` | CD check, Leaf logo, 4-part opening (sketches, rising sky/flares/credit, heroines, shuffled CGs), title & start flow (`docs/opening.md`) |
+| `src/menus.c` | `0x406ED0`, `0x410240`, `0x4148F0`, `0x415110`–`0x4157D0` | Generic mouse menu runner, confirmation dialog, right-click menu, affection check, font cycle |
+| `src/name_entry.c` | `0x41F840`–`0x4213E0` | Four-form hero name editor (kana, kanji by reading, kanji by strokes, katakana derivation) |
+| `src/album.c` | `0x410630`–`0x411F10` | Memories Album & `LVNS3.ALB` encryption, sorting/dedup, viewer, info/jump, red date stamp, ghost Easter egg, CG rate (`docs/extras-and-endings.md`) |
+| `src/music_staff.c` | `0x406B60`–`0x406C70`, `0x41E470`–`0x41E4F0`, `0x41F160`–`0x41F770` | Hidden 34-track Music Room and both Ending Staff Rolls (credits + *Brand-new Heart* timed lyrics) (`docs/extras-and-endings.md`) |
+
+The remaining 50 functions (`0x4219B0`–`0x4236E0`) are the stock MSVC 4.2 single-threaded static C runtime (`LIBC.LIB`: `WinMainCRTStartup`, SEH unwinders, `_setmbcp`, `_ioinit`, small-block heap `malloc`/`free`, `strncpy`); they are all named in `symbols/functions.csv` and `src/auto/` rather than rewritten in `src/`.
+
+## Regenerating `src/auto/`
 
 ```
 pip install angr
 python3 tools/decompile.py /path/to/LVNS3.EXE          # all functions
 python3 tools/decompile.py /path/to/LVNS3.EXE 0x401230 # one
 ```
-
-## Status
-
-| Area | State |
-|---|---|
-| CD music (`0x401190`–`0x401610`) | understood, see `docs/cd-music.md` |
-| Bytecode interpreter (`0x40CA90`) | opcode table and arguments understood |
-| Message interpreter (`0x4121A0`) | layout, typing, control codes understood |
-| Transitions (`0x408EE0`, `0x41A180`) | the effects the scripts use: `src/trans.c` |
-| Menus, save/load, title, album | not yet |
 
 ## Related
 

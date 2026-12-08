@@ -15,6 +15,7 @@ extern BYTE    g_font_present[7]; /* 0x4392D8 LVNS3_01..07.KNJ exist */
 extern HGLOBAL g_front;           /* 0x43487C */
 extern WORD    g_screen_w, g_screen_h; /* 0x4324F2, 0x4324F4: 640, 480 */
 extern RECT    g_dirty;           /* 0x43CA40 */
+extern const char s_font_value[]; /* 0x428D8C registry value name for font choice */
 
 int     file_exists(const char *name);                 /* 0x40C2B0 */
 HGLOBAL file_load(const char *name);                   /* 0x40C110: a loose file */

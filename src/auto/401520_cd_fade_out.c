@@ -9,10 +9,10 @@ typedef struct AUXCAPSA {
     unsigned int dwSupport;
 } AUXCAPSA;
 
-extern unsigned int g_432360;
-extern unsigned int g_434880;
-extern char g_434d42;
-extern unsigned short g_43c648;
+extern unsigned int g_cd_status;
+extern unsigned int g_cd_state;
+extern char g_cd_current;
+extern unsigned short g_cd_present;
 
 void cd_fade_out(void)
 {
@@ -21,9 +21,9 @@ void cd_fade_out(void)
     unsigned int v0;  // [bp-0x34]
     AUXCAPSA v1;  // [bp-0x30]
 
-    if (!g_434880)
+    if (!g_cd_state)
         return;
-    if (g_432360 == 4 && g_43c648 && g_434d42 != 0xff)
+    if (g_cd_status == 4 && g_cd_present && g_cd_current != 0xff)
     {
         auxGetDevCapsA(NULL, &v1, 48);
         if (!(*(char *)((void*)&v1 + 44) & 1))

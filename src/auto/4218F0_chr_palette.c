@@ -1,6 +1,6 @@
 /* chr_palette @ 0x4218F0 -- palette from CHR_PAL.DAT (char*5 + time) */
-extern char g_434d4a;
-extern void g_43c640;
+extern char g_bg_shown;
+extern void g_chr_pal;
 
 void chr_palette(char *a0, int a1)
 {
@@ -13,12 +13,12 @@ void chr_palette(char *a0, int a1)
     unsigned int i;  // eax
     unsigned int v8;  // eax
 
-    v0 = (char)(g_434d4a / 50);
-    if ((char)(g_434d4a % 50) == 25 || ((char)(g_434d4a % 50) == 27 || (char)(g_434d4a % 50) == 37 || (char)(g_434d4a % 50) == 28) && v0 == 3)
+    v0 = (char)(g_bg_shown / 50);
+    if ((char)(g_bg_shown % 50) == 25 || ((char)(g_bg_shown % 50) == 27 || (char)(g_bg_shown % 50) == 37 || (char)(g_bg_shown % 50) == 28) && v0 == 3)
         v0 = 0;
     if (a1 < 0)
         return;
-    v2 = sub_41ce20(*(int *)&g_43c640);
+    v2 = mem_size(*(int *)&g_chr_pal);
     v3 = (a1 * 5 + v0) * 144;
     if (!v2)
     {
@@ -26,7 +26,7 @@ void chr_palette(char *a0, int a1)
     }
     else if ((int)(v3 + 144) <= (int)v2)
     {
-        v4 = v3 + sub_41cdb0(*(int *)&g_43c640);
+        v4 = v3 + mem_lock(*(int *)&g_chr_pal);
         iter = a0 + 2;
         v6 = 48;
         do
@@ -40,7 +40,7 @@ void chr_palette(char *a0, int a1)
             *(iter - 6) = *(v4 - 1);
             v6 = v8;
         } while (i != 1);
-        sub_41cdd0(*(int *)&g_43c640);
+        mem_unlock(*(int *)&g_chr_pal);
         return;
     }
     else

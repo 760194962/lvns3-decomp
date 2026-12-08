@@ -6,13 +6,13 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern unsigned int g_43b630;
+extern int g_front_buffer;
+extern unsigned int g_back_buffer;
 
 void trans_in_11(void)
 {
     pal_restore();
-    sub_403d00(g_43487c, g_43b630);
+    buf_copy(g_front_buffer, g_back_buffer);
     blit_back_to_front(NULL);
     return;
 }

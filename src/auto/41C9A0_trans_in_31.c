@@ -1,4 +1,4 @@
-/* trans_in_31 @ 0x41C9A0 -- in 31: copy, wait 40 ms */
+/* trans_in_31 @ 0x41C9A0 -- in 31: black, copy, slow fade from black (4 units) */
 typedef struct ustruct_3 {
     int field_0;
     unsigned int field_4;
@@ -6,15 +6,15 @@ typedef struct ustruct_3 {
     unsigned int field_c;
 } ustruct_3;
 
-extern int g_43487c;
-extern unsigned int g_43b630;
+extern int g_front_buffer;
+extern unsigned int g_back_buffer;
 
 void trans_in_31(void)
 {
-    sub_40fb80();
-    sub_403d00(g_43487c, g_43b630);
+    pal_set_black();
+    buf_copy(g_front_buffer, g_back_buffer);
     blit_back_to_front(NULL);
-    sub_4035d0();
+    pump_messages();
     pal_fade_from_black(4);
     return;
 }
