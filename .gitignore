@@ -1,0 +1,7 @@
+*.EXE
+*.exe
+*.EX
+*.PAK
+*.bin
+*.cue
+__pycache__/
