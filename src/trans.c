@@ -11,10 +11,8 @@
 #include "lvns3.h"
 
 extern const WORD  g_dither4x4[16];          /* 0x429FA0 byte offsets inside 4x4 cell */
-extern const short g_tile_path[1200][2];     /* 0x4274E8 16x16 spiral/path table (trans 1) */
+extern const BYTE  g_tile_path[60][2];       /* 0x4274E8 16x16 spiral corner vertices (trans 1) */
 extern const int   g_melt_curve[19];         /* 0x4275B0..0x4275FC wavy curtain table (out 21) */
-extern BYTE        g_cg_v;                   /* 0x434D4C */
-extern BYTE        g_cg_h;                   /* 0x434D4D */
 extern DWORD       g_chr_pal_slot[2];        /* 0x43BE28 */
 extern WORD        g_weather_erase;          /* 0x43B652 */
 extern WORD        g_weather_draw_only;      /* 0x43CA08 */
@@ -160,19 +158,19 @@ void trans_in_31(void)
 static void copy_tile16(BYTE *dst, const BYTE *src, int tx, int ty)
 {
     int r;
-    int off = (ty * 16) * LVNS3_WIDTH + tx * 16;
-    for (r = 0; r < 16; r++, off += LVNS3_WIDTH) {
+    int off = (LVNS3_HEIGHT - 1 - ty * 16) * LVNS3_WIDTH + tx * 16;
+    for (r = 0; r < 16; r++, off -= LVNS3_WIDTH) {
         if (src) memcpy(dst + off, src + off, 16);
         else     memset(dst + off, PAL_TEXT_BLACK, 16);
     }
 }
 
-/* 0x409180 (out=1) / 0x41A390 (out=0): 16x16 tiles along path table g_tile_path (0x4274E8). */
+/* 0x409180 (out=1) / 0x41A390 (out=0): 16x16 tiles along 60-vertex spiral path g_tile_path (0x4274E8). */
 static void trans_tiles_path(int out)
 {
     BYTE *dst, *src;
     BYTE w;
-    int i, batch = 0;
+    int i, cx, cy, batch = 0;
     DWORD t0;
 
     g_in_transition = 1;
@@ -181,20 +179,29 @@ static void trans_tiles_path(int out)
     dst = DIB_PIX(g_front_buffer);
     src = out ? NULL : DIB_PIX(g_back_buffer);
 
+    cx = g_tile_path[0][0];
+    cy = g_tile_path[0][1];
     t0 = tick();
     rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
-    for (i = 0; i < 1200; i++) {
+    for (i = 1; i < 60; i++) {
         int tx = g_tile_path[i][0], ty = g_tile_path[i][1];
-        copy_tile16(dst, src, tx, ty);
-        rect_expand(&g_dirty_rect, tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16);
-        if (++batch >= 30) {
-            blit_step(w, &g_dirty_rect);
-            wait_since(t0, 2);
-            t0 = tick();
-            rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
-            batch = 0;
+        while (cx != tx || cy != ty) {
+            copy_tile16(dst, src, cx, cy);
+            rect_expand(&g_dirty_rect, cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16);
+            if (!(++batch & 7)) {
+                blit_step(w, &g_dirty_rect);
+                wait_since(t0, 2);
+                t0 = tick();
+                rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
+            }
+            if (cx < tx)      cx++;
+            else if (cx > tx) cx--;
+            else if (cy < ty) cy++;
+            else if (cy > ty) cy--;
         }
     }
+    copy_tile16(dst, src, cx, cy);
+    blit_back_to_front(NULL);
     mem_unlock(g_front_buffer);
     if (!out) mem_unlock(g_back_buffer);
     else      fill_buffer(g_back_buffer);

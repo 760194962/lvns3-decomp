@@ -3,12 +3,21 @@
  * Readable reconstruction of the engine's global structures, palette layout,
  * input flags, and cross-module prototypes. Every global keeps its original
  * virtual address in the 1997 CD binary (SHA-1 d0af21cf49baa831759d46c77cc412c186228e4b).
+ *
+ * When compiled with -DLVNS3_PORT (the SDL2 PC/Switch port), includes
+ * port/compat.h instead of <windows.h> and aliases all overlapping GameState
+ * (0x434C40) and Album (0x43DCB0) fields directly into their packed byte buffers
+ * so save/load/album serialization stays 100% bit-exact.
  */
 #ifndef LVNS3_H
 #define LVNS3_H
 
+#ifdef LVNS3_PORT
+#include "compat.h"
+#else
 #include <windows.h>
 #include <mmsystem.h>
+#endif
 
 /* Framebuffer geometry & DIB header offset (BITMAPINFOHEADER + 256 RGBQUAD) */
 #define LVNS3_WIDTH      640
@@ -62,6 +71,26 @@ typedef struct Lf2Header {
     WORD colors;
 } Lf2Header;
 
+/* Scenario backlog history entry (0x435042, 4 bytes) */
+typedef struct HistEntry {
+    WORD scn;
+    WORD msg;
+} HistEntry;
+
+/* Memories Album entry (0x43DD9C, 32 bytes) */
+typedef struct AlbumEntry {
+    BYTE bg;            /* +0x00: background id (0xFF none) */
+    BYTE cg_v;          /* +0x01: V-CG id (0xFF none) */
+    BYTE cg_h;          /* +0x02: H-CG id (0xFF none) */
+    BYTE weather;       /* +0x03: weather mode */
+    BYTE filter;        /* +0x04: colour filter */
+    BYTE day;           /* +0x05: var 0xAB (day of Mar/Apr/May, 0xFF none) */
+    BYTE weekday;       /* +0x06: var 0xAD (0..6) */
+    BYTE mark;          /* +0x07: scratch flag during sort/dedup */
+    WORD chr_id[6];     /* +0x08..+0x13: character sprite IDs */
+    WORD chr_order[6];  /* +0x14..+0x1F: character draw Z-order */
+} AlbumEntry;
+
 /* 9028-byte (0x2344) game state / save block (g_gs_now @ 0x434C40).
  * See docs/save.md for the complete field map. */
 #define SAVE_SIZE        9028
@@ -111,7 +140,58 @@ extern BYTE        *g_gs_now;             /* 0x428564 -> 0x434C40 */
 extern BYTE        *g_gs_prev;            /* 0x428568 -> 0x4392E0 */
 extern BYTE        *g_gs_tmp;             /* 0x42856C -> 0x432530 */
 extern BYTE        *g_gs_save;            /* 0x428570 -> 0x436F90 */
+extern BYTE         g_album_buf[ALBUM_SIZE]; /* 0x43DCB0 */
+
+#ifdef LVNS3_PORT
+/* Packed backing blocks for 1:1 save/album serialization on 64-bit hosts */
+extern BYTE         g_gs_now_buf[SAVE_SIZE];
+extern BYTE         g_gs_prev_buf[SAVE_SIZE];
+extern BYTE         g_gs_tmp_buf[SAVE_SIZE];
+extern BYTE         g_gs_save_buf[SAVE_SIZE];
+
+#define g_hero_names      (*(WORD (*)[5][6])(g_gs_now_buf + 0x0B4))
+#define g_weather         (*(BYTE *)(g_gs_now_buf + 0x0F0))
+#define g_chr_order       (*(WORD (*)[6])(g_gs_now_buf + 0x0F2))
+#define g_script_pos      (*(WORD *)(g_gs_now_buf + 0x0FE))
+#define g_script_num      (*(WORD *)(g_gs_now_buf + 0x100))
+#define g_cd_current      (*(BYTE *)(g_gs_now_buf + 0x102))
+#define g_se_current      (*(BYTE *)(g_gs_now_buf + 0x103))
+#define g_se_state        (*(BYTE *)(g_gs_now_buf + 0x104))
+#define g_se_loops        (*(WORD *)(g_gs_now_buf + 0x106))
+#define g_se_param        (*(WORD *)(g_gs_now_buf + 0x108))
+#define g_bg_shown        (*(BYTE *)(g_gs_now_buf + 0x10A))
+#define g_bg_stored       (*(BYTE *)(g_gs_now_buf + 0x10B))
+#define g_cg_v            (*(BYTE *)(g_gs_now_buf + 0x10C))
+#define g_cg_h            (*(BYTE *)(g_gs_now_buf + 0x10D))
+#define g_chr_id          (*(WORD (*)[6])(g_gs_now_buf + 0x10E))
+#define g_color_filter    (*(BYTE *)(g_gs_now_buf + 0x11A))
+#define g_vars            (*(BYTE (*)[256])(g_gs_now_buf + 0x120))
+#define g_cd_queued       (*(BYTE *)(g_gs_now_buf + 0x1AC))
+#define g_choice_result   (*(BYTE *)(g_gs_now_buf + 0x1B0))
+#define g_msg_offset      (*(WORD *)(g_gs_now_buf + 0x1F2))
+#define g_msg_x           (*(WORD *)(g_gs_now_buf + 0x1F4))
+#define g_msg_y           (*(WORD *)(g_gs_now_buf + 0x1F6))
+#define g_msg_col         (*(WORD *)(g_gs_now_buf + 0x1F8))
+#define g_msg_shadow      (*(WORD *)(g_gs_now_buf + 0x1FA))
+#define g_seen_flags      (*(BYTE (*)[512])(g_gs_now_buf + 0x1FE))
+#define g_hist_count      (*(WORD *)(g_gs_now_buf + 0x3FE))
+#define g_hist_cur        (*(WORD *)(g_gs_now_buf + 0x400))
+#define g_hist            (*(HistEntry (*)[HIST_MAX])(g_gs_now_buf + 0x402))
+#define g_gs_save_empty   (*(BYTE *)(g_gs_save_buf + 0x1BA))
+#define g_gs_prev_empty   (*(BYTE *)(g_gs_prev_buf + 0x1AF))
+#define g_msg_page_offset (*(WORD *)(g_gs_prev_buf + 0x1F2))
+#define g_msg_page_x      (*(WORD *)(g_gs_prev_buf + 0x1F4))
+#define g_msg_page_y      (*(WORD *)(g_gs_prev_buf + 0x1F6))
+#define g_msg_page_col    (*(WORD *)(g_gs_prev_buf + 0x1F8))
+#define g_msg_page_shadow (*(WORD *)(g_gs_prev_buf + 0x1FA))
+
+#define g_album_count     (*(DWORD *)(g_album_buf + 0x00E4))
+#define g_album_date_hide (*(BYTE *)(g_album_buf + 0x00E8))
+#define g_album_entries   (*(AlbumEntry (*)[ALBUM_MAX])(g_album_buf + 0x00EC))
+#define g_album_checksum  (*(DWORD *)(g_album_buf + 0x20F4))
+#else
 extern WORD         g_hero_names[5][6];   /* 0x434CF4 */
+extern BYTE         g_weather;            /* 0x434D30 */
 extern WORD         g_chr_order[6];       /* 0x434D32 */
 extern WORD         g_script_pos;         /* 0x434D3E */
 extern WORD         g_script_num;         /* 0x434D40 */
@@ -119,14 +199,37 @@ extern BYTE         g_cd_current;         /* 0x434D42 */
 extern BYTE         g_se_current;         /* 0x434D43 */
 extern BYTE         g_se_state;           /* 0x434D44 */
 extern WORD         g_se_loops;           /* 0x434D46 */
+extern WORD         g_se_param;           /* 0x434D48 */
 extern BYTE         g_bg_shown;           /* 0x434D4A */
 extern BYTE         g_bg_stored;          /* 0x434D4B */
+extern BYTE         g_cg_v;               /* 0x434D4C */
+extern BYTE         g_cg_h;               /* 0x434D4D */
 extern WORD         g_chr_id[6];          /* 0x434D4E */
 extern BYTE         g_color_filter;       /* 0x434D5A */
 extern BYTE         g_vars[256];          /* 0x434D60 */
+extern BYTE         g_cd_queued;          /* 0x434DEC */
+extern BYTE         g_choice_result;      /* 0x434DF0 */
+extern WORD         g_msg_offset;         /* 0x434E32 */
+extern WORD         g_msg_x;              /* 0x434E34 */
+extern WORD         g_msg_y;              /* 0x434E36 */
+extern WORD         g_msg_col;            /* 0x434E38 */
+extern WORD         g_msg_shadow;         /* 0x434E3A */
 extern BYTE         g_seen_flags[512];    /* 0x434E3E */
 extern WORD         g_hist_count;         /* 0x43503E */
-extern BYTE         g_weather;            /* 0x434D30 */
+extern WORD         g_hist_cur;           /* 0x435040 */
+extern HistEntry    g_hist[HIST_MAX];     /* 0x435042 */
+extern BYTE         g_gs_save_empty;      /* 0x43714A */
+extern BYTE         g_gs_prev_empty;      /* 0x43948F */
+extern WORD         g_msg_page_offset;    /* 0x4394D2 */
+extern WORD         g_msg_page_x;         /* 0x4394D4 */
+extern WORD         g_msg_page_y;         /* 0x4394D6 */
+extern WORD         g_msg_page_col;       /* 0x4394D8 */
+extern WORD         g_msg_page_shadow;    /* 0x4394DA */
+extern DWORD        g_album_count;        /* 0x43DD94 */
+extern BYTE         g_album_date_hide;    /* 0x43DD98 */
+extern AlbumEntry   g_album_entries[ALBUM_MAX]; /* 0x43DD9C */
+extern DWORD        g_album_checksum;     /* 0x43FDA4 */
+#endif
 
 extern WORD         g_skip;               /* 0x43BE70 */
 extern WORD         g_can_skip;           /* 0x43BDFC */
@@ -145,7 +248,6 @@ extern HGLOBAL      g_chr_pal;            /* 0x43C640 */
 extern HGLOBAL      g_font;               /* 0x43BE7C */
 extern DWORD        g_font_choice;        /* 0x432354 */
 extern BYTE         g_font_present[7];    /* 0x4392D8 */
-extern BYTE         g_album_buf[ALBUM_SIZE]; /* 0x43DCB0 */
 
 /* Settings / menu toggles */
 extern WORD         g_cd_present;         /* 0x43C648 */

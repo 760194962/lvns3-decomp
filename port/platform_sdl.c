@@ -1,0 +1,1587 @@
+/* SDL2 + Nintendo Switch (libnx) platform shell for lvns3-decomp (-DLVNS3_PORT).
+ *
+ * Replaces src/win32.c with a portable SDL2 layer while keeping 100% of the
+ * original decompiled game logic (pak_img, gfx, trans, text, script, msg,
+ * save, effects, opening, menus, name_entry, album, music_staff) untouched.
+ */
+#ifndef __SWITCH__
+#define SDL_MAIN_HANDLED
+#endif
+#include <SDL.h>
+
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
+
+#include "lvns3.h"
+#include "exe_data.h"
+#include "disc.h"
+#include "audio.h"
+
+#include <ctype.h>
+#include <dirent.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+/* =========================================================================
+ * External declarations into decompiled modules & audio bridge
+ * ========================================================================= */
+extern char         g_game_dir[256];
+extern BITMAPINFO  *g_front_bmi;
+extern WORD        *g_front_pal_idx;
+extern PALETTEENTRY g_pal_default[PAL_COUNT];
+extern DWORD        g_chr_pal_locked[2];
+extern DWORD        g_chr_pal_slot[2];
+extern HANDLE       g_weather_sem;
+extern HGLOBAL      g_weather_buf;
+extern BYTE         g_text_speed;
+
+void    cd_open(int quiet);
+void    cd_close(void);
+void    cd_poll_loop(void);
+void    pal_set_text_colors(void);
+void    pal_copy_all(PALETTEENTRY *dst, const PALETTEENTRY *src);
+void    rect_set(RECT *r, int l, int t, int ri, int b);
+void    buf_clear_show(HGLOBAL h);
+void    blit_back_to_front(RECT *r);
+int     pak_init(void);
+void    pak_close(void);
+HGLOBAL pak_load(const char *name, DWORD *len, int pak);
+void    game_main(void);
+void    game_exit(const char *msg);
+void    album_load(void);
+void    font_select(void);
+void    weather_redraw(void);
+
+/* =========================================================================
+ * Platform State
+ * ========================================================================= */
+static SDL_Window         *s_win;
+static SDL_Renderer       *s_ren;
+static SDL_Texture        *s_tex;
+static SDL_GameController *s_pad;
+static SDL_Rect            s_dst_rect = { 0, 0, LVNS3_WIDTH, LVNS3_HEIGHT };
+
+static uint32_t     s_argb[LVNS3_WIDTH * LVNS3_HEIGHT];
+static PALETTEENTRY s_hw_pal[256];
+static int          s_dirty_present = 1;
+static int          s_cursor_visible = 1;
+static int          s_show_sw_cursor = 0; /* drawn on Switch or when stick moves */
+static int          s_fullscreen = 0;
+
+static char         s_save_dir[512];
+static char         s_cfg_path[560];
+static Disc         s_disc;
+static int          s_has_disc = 0;
+
+static BYTE         s_ninomae_flag = 0;
+static WORD         s_rng_state = 0x1357;
+static BYTE         s_key_prev = 0;
+static int          s_ctrl_held = 0;
+static int          s_pad_skip_held = 0;
+static DWORD        s_last_timer_ms = 0;
+static DWORD        s_last_present_ms = 0;
+static DWORD        s_last_stick_ms = 0;
+static int          s_active_fingers = 0;
+static int          s_two_finger_tap = 0;
+
+static jmp_buf      s_exit_jmp;
+static int          s_in_game = 0;
+
+/* Headless / automated test harness state */
+static int          s_headless = 0;
+static DWORD        s_virt_ms = 1000;
+static char         s_dump_dir[512];
+
+typedef struct TestEvent {
+    DWORD at_ms;
+    int   kind; /* 0=click, 1=rclick, 2=move, 3=key_ok, 4=key_cancel, 5=key_down, 6=key_up, 7=dump, 8=quit, 9=skip_on, 10=skip_off */
+    int   x, y;
+    char  name[64];
+} TestEvent;
+
+static TestEvent    s_test_events[256];
+static int          s_test_count = 0;
+static int          s_test_idx = 0;
+
+/* =========================================================================
+ * 1. Tracked Memory Allocator (replaces GlobalAlloc tracker 0x41CB60-0x41CE70)
+ * ========================================================================= */
+typedef struct PortMemSlot {
+    void *ptr;
+    DWORD size;
+    char  tag[20];
+} PortMemSlot;
+
+static PortMemSlot s_mem[512];
+static int         s_mem_count = 0;
+
+void mem_init(void)
+{
+    memset(s_mem, 0, sizeof s_mem);
+    s_mem_count = 0;
+}
+
+HGLOBAL mem_alloc(DWORD size, const char *tag)
+{
+    void *p;
+    if (s_mem_count >= 512) {
+        fprintf(stderr, "lvns3: memory table full (%s, %u bytes)\n", tag ? tag : "", (unsigned)size);
+        game_exit("Memory table full");
+        return NULL;
+    }
+    p = calloc(1, size ? (size_t)size : 1u);
+    if (!p) {
+        fprintf(stderr, "lvns3: out of memory (%s, %u bytes)\n", tag ? tag : "", (unsigned)size);
+        game_exit("Out of memory");
+        return NULL;
+    }
+    s_mem[s_mem_count].ptr  = p;
+    s_mem[s_mem_count].size = size;
+    snprintf(s_mem[s_mem_count].tag, sizeof s_mem[s_mem_count].tag, "%s", tag ? tag : "");
+    s_mem_count++;
+    return (HGLOBAL)p;
+}
+
+void mem_free(HGLOBAL h)
+{
+    int i;
+    if (!h) return;
+    for (i = 0; i < s_mem_count; i++) {
+        if (s_mem[i].ptr == h) {
+            int last = s_mem_count - 1;
+            if (i != last)
+                s_mem[i] = s_mem[last];
+            memset(&s_mem[last], 0, sizeof s_mem[last]);
+            s_mem_count--;
+            break;
+        }
+    }
+    free(h);
+}
+
+void *mem_lock(HGLOBAL h)      { return h; }
+void *mem_wire(HGLOBAL h)      { return h; }
+void  mem_unlock(HGLOBAL h)    { (void)h; }
+void  mem_unwire(HGLOBAL h)    { (void)h; }
+void *mem_lock_once(HGLOBAL h) { return h; }
+
+DWORD mem_size(HGLOBAL h)
+{
+    int i;
+    for (i = 0; i < s_mem_count; i++) {
+        if (s_mem[i].ptr == h)
+            return s_mem[i].size;
+    }
+    return 0;
+}
+
+void mem_free_all(void)
+{
+    while (s_mem_count > 0)
+        mem_free((HGLOBAL)s_mem[s_mem_count - 1].ptr);
+}
+
+void handle_free(HGLOBAL *h)
+{
+    if (h && *h) {
+        mem_free(*h);
+        *h = NULL;
+    }
+}
+
+/* =========================================================================
+ * 2. Virtual File I/O (loose dir + save dir + BIN/CUE ISO9660 streaming)
+ * ========================================================================= */
+typedef struct VFile {
+    int      used;
+    int      is_disc;
+    FILE    *fp;
+    uint32_t disc_lba;
+    uint32_t disc_size;
+    uint32_t disc_pos;
+} VFile;
+
+static VFile s_vfiles[64];
+
+static const char *path_basename(const char *p)
+{
+    const char *s1 = strrchr(p, '\\');
+    const char *s2 = strrchr(p, '/');
+    const char *s  = (s1 && s2) ? (s1 > s2 ? s1 : s2) : (s1 ? s1 : s2);
+    return s ? s + 1 : p;
+}
+
+static int str_icase_eq(const char *a, const char *b)
+{
+    while (*a && *b) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+            return 0;
+        a++; b++;
+    }
+    return *a == *b;
+}
+
+static int has_ext_icase(const char *name, const char *ext)
+{
+    size_t nl = strlen(name), el = strlen(ext);
+    if (nl < el) return 0;
+    return str_icase_eq(name + nl - el, ext);
+}
+
+static int is_save_file(const char *base)
+{
+    return has_ext_icase(base, ".sav") || has_ext_icase(base, ".alb");
+}
+
+/* Resolve `base` inside `dir` with case-insensitive fallback (Linux/Switch). */
+static int find_in_dir(const char *dir, const char *base, char *out, size_t outlen)
+{
+    FILE *f;
+    DIR  *d;
+    struct dirent *de;
+
+    snprintf(out, outlen, "%s/%s", dir, base);
+    f = fopen(out, "rb");
+    if (f) { fclose(f); return 1; }
+
+    d = opendir(dir);
+    if (!d) return 0;
+    while ((de = readdir(d)) != NULL) {
+        if (str_icase_eq(de->d_name, base)) {
+            snprintf(out, outlen, "%s/%s", dir, de->d_name);
+            closedir(d);
+            return 1;
+        }
+    }
+    closedir(d);
+    return 0;
+}
+
+UINT lvns3_GetDriveTypeA(LPCSTR lpRootPathName)
+{
+    if (lpRootPathName && (lpRootPathName[0] == 'X' || lpRootPathName[0] == 'x'))
+        return DRIVE_CDROM;
+    return DRIVE_FIXED;
+}
+
+HFILE lvns3_OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
+{
+    const char *base;
+    char        full[1024];
+    int         slot, i;
+
+    if (lpReOpenBuff) {
+        memset(lpReOpenBuff, 0, sizeof *lpReOpenBuff);
+        lpReOpenBuff->cBytes = (BYTE)sizeof(OFSTRUCT);
+    }
+    if (!lpFileName)
+        return HFILE_ERROR;
+
+    base = path_basename(lpFileName);
+
+    /* Virtual CD-ROM disc ID check (X:\LVNS3.ID opened with OF_READ in game_main) */
+    if (str_icase_eq(base, "LVNS3.ID") || str_icase_eq(base, "LVNS3.EX")) {
+        if (uStyle & OF_EXIST)
+            return 1;
+        for (i = 1; i < 64; i++) {
+            if (!s_vfiles[i].used) {
+                s_vfiles[i].used    = 1;
+                s_vfiles[i].is_disc = 0;
+                s_vfiles[i].fp      = NULL;
+                return (HFILE)i;
+            }
+        }
+        return 1;
+    }
+
+    if (uStyle & OF_EXIST) {
+        const char *dir = is_save_file(base) ? s_save_dir : g_game_dir;
+        if (find_in_dir(dir, base, full, sizeof full))
+            return 1;
+        if (!is_save_file(base) && s_has_disc &&
+            disc_find_file(&s_disc, base, NULL, NULL) == 0)
+            return 1;
+        return HFILE_ERROR;
+    }
+
+    slot = -1;
+    for (i = 1; i < 64; i++) {
+        if (!s_vfiles[i].used) { slot = i; break; }
+    }
+    if (slot < 0)
+        return HFILE_ERROR;
+
+    if (uStyle & (OF_CREATE | OF_WRITE | OF_READWRITE)) {
+        const char *dir = is_save_file(base) ? s_save_dir : g_game_dir;
+        const char *mode = (uStyle & OF_CREATE) ? "wb+" : "r+b";
+        FILE *fp;
+        snprintf(full, sizeof full, "%s/%s", dir, base);
+        fp = fopen(full, mode);
+        if (!fp && !(uStyle & OF_CREATE))
+            fp = fopen(full, "wb+");
+        if (!fp)
+            return HFILE_ERROR;
+        s_vfiles[slot].used    = 1;
+        s_vfiles[slot].is_disc = 0;
+        s_vfiles[slot].fp      = fp;
+        return (HFILE)slot;
+    }
+
+    /* Read-only open: try save dir (for saves) or game dir, then ISO9660 disc */
+    {
+        const char *dir = is_save_file(base) ? s_save_dir : g_game_dir;
+        if (find_in_dir(dir, base, full, sizeof full)) {
+            FILE *fp = fopen(full, "rb");
+            if (fp) {
+                s_vfiles[slot].used    = 1;
+                s_vfiles[slot].is_disc = 0;
+                s_vfiles[slot].fp      = fp;
+                return (HFILE)slot;
+            }
+        }
+        if (!is_save_file(base) && s_has_disc) {
+            uint32_t lba = 0, sz = 0;
+            if (disc_find_file(&s_disc, base, &lba, &sz) == 0) {
+                s_vfiles[slot].used      = 1;
+                s_vfiles[slot].is_disc   = 1;
+                s_vfiles[slot].fp        = NULL;
+                s_vfiles[slot].disc_lba  = lba;
+                s_vfiles[slot].disc_size = sz;
+                s_vfiles[slot].disc_pos  = 0;
+                return (HFILE)slot;
+            }
+        }
+        /* Original 1997 installer pre-created 0-byte LVNS3_*.SAV & LVNS3.ALB;
+         * treat missing save/album files on OF_READ as virtual 0-byte files so
+         * fresh Switch / BIN+CUE setups boot and start New Game cleanly. */
+        if (is_save_file(base)) {
+            s_vfiles[slot].used      = 1;
+            s_vfiles[slot].is_disc   = 1;
+            s_vfiles[slot].fp        = NULL;
+            s_vfiles[slot].disc_lba  = 0;
+            s_vfiles[slot].disc_size = 0;
+            s_vfiles[slot].disc_pos  = 0;
+            return (HFILE)slot;
+        }
+    }
+    return HFILE_ERROR;
+}
+
+UINT lvns3_lread(HFILE hFile, LPVOID lpBuffer, UINT uBytes)
+{
+    if (hFile <= 0 || hFile >= 64 || !s_vfiles[hFile].used)
+        return (UINT)HFILE_ERROR;
+    if (s_vfiles[hFile].is_disc) {
+        uint32_t got = disc_read_file_range(&s_disc,
+                                            s_vfiles[hFile].disc_lba,
+                                            s_vfiles[hFile].disc_size,
+                                            s_vfiles[hFile].disc_pos,
+                                            lpBuffer, uBytes);
+        s_vfiles[hFile].disc_pos += got;
+        return (UINT)got;
+    }
+    return (UINT)fread(lpBuffer, 1, uBytes, s_vfiles[hFile].fp);
+}
+
+UINT lvns3_lwrite(HFILE hFile, LPCSTR lpBuffer, UINT uBytes)
+{
+    if (hFile <= 0 || hFile >= 64 || !s_vfiles[hFile].used || s_vfiles[hFile].is_disc)
+        return (UINT)HFILE_ERROR;
+    return (UINT)fwrite(lpBuffer, 1, uBytes, s_vfiles[hFile].fp);
+}
+
+LONG lvns3_llseek(HFILE hFile, LONG lOffset, int iOrigin)
+{
+    if (hFile <= 0 || hFile >= 64 || !s_vfiles[hFile].used)
+        return HFILE_ERROR;
+    if (s_vfiles[hFile].is_disc) {
+        int64_t np = 0;
+        if (iOrigin == FILE_BEGIN)        np = lOffset;
+        else if (iOrigin == FILE_CURRENT) np = (int64_t)s_vfiles[hFile].disc_pos + lOffset;
+        else if (iOrigin == FILE_END)     np = (int64_t)s_vfiles[hFile].disc_size + lOffset;
+        if (np < 0) np = 0;
+        if (np > (int64_t)s_vfiles[hFile].disc_size) np = s_vfiles[hFile].disc_size;
+        s_vfiles[hFile].disc_pos = (uint32_t)np;
+        return (LONG)np;
+    }
+    {
+        int wh = SEEK_SET;
+        if (iOrigin == FILE_CURRENT) wh = SEEK_CUR;
+        else if (iOrigin == FILE_END) wh = SEEK_END;
+        if (fseek(s_vfiles[hFile].fp, lOffset, wh) != 0)
+            return HFILE_ERROR;
+        return (LONG)ftell(s_vfiles[hFile].fp);
+    }
+}
+
+HFILE lvns3_lclose(HFILE hFile)
+{
+    if (hFile <= 0 || hFile >= 64 || !s_vfiles[hFile].used)
+        return HFILE_ERROR;
+    if (s_vfiles[hFile].fp)
+        fclose(s_vfiles[hFile].fp);
+    memset(&s_vfiles[hFile], 0, sizeof s_vfiles[hFile]);
+    return 0;
+}
+
+/* =========================================================================
+ * 3. Video / Palette / StretchDIBits / BMP Screenshot Dump
+ * ========================================================================= */
+static void update_dst_rect(void)
+{
+    int ww = LVNS3_WIDTH, wh = LVNS3_HEIGHT;
+    int dw, dh;
+    if (!s_ren) return;
+    SDL_GetRendererOutputSize(s_ren, &ww, &wh);
+    if (ww * 3 > wh * 4) {
+        dh = wh;
+        dw = (wh * 4) / 3;
+    } else {
+        dw = ww;
+        dh = (ww * 3) / 4;
+    }
+    s_dst_rect.w = dw;
+    s_dst_rect.h = dh;
+    s_dst_rect.x = (ww - dw) / 2;
+    s_dst_rect.y = (wh - dh) / 2;
+}
+
+/* Crisp 12x16 arrow cursor drawn onto s_argb for Switch / gamepad mode */
+static void draw_sw_cursor(int cx, int cy)
+{
+    static const char *const glyph[16] = {
+        "X           ",
+        "XX          ",
+        "X.X         ",
+        "X..X        ",
+        "X...X       ",
+        "X....X      ",
+        "X.....X     ",
+        "X......X    ",
+        "X.......X   ",
+        "X........X  ",
+        "X.....XXXXX ",
+        "X..X..X     ",
+        "X.X X..X    ",
+        "XX  X..X    ",
+        "X    X..X   ",
+        "     XXXX   "
+    };
+    int r, c;
+    for (r = 0; r < 16; r++) {
+        int y = cy + r;
+        if (y < 0 || y >= LVNS3_HEIGHT) continue;
+        for (c = 0; c < 12; c++) {
+            int x = cx + c;
+            char ch = glyph[r][c];
+            if (ch == ' ' || x < 0 || x >= LVNS3_WIDTH) continue;
+            s_argb[y * LVNS3_WIDTH + x] = (ch == '.') ? 0xFFFFFFFFu : 0xFF000000u;
+        }
+    }
+}
+
+static void render_front_to_argb(void)
+{
+    uint32_t lut[256];
+    int      i, y, x;
+
+    if (!g_front_pixels) return;
+    for (i = 0; i < 256; i++) {
+        WORD idx = g_front_pal_idx ? g_front_pal_idx[i] : (WORD)i;
+        PALETTEENTRY pe = s_hw_pal[idx & 0xFF];
+        lut[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
+                 ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
+    }
+
+    for (y = 0; y < LVNS3_HEIGHT; y++) {
+        const BYTE *src = g_front_pixels + (LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH;
+        uint32_t   *dst = s_argb + y * LVNS3_WIDTH;
+        for (x = 0; x < LVNS3_WIDTH; x++)
+            dst[x] = lut[src[x]];
+    }
+
+    if (s_show_sw_cursor && s_cursor_visible)
+        draw_sw_cursor(g_mouse_x, g_mouse_y);
+}
+
+static void present_argb(void)
+{
+    s_dirty_present = 0;
+    s_last_present_ms = lvns3_GetTickCount();
+    if (s_headless || !s_ren || !s_tex)
+        return;
+    update_dst_rect();
+    SDL_UpdateTexture(s_tex, NULL, s_argb, LVNS3_WIDTH * (int)sizeof(uint32_t));
+    SDL_SetRenderDrawColor(s_ren, 0, 0, 0, 255);
+    SDL_RenderClear(s_ren);
+    SDL_RenderCopy(s_ren, s_tex, NULL, &s_dst_rect);
+    SDL_RenderPresent(s_ren);
+}
+
+static void present_front(void)
+{
+    render_front_to_argb();
+    present_argb();
+}
+
+static void dump_bmp(const char *path)
+{
+    FILE *f;
+    uint8_t hdr[54];
+    int y, x;
+    uint32_t img_sz = LVNS3_WIDTH * LVNS3_HEIGHT * 3u;
+    uint32_t file_sz = 54u + img_sz;
+
+    render_front_to_argb();
+    f = fopen(path, "wb");
+    if (!f) return;
+    memset(hdr, 0, sizeof hdr);
+    hdr[0] = 'B'; hdr[1] = 'M';
+    hdr[2] = (uint8_t)(file_sz);       hdr[3] = (uint8_t)(file_sz >> 8);
+    hdr[4] = (uint8_t)(file_sz >> 16); hdr[5] = (uint8_t)(file_sz >> 24);
+    hdr[10] = 54;
+    hdr[14] = 40;
+    hdr[18] = (uint8_t)(LVNS3_WIDTH);  hdr[19] = (uint8_t)(LVNS3_WIDTH >> 8);
+    hdr[22] = (uint8_t)(LVNS3_HEIGHT); hdr[23] = (uint8_t)(LVNS3_HEIGHT >> 8);
+    hdr[26] = 1;
+    hdr[28] = 24;
+    hdr[34] = (uint8_t)(img_sz);       hdr[35] = (uint8_t)(img_sz >> 8);
+    hdr[36] = (uint8_t)(img_sz >> 16); hdr[37] = (uint8_t)(img_sz >> 24);
+    fwrite(hdr, 1, 54, f);
+    for (y = LVNS3_HEIGHT - 1; y >= 0; y--) {
+        uint8_t row[LVNS3_WIDTH * 3];
+        for (x = 0; x < LVNS3_WIDTH; x++) {
+            uint32_t c = s_argb[y * LVNS3_WIDTH + x];
+            row[x * 3 + 0] = (uint8_t)(c & 0xFF);
+            row[x * 3 + 1] = (uint8_t)((c >> 8) & 0xFF);
+            row[x * 3 + 2] = (uint8_t)((c >> 16) & 0xFF);
+        }
+        fwrite(row, 1, sizeof row, f);
+    }
+    fclose(f);
+}
+
+BOOL lvns3_AnimatePalette(HPALETTE hPal, UINT iStartIndex, UINT cEntries,
+                          const PALETTEENTRY *ppe)
+{
+    UINT i;
+    (void)hPal;
+    if (!ppe) return FALSE;
+    for (i = 0; i < cEntries && iStartIndex + i < 256; i++)
+        s_hw_pal[iStartIndex + i] = ppe[i];
+    present_front();
+    return TRUE;
+}
+
+UINT lvns3_SetPaletteEntries(HPALETTE hPal, UINT iStart, UINT cEntries,
+                             const PALETTEENTRY *lppe)
+{
+    UINT i;
+    (void)hPal;
+    if (!lppe) return 0;
+    for (i = 0; i < cEntries && iStart + i < 256; i++)
+        s_hw_pal[iStart + i] = lppe[i];
+    s_dirty_present = 1;
+    return i;
+}
+
+int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHeight,
+                        int xSrc, int ySrc, int SrcWidth, int SrcHeight,
+                        const void *lpBits, const BITMAPINFO *lpbmi,
+                        UINT iUsage, DWORD rop)
+{
+    const BYTE *bits = (const BYTE *)lpBits;
+    int         bw, bh, dy, dx;
+    uint32_t    lut[256];
+    int         i;
+
+    (void)hdc; (void)rop;
+    if (!bits || !lpbmi || DestWidth <= 0 || DestHeight <= 0 || SrcWidth <= 0 || SrcHeight <= 0)
+        return 0;
+
+    bw = (int)lpbmi->bmiHeader.biWidth;
+    bh = (int)lpbmi->bmiHeader.biHeight;
+    if (bw <= 0 || bh <= 0) return 0;
+
+    if (iUsage == DIB_PAL_COLORS) {
+        const WORD *pal_idx = (const WORD *)((const BYTE *)lpbmi + sizeof(BITMAPINFOHEADER));
+        for (i = 0; i < 256; i++) {
+            PALETTEENTRY pe = s_hw_pal[pal_idx[i] & 0xFF];
+            lut[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
+                     ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
+        }
+    } else {
+        for (i = 0; i < 256; i++) {
+            PALETTEENTRY pe = s_hw_pal[i];
+            lut[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
+                     ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
+        }
+    }
+
+    for (dy = 0; dy < DestHeight; dy++) {
+        int ty = yDest + dy;
+        int sy, row;
+        if (ty < 0 || ty >= LVNS3_HEIGHT) continue;
+        sy = ySrc + (dy * SrcHeight) / DestHeight;
+        /* Win32 StretchDIBits ySrc for bottom-up DIB is measured from bottom,
+         * while yDest is measured from top: top of rect maps to ySrc + SrcHeight - 1. */
+        row = ySrc + SrcHeight - 1 - ((dy * SrcHeight) / DestHeight);
+        (void)sy;
+        if (row < 0 || row >= bh) continue;
+        for (dx = 0; dx < DestWidth; dx++) {
+            int tx = xDest + dx;
+            int sx;
+            if (tx < 0 || tx >= LVNS3_WIDTH) continue;
+            sx = xSrc + (dx * SrcWidth) / DestWidth;
+            if (sx < 0 || sx >= bw) continue;
+            s_argb[ty * LVNS3_WIDTH + tx] = lut[bits[row * bw + sx]];
+        }
+    }
+    present_argb();
+    return SrcHeight;
+}
+
+BOOL lvns3_InvalidateRect(HWND hWnd, const RECT *lpRect, BOOL bErase)
+{
+    (void)hWnd; (void)lpRect; (void)bErase;
+    s_dirty_present = 1;
+    return TRUE;
+}
+
+BOOL lvns3_UpdateWindow(HWND hWnd)
+{
+    (void)hWnd;
+    if (s_dirty_present)
+        present_front();
+    return TRUE;
+}
+
+HDC      lvns3_GetDC(HWND hWnd)       { (void)hWnd; return (HDC)(uintptr_t)1; }
+HDC      lvns3_GetWindowDC(HWND hWnd) { (void)hWnd; return (HDC)(uintptr_t)1; }
+int      lvns3_ReleaseDC(HWND hWnd, HDC hDC) { (void)hWnd; (void)hDC; return 1; }
+HPALETTE lvns3_SelectPalette(HDC hdc, HPALETTE hPal, BOOL bForceBkgd) { (void)hdc; (void)bForceBkgd; return hPal; }
+UINT     lvns3_RealizePalette(HDC hdc) { (void)hdc; s_dirty_present = 1; return PAL_COUNT; }
+
+/* =========================================================================
+ * 4. Misc Win32 APIs (Time, Cursor, Menu, Sync, Config/Registry, wsprintfA)
+ * ========================================================================= */
+DWORD lvns3_GetTickCount(void)
+{
+    if (s_headless)
+        return s_virt_ms;
+    return (DWORD)SDL_GetTicks();
+}
+
+void lvns3_GetLocalTime(LPSYSTEMTIME st)
+{
+    time_t now;
+    struct tm *t;
+    if (!st) return;
+    memset(st, 0, sizeof *st);
+    now = time(NULL);
+    t = localtime(&now);
+    if (!t) return;
+    st->wYear      = (WORD)(t->tm_year + 1900);
+    st->wMonth     = (WORD)(t->tm_mon + 1);
+    st->wDayOfWeek = (WORD)t->tm_wday;
+    st->wDay       = (WORD)t->tm_mday;
+    st->wHour      = (WORD)t->tm_hour;
+    st->wMinute    = (WORD)t->tm_min;
+    st->wSecond    = (WORD)t->tm_sec;
+}
+
+int lvns3_ShowCursor(BOOL bShow)
+{
+    s_cursor_visible = bShow ? 1 : 0;
+    if (!s_headless)
+        SDL_ShowCursor(bShow ? SDL_ENABLE : SDL_DISABLE);
+    return bShow ? 0 : -1;
+}
+
+HWND  lvns3_GetFocus(void) { return g_hwnd; }
+BOOL  lvns3_DrawMenuBar(HWND hWnd) { (void)hWnd; return TRUE; }
+HMENU lvns3_GetMenu(HWND hWnd) { (void)hWnd; return (HMENU)(uintptr_t)1; }
+BOOL  lvns3_EnableMenuItem(HMENU hMenu, UINT uIDEnableItem, UINT uEnable)
+{
+    (void)hMenu; (void)uIDEnableItem; (void)uEnable;
+    return TRUE;
+}
+
+int lvns3_MessageBoxA(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType)
+{
+    (void)hWnd; (void)uType;
+    fprintf(stderr, "[LVNS3 MessageBox] %s: %s\n",
+            lpCaption ? lpCaption : "ToHeart", lpText ? lpText : "");
+    return IDOK;
+}
+
+DWORD lvns3_WaitForSingleObject(HANDLE hHandle, DWORD dwMilliseconds)
+{
+    (void)hHandle; (void)dwMilliseconds;
+    return WAIT_OBJECT_0;
+}
+
+BOOL lvns3_ReleaseSemaphore(HANDLE hSemaphore, LONG lReleaseCount, LONG *lpPreviousCount)
+{
+    (void)hSemaphore; (void)lReleaseCount;
+    if (lpPreviousCount) *lpPreviousCount = 0;
+    return TRUE;
+}
+
+static void cfg_save(void)
+{
+    FILE *f;
+    if (!s_cfg_path[0]) return;
+    f = fopen(s_cfg_path, "wb");
+    if (!f) return;
+    fprintf(f, "font=%u\ncd=%u\nse=%u\nauto_skip=%u\nauto_cursor=%u\nweather=%u\nfast_dt=%u\n",
+            (unsigned)g_font_choice, (unsigned)g_cd_present, (unsigned)g_se_enabled,
+            (unsigned)g_auto_skip, (unsigned)g_auto_cursor,
+            (unsigned)g_weather_enable, (unsigned)g_fast_datetime);
+    fclose(f);
+}
+
+static void cfg_load(void)
+{
+    FILE *f;
+    char  line[128];
+    if (!s_cfg_path[0]) return;
+    f = fopen(s_cfg_path, "rb");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        unsigned v = 0;
+        if (sscanf(line, "font=%u", &v) == 1)        g_font_choice = v;
+        else if (sscanf(line, "cd=%u", &v) == 1)     g_cd_present = (WORD)v;
+        else if (sscanf(line, "se=%u", &v) == 1)     g_se_enabled = (WORD)v;
+        else if (sscanf(line, "auto_skip=%u", &v) == 1) g_auto_skip = (WORD)v;
+        else if (sscanf(line, "auto_cursor=%u", &v) == 1) g_auto_cursor = (WORD)v;
+        else if (sscanf(line, "weather=%u", &v) == 1) g_weather_enable = (WORD)v;
+        else if (sscanf(line, "fast_dt=%u", &v) == 1) g_fast_datetime = (WORD)v;
+    }
+    fclose(f);
+}
+
+LONG lvns3_RegCreateKeyA(HKEY hKey, LPCSTR lpSubKey, HKEY *phkResult)
+{
+    (void)hKey; (void)lpSubKey;
+    if (phkResult) *phkResult = (HKEY)(uintptr_t)1;
+    return ERROR_SUCCESS;
+}
+
+LONG lvns3_RegSetValueExA(HKEY hKey, LPCSTR lpValueName, DWORD Reserved,
+                          DWORD dwType, const BYTE *lpData, DWORD cbData)
+{
+    (void)hKey; (void)lpValueName; (void)Reserved; (void)dwType; (void)lpData; (void)cbData;
+    cfg_save();
+    return ERROR_SUCCESS;
+}
+
+LONG lvns3_RegCloseKey(HKEY hKey) { (void)hKey; return ERROR_SUCCESS; }
+
+int lvns3_wsprintfA(LPSTR lpOut, LPCSTR lpFmt, ...)
+{
+    va_list ap;
+    int n;
+    va_start(ap, lpFmt);
+    n = vsprintf(lpOut, lpFmt, ap);
+    va_end(ap);
+    return n;
+}
+
+/* =========================================================================
+ * 5. Input, RNG, Timing, Message Pump & Automated Test Harness
+ * ========================================================================= */
+int random_byte(int mode)
+{
+    WORD next;
+    if ((WORD)mode == 2) {
+        WORD b15 = (s_rng_state & 0x8000) ? 1 : 0;
+        WORD b4  = (s_rng_state & 0x0010) ? 1 : 0;
+        WORD bit = (WORD)(b15 ^ b4);
+        WORD shifted = (WORD)((s_rng_state << 1) + bit);
+        next = (bit & 1) ? (WORD)(shifted & 0xFF7F) : (WORD)(shifted | 0x0080);
+    } else {
+        next = (WORD)lvns3_GetTickCount();
+        if ((WORD)mode == 1)
+            next ^= s_rng_state;
+    }
+    s_rng_state = next;
+    return ((next >> 8) ^ next) & 0xFF;
+}
+
+static void win_to_game_xy(int wx, int wy, WORD *gx, WORD *gy)
+{
+    int x = 0, y = 0;
+    if (s_dst_rect.w > 0 && s_dst_rect.h > 0) {
+        x = ((wx - s_dst_rect.x) * LVNS3_WIDTH) / s_dst_rect.w;
+        y = ((wy - s_dst_rect.y) * LVNS3_HEIGHT) / s_dst_rect.h;
+    }
+    if (x < 0) x = 0;
+    if (x >= LVNS3_WIDTH) x = LVNS3_WIDTH - 1;
+    if (y < 0) y = 0;
+    if (y >= LVNS3_HEIGHT) y = LVNS3_HEIGHT - 1;
+    *gx = (WORD)x;
+    *gy = (WORD)y;
+}
+
+static void poll_keys_and_pad(void)
+{
+    BYTE cur = 0;
+    BYTE edge;
+    int  skip_now = 0;
+
+    if (!s_headless) {
+        const Uint8 *ks = SDL_GetKeyboardState(NULL);
+        if (ks) {
+            if (ks[SDL_SCANCODE_UP])     cur |= INP_UP;
+            if (ks[SDL_SCANCODE_RIGHT])  cur |= INP_RIGHT;
+            if (ks[SDL_SCANCODE_DOWN])   cur |= INP_DOWN;
+            if (ks[SDL_SCANCODE_LEFT])   cur |= INP_LEFT;
+            if (ks[SDL_SCANCODE_SPACE])  cur |= INP_SPACE;
+            if (ks[SDL_SCANCODE_RETURN] || ks[SDL_SCANCODE_Z]) cur |= INP_OK;
+            if (ks[SDL_SCANCODE_ESCAPE] || ks[SDL_SCANCODE_HOME] || ks[SDL_SCANCODE_X])
+                cur |= INP_CANCEL;
+            s_ctrl_held = (ks[SDL_SCANCODE_LCTRL] || ks[SDL_SCANCODE_RCTRL]) ? 1 : 0;
+        }
+        if (s_pad) {
+            DWORD now = lvns3_GetTickCount();
+            int lx = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_LEFTX);
+            int ly = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_LEFTY);
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_UP))    cur |= INP_UP;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) cur |= INP_RIGHT;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  cur |= INP_DOWN;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  cur |= INP_LEFT;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_A))          cur |= INP_OK;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_B) ||
+                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_Y) ||
+                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_START))      cur |= INP_CANCEL;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_X))          cur |= INP_SPACE;
+            s_pad_skip_held = (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ||
+                               SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) ? 1 : 0;
+
+            if ((abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
+                int nx = (int)g_mouse_x + (abs(lx) > 6000 ? lx / 4500 : 0);
+                int ny = (int)g_mouse_y + (abs(ly) > 6000 ? ly / 4500 : 0);
+                if (nx < 0) nx = 0;
+                if (nx >= LVNS3_WIDTH) nx = LVNS3_WIDTH - 1;
+                if (ny < 0) ny = 0;
+                if (ny >= LVNS3_HEIGHT) ny = LVNS3_HEIGHT - 1;
+                g_mouse_x = (WORD)nx;
+                g_mouse_y = (WORD)ny;
+                s_show_sw_cursor = 1;
+                s_dirty_present = 1;
+                s_last_stick_ms = now;
+            }
+        }
+        skip_now = s_ctrl_held || s_pad_skip_held;
+        if (skip_now) {
+            if (g_game_mode == 4 && g_can_skip == 1)
+                g_skip = 1;
+        } else if (g_skip == 1 && !s_headless) {
+            /* Release Ctrl/L skip cleanly when no longer held */
+            g_skip = 0;
+        }
+    }
+
+    g_key_state = cur;
+    edge = (BYTE)(~s_key_prev & cur);
+    s_key_prev = cur;
+    g_input_flags |= edge;
+}
+
+static void toggle_fullscreen(void)
+{
+    if (!s_win || s_headless) return;
+    s_fullscreen = !s_fullscreen;
+    SDL_SetWindowFullscreen(s_win, s_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    s_dirty_present = 1;
+}
+
+static void pump_test_script(void)
+{
+    while (s_test_idx < s_test_count && s_virt_ms >= s_test_events[s_test_idx].at_ms) {
+        const TestEvent *ev = &s_test_events[s_test_idx++];
+        switch (ev->kind) {
+        case 0: /* click */
+            g_mouse_x = (WORD)ev->x;
+            g_mouse_y = (WORD)ev->y;
+            g_input_flags |= INP_OK;
+            break;
+        case 1: /* rclick */
+            g_mouse_x = (WORD)ev->x;
+            g_mouse_y = (WORD)ev->y;
+            g_input_flags |= INP_CANCEL;
+            break;
+        case 2: /* move */
+            g_mouse_x = (WORD)ev->x;
+            g_mouse_y = (WORD)ev->y;
+            break;
+        case 3: g_input_flags |= INP_OK; break;
+        case 4: g_input_flags |= INP_CANCEL; break;
+        case 5: g_input_flags |= INP_DOWN; break;
+        case 6: g_input_flags |= INP_UP; break;
+        case 7: { /* dump */
+            char path[640];
+            snprintf(path, sizeof path, "%s/%s.bmp",
+                     s_dump_dir[0] ? s_dump_dir : ".", ev->name);
+            dump_bmp(path);
+            fprintf(stdout, "[TEST %u ms] dumped %s (mode=%u scn=%u pos=%u disp=%u)\n",
+                    (unsigned)s_virt_ms, path, (unsigned)g_game_mode,
+                    (unsigned)g_script_num, (unsigned)g_script_pos, (unsigned)g_disp_state);
+            fflush(stdout);
+            break;
+        }
+        case 8: /* quit */
+            game_exit(NULL);
+            break;
+        case 9: g_skip = 1; break;
+        case 10: g_skip = 0; break;
+        }
+    }
+}
+
+void pump_messages(void)
+{
+    int had_event = 0;
+    DWORD now;
+
+#ifdef __SWITCH__
+    if (!appletMainLoop())
+        game_exit(NULL);
+#endif
+
+    if (s_headless) {
+        s_virt_ms += 10;
+        pump_test_script();
+        if (s_virt_ms > 600000u)
+            game_exit(NULL);
+    } else {
+        SDL_Event ev;
+        while (SDL_PollEvent(&ev)) {
+            had_event = 1;
+            switch (ev.type) {
+            case SDL_QUIT:
+                game_exit(NULL);
+                break;
+            case SDL_WINDOWEVENT:
+                if (ev.window.event == SDL_WINDOWEVENT_EXPOSED ||
+                    ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
+                    s_dirty_present = 1;
+                break;
+            case SDL_MOUSEMOTION: {
+                int rx = ev.motion.x, ry = ev.motion.y;
+                s_show_sw_cursor = 0;
+                win_to_game_xy(rx, ry, &g_mouse_x, &g_mouse_y);
+                break;
+            }
+            case SDL_MOUSEBUTTONDOWN:
+                win_to_game_xy(ev.button.x, ev.button.y, &g_mouse_x, &g_mouse_y);
+                if (ev.button.button == SDL_BUTTON_LEFT)
+                    g_mouse_down |= INP_OK;
+                else if (ev.button.button == SDL_BUTTON_RIGHT)
+                    g_mouse_down |= INP_CANCEL;
+                break;
+            case SDL_MOUSEBUTTONUP:
+                win_to_game_xy(ev.button.x, ev.button.y, &g_mouse_x, &g_mouse_y);
+                if (ev.button.button == SDL_BUTTON_LEFT) {
+                    if (g_mouse_down & INP_OK)
+                        g_input_flags |= INP_OK;
+                    g_mouse_down &= (WORD)~INP_OK;
+                } else if (ev.button.button == SDL_BUTTON_RIGHT) {
+                    if (g_mouse_down & INP_CANCEL)
+                        g_input_flags |= INP_CANCEL;
+                    g_mouse_down &= (WORD)~INP_CANCEL;
+                }
+                break;
+            case SDL_FINGERDOWN: {
+                int ww = LVNS3_WIDTH, wh = LVNS3_HEIGHT;
+                SDL_GetRendererOutputSize(s_ren, &ww, &wh);
+                s_active_fingers++;
+                if (s_active_fingers >= 2) {
+                    s_two_finger_tap = 1;
+                    g_mouse_down &= (WORD)~INP_OK;
+                } else {
+                    win_to_game_xy((int)(ev.tfinger.x * ww), (int)(ev.tfinger.y * wh),
+                                   &g_mouse_x, &g_mouse_y);
+                    g_mouse_down |= INP_OK;
+                }
+                break;
+            }
+            case SDL_FINGERMOTION: {
+                int ww = LVNS3_WIDTH, wh = LVNS3_HEIGHT;
+                SDL_GetRendererOutputSize(s_ren, &ww, &wh);
+                win_to_game_xy((int)(ev.tfinger.x * ww), (int)(ev.tfinger.y * wh),
+                               &g_mouse_x, &g_mouse_y);
+                break;
+            }
+            case SDL_FINGERUP:
+                if (s_active_fingers > 0) s_active_fingers--;
+                if (s_two_finger_tap) {
+                    if (s_active_fingers == 0) {
+                        g_input_flags |= INP_CANCEL;
+                        s_two_finger_tap = 0;
+                    }
+                } else {
+                    if (g_mouse_down & INP_OK)
+                        g_input_flags |= INP_OK;
+                    g_mouse_down &= (WORD)~INP_OK;
+                }
+                break;
+            case SDL_KEYDOWN:
+                if (ev.key.repeat) break;
+                if (ev.key.keysym.sym == SDLK_F11 ||
+                    (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))
+                    toggle_fullscreen();
+                else if (ev.key.keysym.sym == SDLK_F2) {
+                    g_auto_skip = g_auto_skip ? 0 : 1;
+                    cfg_save();
+                } else if (ev.key.keysym.sym == SDLK_F3) {
+                    g_weather_enable = g_weather_enable ? 0 : 1;
+                    cfg_save();
+                } else if (ev.key.keysym.sym == SDLK_F4) {
+                    g_fast_datetime = g_fast_datetime ? 0 : 1;
+                    cfg_save();
+                }
+                break;
+            case SDL_CONTROLLERBUTTONDOWN:
+                if (ev.cbutton.button == SDL_CONTROLLER_BUTTON_BACK) {
+                    g_auto_skip = g_auto_skip ? 0 : 1;
+                    cfg_save();
+                }
+                break;
+            case SDL_CONTROLLERDEVICEADDED:
+                if (!s_pad && SDL_IsGameController(ev.cdevice.which))
+                    s_pad = SDL_GameControllerOpen(ev.cdevice.which);
+                break;
+            case SDL_CONTROLLERDEVICEREMOVED:
+                if (s_pad && ev.cdevice.which ==
+                    SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(s_pad))) {
+                    SDL_GameControllerClose(s_pad);
+                    s_pad = NULL;
+                }
+                break;
+            }
+        }
+    }
+
+    random_byte(2);
+    poll_keys_and_pad();
+    cd_poll_loop();
+
+    /* 80 ms periodic weather tick (matches Win32 SetTimer(g_hwnd, 1, 80, NULL)) */
+    now = lvns3_GetTickCount();
+    if (now - s_last_timer_ms >= 80) {
+        s_last_timer_ms = now;
+        if (g_weather && !g_in_transition)
+            weather_redraw();
+    }
+
+    if (s_dirty_present && (!s_headless && now - s_last_present_ms >= 14))
+        present_front();
+
+    if (!s_headless && !had_event)
+        SDL_Delay(1);
+}
+
+static int elapsed_ms(DWORD t0)
+{
+    int d = (int)(lvns3_GetTickCount() - t0);
+    return d < 0 ? -d : d;
+}
+
+DWORD tick(void) { return lvns3_GetTickCount(); }
+
+void wait_ticks(int n)
+{
+    DWORD t0;
+    short count = (short)n;
+    if (!count) return;
+    t0 = lvns3_GetTickCount();
+    for (;;) {
+        pump_messages();
+        if (elapsed_ms(t0) > count * 10 || g_skip == 1)
+            return;
+    }
+}
+
+void wait_since(DWORD t0, int n)
+{
+    short count = (short)n;
+    for (;;) {
+        pump_messages();
+        if (elapsed_ms(t0) > count * 10 || g_skip == 1)
+            return;
+    }
+}
+
+void wait_confirm(void)
+{
+    g_input_flags &= (WORD)~(INP_OK | INP_SPACE);
+    while (!(g_input_flags & (INP_OK | INP_SPACE)))
+        pump_messages();
+    g_input_flags &= (WORD)~(INP_OK | INP_SPACE);
+}
+
+int wait_click(void)
+{
+    g_input_flags &= (WORD)~(INP_CANCEL | INP_OK | INP_SPACE);
+    while (!(g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE)))
+        pump_messages();
+    return g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE);
+}
+
+int wait_ticks_or_click(int n)
+{
+    DWORD t0 = tick();
+    g_input_flags &= (WORD)~(INP_OK | INP_SPACE);
+    for (;;) {
+        if (g_input_flags & (INP_OK | INP_SPACE))
+            return 1;
+        pump_messages();
+        if (elapsed_ms(t0) > n * 10 || g_skip == 1)
+            return 0;
+    }
+}
+
+void cursor_set_pos(int x, int y)
+{
+    if (x < 0) x = 0;
+    if (x >= LVNS3_WIDTH) x = LVNS3_WIDTH - 1;
+    if (y < 0) y = 0;
+    if (y >= LVNS3_HEIGHT) y = LVNS3_HEIGHT - 1;
+    g_mouse_x = (WORD)x;
+    g_mouse_y = (WORD)y;
+    if (s_show_sw_cursor)
+        s_dirty_present = 1;
+    else if (!s_headless && s_win && s_dst_rect.w > 0 && s_dst_rect.h > 0) {
+        int wx = s_dst_rect.x + (x * s_dst_rect.w) / LVNS3_WIDTH;
+        int wy = s_dst_rect.y + (y * s_dst_rect.h) / LVNS3_HEIGHT;
+        SDL_WarpMouseInWindow(s_win, wx, wy);
+    }
+}
+
+void input_clear(void)
+{
+    g_input_flags = 0;
+}
+
+BYTE check_ninomae(void)
+{
+    return s_ninomae_flag;
+}
+
+void game_exit(const char *msg)
+{
+    if (msg && msg[0])
+        fprintf(stderr, "lvns3 fatal: %s\n", msg);
+    if (s_in_game)
+        longjmp(s_exit_jmp, msg ? 2 : 1);
+    exit(msg ? 1 : 0);
+}
+
+/* =========================================================================
+ * 6. Asset / CUE / LVNS3.EXE Discovery & Initialization
+ * ========================================================================= */
+static uint8_t *read_whole_file(const char *path, size_t *out_len)
+{
+    FILE   *f = fopen(path, "rb");
+    long    sz;
+    uint8_t *buf;
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (sz <= 0) { fclose(f); return NULL; }
+    buf = (uint8_t *)malloc((size_t)sz);
+    if (!buf) { fclose(f); return NULL; }
+    if (fread(buf, 1, (size_t)sz, f) != (size_t)sz) { free(buf); fclose(f); return NULL; }
+    fclose(f);
+    *out_len = (size_t)sz;
+    return buf;
+}
+
+static int find_cue_in_dir(const char *dir, char *out, size_t outlen)
+{
+    DIR *d = opendir(dir);
+    struct dirent *de;
+    if (!d) return 0;
+    while ((de = readdir(d)) != NULL) {
+        if (has_ext_icase(de->d_name, ".cue")) {
+            snprintf(out, outlen, "%s/%s", dir, de->d_name);
+            closedir(d);
+            return 1;
+        }
+    }
+    closedir(d);
+    return 0;
+}
+
+static int try_load_exe_from_dir_or_disc(const char *dir, const char *explicit_exe,
+                                         char *errbuf, size_t errlen)
+{
+    static const char *const names[] = { "LVNS3.org", "LVNS3.EXE", "LVNS3.EX" };
+    uint8_t *buf = NULL;
+    size_t   len = 0;
+    char     path[1024];
+    int      i;
+
+    if (explicit_exe && explicit_exe[0]) {
+        buf = read_whole_file(explicit_exe, &len);
+        if (buf) {
+            int rc = exe_data_load(buf, len, errbuf, errlen);
+            free(buf);
+            return rc;
+        }
+    }
+
+    /* 1. Try loose EXE files in game dir */
+    for (i = 0; i < 3; i++) {
+        if (find_in_dir(dir, names[i], path, sizeof path)) {
+            buf = read_whole_file(path, &len);
+            if (buf) {
+                if (exe_data_load(buf, len, errbuf, errlen) == 0) {
+                    free(buf);
+                    return 0;
+                }
+                free(buf);
+            }
+        }
+    }
+
+    /* 2. Try reading LVNS3.EXE / LVNS3.EX directly from the BIN/CUE ISO9660 track */
+    if (s_has_disc) {
+        for (i = 1; i < 3; i++) {
+            buf = disc_read_file(&s_disc, names[i], &len);
+            if (buf) {
+                if (exe_data_load(buf, len, errbuf, errlen) == 0) {
+                    free(buf);
+                    return 0;
+                }
+                free(buf);
+            }
+        }
+    }
+
+    snprintf(errbuf, errlen,
+             "Could not locate original 1997 LVNS3.EXE / LVNS3.org in %s or CD image", dir);
+    return -1;
+}
+
+static void load_test_script(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    char  line[256];
+    if (!f) {
+        fprintf(stderr, "lvns3: failed to open test script: %s\n", path);
+        return;
+    }
+    while (fgets(line, sizeof line, f) && s_test_count < 256) {
+        unsigned t = 0;
+        char cmd[32], arg[64];
+        int x = 0, y = 0;
+        if (line[0] == '#' || line[0] == '\n' || line[0] == '\r')
+            continue;
+        if (sscanf(line, "%u %31s", &t, cmd) != 2)
+            continue;
+        TestEvent *ev = &s_test_events[s_test_count];
+        memset(ev, 0, sizeof *ev);
+        ev->at_ms = t;
+        if (strcmp(cmd, "click") == 0 && sscanf(line, "%u %*s %d %d", &t, &x, &y) == 3) {
+            ev->kind = 0; ev->x = x; ev->y = y; s_test_count++;
+        } else if (strcmp(cmd, "rclick") == 0 && sscanf(line, "%u %*s %d %d", &t, &x, &y) == 3) {
+            ev->kind = 1; ev->x = x; ev->y = y; s_test_count++;
+        } else if (strcmp(cmd, "move") == 0 && sscanf(line, "%u %*s %d %d", &t, &x, &y) == 3) {
+            ev->kind = 2; ev->x = x; ev->y = y; s_test_count++;
+        } else if (strcmp(cmd, "ok") == 0)     { ev->kind = 3; s_test_count++; }
+        else if (strcmp(cmd, "cancel") == 0)   { ev->kind = 4; s_test_count++; }
+        else if (strcmp(cmd, "down") == 0)     { ev->kind = 5; s_test_count++; }
+        else if (strcmp(cmd, "up") == 0)       { ev->kind = 6; s_test_count++; }
+        else if (strcmp(cmd, "dump") == 0 && sscanf(line, "%u %*s %63s", &t, arg) == 2) {
+            ev->kind = 7; snprintf(ev->name, sizeof ev->name, "%s", arg); s_test_count++;
+        } else if (strcmp(cmd, "quit") == 0)   { ev->kind = 8; s_test_count++; }
+        else if (strcmp(cmd, "skip_on") == 0)  { ev->kind = 9; s_test_count++; }
+        else if (strcmp(cmd, "skip_off") == 0) { ev->kind = 10; s_test_count++; }
+    }
+    fclose(f);
+}
+
+static void init_buffers_and_globals(void)
+{
+    DWORD image_bytes = (DWORD)(LVNS3_WIDTH * LVNS3_HEIGHT);
+    BITMAPINFOHEADER bmih;
+    int i;
+
+    mem_init();
+
+    g_hwnd           = (HWND)(uintptr_t)1;
+    g_hpal           = (HPALETTE)(uintptr_t)1;
+    g_fb_width       = LVNS3_WIDTH;
+    g_fb_height      = LVNS3_HEIGHT;
+    g_client_w       = LVNS3_WIDTH;
+    g_client_h       = LVNS3_HEIGHT;
+    g_screen_w       = LVNS3_WIDTH;
+    g_screen_h       = LVNS3_HEIGHT;
+    g_bpp            = 8;
+    g_pal_steps      = 256;
+    g_window_mode    = 40003;
+    g_disp_state     = DISP_BLACK;
+    g_text_speed     = 1;
+    g_cd_present     = 1;
+    g_se_enabled     = 1;
+    g_auto_cursor    = 1;
+    g_weather_enable = 1;
+    g_fast_datetime  = 1;
+    g_auto_skip      = 0;
+    g_force_fade     = 0;
+
+    g_bg_shown   = 0xFF;
+    g_bg_stored  = 0xFF;
+    g_cg_v       = 0xFF;
+    g_cg_h       = 0xFF;
+    g_cd_current = 0xFF;
+    g_se_current = 0xFF;
+    for (i = 0; i < 6; i++) {
+        g_chr_order[i] = 0xFFFF;
+        g_chr_id[i]    = 0xFFFF;
+    }
+    g_chr_pal_slot[0]   = g_chr_pal_slot[1]   = 0xFFFFFFFFu;
+    g_chr_pal_locked[0] = g_chr_pal_locked[1] = 0xFFFFFFFFu;
+
+    memset(g_vars, 0, 210);
+    memset(g_gs_save + 0x120, 0, 210);
+    memset(g_seen_flags, 0, 512);
+    memset(g_gs_save + 0x1FE, 0, 512);
+
+    /* Default white palette + text colors at 0xE4..0xEB */
+    for (i = 0; i < PAL_COUNT; i++) {
+        g_pal_default[i].peRed   = 0xFF;
+        g_pal_default[i].peGreen = 0xFF;
+        g_pal_default[i].peBlue  = 0xFF;
+        g_pal_default[i].peFlags = PC_RESERVED;
+    }
+    pal_set_text_colors();
+    pal_copy_all(g_pal_cur, g_pal_default);
+    pal_copy_all(g_pal_disp, g_pal_default);
+    pal_copy_all(g_pal_bg, g_pal_default);
+    memcpy(s_hw_pal, g_pal_disp, sizeof(PALETTEENTRY) * PAL_COUNT);
+
+    /* Allocate front & back 640x480 8-bit bottom-up DIBs */
+    memset(&bmih, 0, sizeof bmih);
+    bmih.biSize        = sizeof(BITMAPINFOHEADER);
+    bmih.biWidth       = LVNS3_WIDTH;
+    bmih.biHeight      = LVNS3_HEIGHT;
+    bmih.biPlanes      = 1;
+    bmih.biBitCount    = 8;
+    bmih.biCompression = BI_RGB;
+    bmih.biSizeImage   = image_bytes;
+
+    g_front_buffer  = mem_alloc(image_bytes + 3624, "VmemDIB");
+    g_front_bmi     = (BITMAPINFO *)mem_lock(g_front_buffer);
+    g_front_pal_idx = (WORD *)((BYTE *)g_front_bmi + sizeof(BITMAPINFOHEADER));
+    g_front_pixels  = (BYTE *)g_front_bmi + LVNS3_DIB_PIXELS;
+    g_front_bmi->bmiHeader = bmih;
+    for (i = 0; i < PAL_COUNT; i++) g_front_pal_idx[i] = (WORD)i;
+    for (; i < 256; i++)            g_front_pal_idx[i] = 0;
+    memset(g_front_pixels, PAL_TEXT_BLACK, image_bytes);
+
+    g_back_buffer  = mem_alloc(image_bytes + 3624, "VbufDIB");
+    {
+        BITMAPINFO *bb = (BITMAPINFO *)mem_lock(g_back_buffer);
+        WORD       *bp = (WORD *)((BYTE *)bb + sizeof(BITMAPINFOHEADER));
+        g_back_pixels  = (BYTE *)bb + LVNS3_DIB_PIXELS;
+        bb->bmiHeader  = bmih;
+        for (i = 0; i < PAL_COUNT; i++) bp[i] = (WORD)i;
+        for (; i < 256; i++)            bp[i] = 0;
+        memset(g_back_pixels, PAL_TEXT_BLACK, image_bytes);
+    }
+
+    cfg_load();
+}
+
+static void show_startup_error(const char *msg)
+{
+    fprintf(stderr, "lvns3 startup error: %s\n", msg);
+    if (!s_headless)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ToHeart (lvns3-decomp)", msg, s_win);
+}
+
+int main(int argc, char **argv)
+{
+    const char *arg_dir  = NULL;
+    const char *arg_save = NULL;
+    const char *arg_cue  = NULL;
+    const char *arg_exe  = NULL;
+    const char *arg_scr  = NULL;
+    char        cue_path[1024];
+    char        errbuf[512];
+    DWORD       pak_len = 0;
+    int         i;
+    volatile int rc = 0;
+
+    cue_path[0] = '\0';
+    errbuf[0]   = '\0';
+
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) arg_dir  = argv[++i];
+        else if (strcmp(argv[i], "--save-dir") == 0 && i + 1 < argc) arg_save = argv[++i];
+        else if (strcmp(argv[i], "--cue") == 0 && i + 1 < argc) arg_cue  = argv[++i];
+        else if (strcmp(argv[i], "--exe") == 0 && i + 1 < argc) arg_exe  = argv[++i];
+        else if (strcmp(argv[i], "--script") == 0 && i + 1 < argc) arg_scr = argv[++i];
+        else if (strcmp(argv[i], "--dump-dir") == 0 && i + 1 < argc)
+            snprintf(s_dump_dir, sizeof s_dump_dir, "%s", argv[++i]);
+        else if (strcmp(argv[i], "--headless") == 0) s_headless = 1;
+        else if (strcmp(argv[i], "--ninomae") == 0)  s_ninomae_flag = 1;
+    }
+
+    /* Locate game directory */
+    if (arg_dir) {
+        snprintf(g_game_dir, sizeof g_game_dir, "%s", arg_dir);
+    } else {
+        const char *candidates[5];
+        int nc = 0, c;
+        char argv0_dir[512];
+        if (argc > 0 && argv[0] && argv[0][0]) {
+            const char *sl1 = strrchr(argv[0], '/');
+            const char *sl2 = strrchr(argv[0], '\\');
+            const char *sl  = (sl1 && sl2) ? (sl1 > sl2 ? sl1 : sl2) : (sl1 ? sl1 : sl2);
+            if (sl && (size_t)(sl - argv[0]) < sizeof argv0_dir) {
+                memcpy(argv0_dir, argv[0], (size_t)(sl - argv[0]));
+                argv0_dir[sl - argv[0]] = '\0';
+                candidates[nc++] = argv0_dir;
+            }
+        }
+        candidates[nc++] = ".";
+#ifdef __SWITCH__
+        candidates[nc++] = "sdmc:/switch/toheart";
+        candidates[nc++] = "sdmc:/switch/lvns3";
+#endif
+        snprintf(g_game_dir, sizeof g_game_dir, ".");
+        for (c = 0; c < nc; c++) {
+            char tmp[1024];
+            if (find_in_dir(candidates[c], "LVNS3DAT.PAK", tmp, sizeof tmp) ||
+                find_cue_in_dir(candidates[c], tmp, sizeof tmp)) {
+                snprintf(g_game_dir, sizeof g_game_dir, "%s", candidates[c]);
+                break;
+            }
+        }
+    }
+
+    snprintf(s_save_dir, sizeof s_save_dir, "%s", arg_save ? arg_save : g_game_dir);
+    snprintf(s_cfg_path, sizeof s_cfg_path, "%s/lvns3_port.cfg", s_save_dir);
+
+    /* Open BIN/CUE disc image if present */
+    if (arg_cue) {
+        snprintf(cue_path, sizeof cue_path, "%s", arg_cue);
+    } else {
+        find_cue_in_dir(g_game_dir, cue_path, sizeof cue_path);
+    }
+    if (cue_path[0]) {
+        if (disc_open(&s_disc, cue_path) == 0)
+            s_has_disc = 1;
+    }
+
+    /* Initialize SDL video & controller */
+    if (!s_headless) {
+#ifdef __SWITCH__
+        s_show_sw_cursor = 1;
+#endif
+        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) != 0) {
+            fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+            return 1;
+        }
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+#ifdef __SWITCH__
+        s_win = SDL_CreateWindow("ToHeart", 0, 0, 1280, 720, SDL_WINDOW_FULLSCREEN);
+#else
+        s_win = SDL_CreateWindow("ToHeart (lvns3-decomp)",
+                                 SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                 LVNS3_WIDTH, LVNS3_HEIGHT, SDL_WINDOW_RESIZABLE);
+#endif
+        if (!s_win) {
+            fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
+            SDL_Quit();
+            return 1;
+        }
+        s_ren = SDL_CreateRenderer(s_win, -1,
+                                   SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+        if (!s_ren)
+            s_ren = SDL_CreateRenderer(s_win, -1, SDL_RENDERER_SOFTWARE);
+        s_tex = SDL_CreateTexture(s_ren, SDL_PIXELFORMAT_ARGB8888,
+                                  SDL_TEXTUREACCESS_STREAMING,
+                                  LVNS3_WIDTH, LVNS3_HEIGHT);
+        for (i = 0; i < SDL_NumJoysticks(); i++) {
+            if (SDL_IsGameController(i)) {
+                s_pad = SDL_GameControllerOpen(i);
+                break;
+            }
+        }
+    }
+
+    /* Load .data tables from the user's original 1997 LVNS3.EXE */
+    if (try_load_exe_from_dir_or_disc(g_game_dir, arg_exe, errbuf, sizeof errbuf) != 0) {
+        show_startup_error(errbuf);
+        goto cleanup;
+    }
+
+    if (arg_scr)
+        load_test_script(arg_scr);
+
+    init_buffers_and_globals();
+
+    /* Initialize audio mixer */
+    if (!s_headless) {
+        if (s_has_disc)
+            audio_use_disc(&s_disc);
+        audio_init(g_game_dir);
+    }
+
+    /* Engine startup (mirrors src/win32.c game_init()) */
+    cd_open(0);
+    if (!pak_init()) {
+        show_startup_error("Failed to open LVNS3DAT.PAK / LVNS3SCN.PAK");
+        rc = 1;
+        goto cleanup;
+    }
+    g_font = pak_load("KNJ_ALL.KNJ", &pak_len, 0);
+    if (!g_font) {
+        show_startup_error("Failed to load KNJ_ALL.KNJ");
+        rc = 1;
+        goto cleanup;
+    }
+    g_chr_pal = pak_load("CHR_PAL.DAT", &pak_len, 0);
+    if (!g_chr_pal) {
+        show_startup_error("Failed to load CHR_PAL.DAT");
+        rc = 1;
+        goto cleanup;
+    }
+
+    album_load();
+    font_select();
+    g_weather_buf = mem_alloc(0x3C00, "WEATHER BUF");
+    g_weather_sem = (HANDLE)(uintptr_t)1;
+
+    /* Enter the original decompiled game_main() (0x40DD80) */
+    s_in_game = 1;
+    if (setjmp(s_exit_jmp) == 0) {
+        game_main();
+    }
+    s_in_game = 0;
+
+cleanup:
+    cd_close();
+    if (!s_headless)
+        audio_quit();
+    pak_close();
+    mem_free_all();
+    if (s_pad) SDL_GameControllerClose(s_pad);
+    if (s_tex) SDL_DestroyTexture(s_tex);
+    if (s_ren) SDL_DestroyRenderer(s_ren);
+    if (s_win) SDL_DestroyWindow(s_win);
+    if (!s_headless) SDL_Quit();
+    return rc;
+}

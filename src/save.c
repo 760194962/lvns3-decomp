@@ -67,17 +67,7 @@ typedef struct SaveInfo {
     BYTE pad;        /* +0x15: pad to 22 bytes                    */
 } SaveInfo;
 
-/* 4-byte scenario recollection entry (g_hist @ 0x435042) */
-typedef struct HistEntry {
-    WORD scn;        /* scenario number (%04x.SCN) */
-    WORD msg;        /* message index inside scenario */
-} HistEntry;
-
 /* Module globals with original LVNS3.EXE virtual addresses */
-extern BYTE       g_cg_v;                  /* 0x434D4C active vertical CG id */
-extern BYTE       g_cg_h;                  /* 0x434D4D active horizontal CG id */
-extern WORD       g_hist_cur;              /* 0x435040 backlog secondary field */
-extern HistEntry  g_hist[HIST_MAX];        /* 0x435042 2000-entry history ring */
 extern HGLOBAL    g_backlog_mes;           /* 0x43CC3C cached VIEW MES DATA */
 extern WORD       g_backlog_scn;           /* 0x43CC40 cached backlog scn id */
 

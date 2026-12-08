@@ -20,7 +20,7 @@ extern const BYTE  *g_music_titles[34];       /* 0x429AF8 */
 extern const BYTE   g_fullwidth_zero_lo;      /* 0x429B81 low byte of fullwidth '0' */
 
 /* Staff roll tables & state */
-extern const PALETTEENTRY g_pal_default[PAL_COUNT]; /* 0x4285B8 */
+extern PALETTEENTRY g_pal_default[PAL_COUNT]; /* 0x4285B8 */
 extern const BYTE   g_staff_credits[];        /* 0x42A528 14 credit pages (0xAF-terminated) */
 extern const BYTE   g_staff_lyrics[];         /* 0x42A898 14 Brand-new Heart lyric lines */
 extern const BYTE   g_staff_bgs[13];          /* 0x42AA98 13 background IDs */
@@ -32,7 +32,6 @@ extern const BYTE  *g_staff_last_lyric;       /* 0x42F710 lyric 12 pointer (re-d
 extern int          g_staff_lyric_idx;        /* 0x42F714 0..14 */
 extern DWORD        g_staff_clock;            /* 0x42F718 GetTickCount base */
 
-extern BYTE         g_cg_v;                   /* 0x434D4C active V CG id */
 extern WORD         g_weather_erase;          /* 0x43B652 */
 extern WORD         g_weather_draw_only;      /* 0x43CA08 */
 
@@ -65,7 +64,7 @@ void    cg_load_v(BYTE id);                                               /* 0x4
 void    trans_out(short fx);                                              /* 0x408EE0 */
 void    trans_in(short fx);                                               /* 0x41A180 */
 HGLOBAL pak_load(const char *name, DWORD *len, int pak);                  /* 0x40C6B0 */
-int     lf2_draw(HGLOBAL dst, HGLOBAL lf2, int x, int y, int pal_base);   /* 0x40BCC0 */
+int     lf2_draw(HGLOBAL dst, HGLOBAL lf2, short x, short y, int pal_base); /* 0x40BCC0 */
 void    weather_set(BYTE mode);                                           /* 0x415F70 */
 void    weather_stop(void);                                               /* 0x416570 */
 void    weather_redraw(void);                                             /* 0x4165D0 */

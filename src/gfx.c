@@ -23,8 +23,6 @@
 
 /* Module-specific globals */
 extern PALETTEENTRY g_pal_default[PAL_COUNT]; /* 0x4285B8 default palette (text at 0xE4..0xEB) */
-extern BYTE         g_cg_v;                   /* 0x434D4C active V CG id (0xFF = none) */
-extern BYTE         g_cg_h;                   /* 0x434D4D active H CG id (0xFF = none) */
 extern DWORD        g_chr_pal_locked[2];      /* 0x43B638 locked char bank IDs across fades */
 extern DWORD        g_chr_pal_slot[2];        /* 0x43BE28 active char bank IDs (0xFFFFFFFF free) */
 extern WORD         g_weather_erase;          /* 0x43B652 weather_redraw: erase only */
@@ -46,14 +44,14 @@ void    rect_expand(RECT *r, int l, int t, int ri, int b);            /* 0x403A9
 void    buf_fill_rect(HGLOBAL h, int x0, int y0, int x1, int y1, WORD col); /* 0x403B60 */
 void    fill_buffer(HGLOBAL h);                                       /* 0x403CB0 */
 void    buf_copy(HGLOBAL dst, HGLOBAL src);                           /* 0x403D00 */
-void    weather_set_palette(BYTE bg_id, PALETTEENTRY *pal);           /* 0x405F80 */
+void    weather_set_palette(void);                                    /* 0x405F80 */
 void    weather_redraw(void);                                         /* 0x4165D0 */
 void    blood_slash(int mode);                                        /* 0x4086A0 */
 void    lf2_read_header(HGLOBAL h, Lf2Header *hdr);                   /* 0x40BC90 */
-void    lf2_draw(HGLOBAL dst, HGLOBAL lf2, int x, int y, int pal_base); /* 0x40BCC0 */
+int     lf2_draw(HGLOBAL dst, HGLOBAL lf2, short x, short y, int pal_base); /* 0x40BCC0 */
 HGLOBAL pak_load(const char *name, DWORD *len, int pak);              /* 0x40C6B0 */
-void    album_add(int mode);                                          /* 0x410930 */
-void    album_save(void);                                             /* 0x4108F0 */
+int     album_add(int mode);                                          /* 0x410930 */
+int     album_save(void);                                             /* 0x4108F0 */
 void    str_format(char *dst, const char *fmt, ...);                  /* 0x41DD20 */
 
 /* Internal forward declarations */
@@ -1108,7 +1106,7 @@ void bg_load(BYTE id)
         fill_buffer(g_back_buffer);
         lf2_draw(g_back_buffer, h, 0, 0, 0);
         handle_free(&h);
-        weather_set_palette(id, g_pal_cur);
+        weather_set_palette();
     }
 
     g_bg_buf = mem_alloc(LVNS3_WIDTH * LVNS3_HEIGHT, "BACK GRP");

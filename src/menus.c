@@ -5,11 +5,6 @@
  */
 #include "lvns3.h"
 
-extern WORD  g_msg_x;                /* 0x434E34 current text cursor x */
-extern WORD  g_msg_y;                /* 0x434E36 current text cursor y */
-extern BYTE  g_gs_save_empty;        /* 0x43714A g_gs_save[+0x1BA] */
-extern BYTE  g_gs_prev_empty;        /* 0x43948F g_gs_prev[+0x1BA] */
-extern DWORD g_album_count;          /* 0x43DD94 g_album_buf[+0xE4] */
 extern WORD  g_rclick_cursor;        /* 0x427A68 remembered right-click index */
 extern BYTE  g_rclick_enabled[10];   /* 0x427A70 item enable mask (index 8 = 0x427A78) */
 extern const BYTE g_confirm_enabled[2]; /* 0x42783C {1, 1} */
@@ -42,7 +37,7 @@ void    rect_set(RECT *r, int l, int t, int ri, int b);                   /* 0x4
 void    rect_copy(RECT *dst, const RECT *src);                            /* 0x403B40 */
 void    rect_union(RECT *dst, const RECT *src);                           /* 0x403B00 */
 void    str_format(char *dst, const char *fmt, ...);                      /* 0x41DD20 */
-void    msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
+const BYTE *msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
 void    msg_redraw(const BYTE *end);                                      /* 0x413920 */
 void    text_clear(void);                                                 /* 0x416690 */
 void    show_back(void);                                                  /* 0x418BB0 */
@@ -66,7 +61,7 @@ void    backlog_run(void);                                                /* 0x4
 void    name_entry(void);                                                 /* 0x41F840 */
 void    font_select(void);                                                /* 0x4147F0 */
 int     album_add(int check_date);                                        /* 0x410930 */
-void    album_save(void);                                                 /* 0x4108F0 */
+int     album_save(void);                                                 /* 0x4108F0 */
 
 void    rclick_menu(void);
 WORD    menu_run(const BYTE **items, WORD count, const BYTE *enabled,

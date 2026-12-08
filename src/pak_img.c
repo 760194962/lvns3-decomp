@@ -14,6 +14,7 @@
  * Hand-cleaned from src/auto/. Format notes: docs/opening.md.
  */
 #include "lvns3.h"
+#include <stdarg.h>
 #include <string.h>
 
 #define LZSS_RING_SIZE   4096
@@ -103,7 +104,7 @@ int   lf2_decode(BYTE *dst_pixels, PALETTEENTRY *pal, const void *src,
 int   lfg_decode(BYTE *dst_pixels, WORD *dib_pal, const void *src,
                  short dst_w, short dst_h, short x, short y, int use_offset);
 void  str_format(char *dst, const char *fmt, ...);
-void  str_format_spec(char *dst, const char *fmt);
+void  str_format_spec(char *dst, const char *fmt, va_list *ap);
 WORD  str_format_len(const char *s);
 void  str_format_str(char *dst, const char *s, int width, WORD flags);
 void  str_format_int(char *dst, WORD ndigits, int width, WORD flags);
@@ -225,7 +226,7 @@ static int pak_load_index(const char *pak_name, const char *tag,
         game_exit(err);
         return 0;
     }
-    raw = (BYTE *)GlobalLock(*out_index);
+    raw = (BYTE *)mem_lock(*out_index);
     _llseek(hf, -size, FILE_END);
     _lread(hf, raw, (UINT)size);
     _lclose(hf);
@@ -1152,9 +1153,10 @@ short cos_half_deg(WORD half_deg)
 /* 0x41DD20: custom sprintf with kana modes ('&' raw, '@' kata, '#' hira, '^' esc) */
 void str_format(char *dst, const char *fmt, ...)
 {
+    va_list ap;
     WORD ch;
 
-    g_fmt_va        = (BYTE *)(&fmt + 1); /* x86 cdecl varargs start */
+    va_start(ap, fmt);
     g_fmt_kana_mode = 0;
     g_fmt_in_pos    = 0;
     g_fmt_out_pos   = 0;
@@ -1164,7 +1166,7 @@ void str_format(char *dst, const char *fmt, ...)
         if (ch == '^') {
             dst[g_fmt_out_pos++] = fmt[g_fmt_in_pos++];
         } else if (ch == '%') {
-            str_format_spec(dst, fmt);
+            str_format_spec(dst, fmt, &ap);
         } else if (ch == '&') {
             g_fmt_kana_mode = 0;
         } else if (ch == '@') {
@@ -1183,16 +1185,17 @@ void str_format(char *dst, const char *fmt, ...)
             WORD sjis = (g_fmt_kana_mode == 1)
                         ? g_kata_table[ch - 0xA0]
                         : g_hira_table[ch - 0xA0];
-            *(WORD *)(dst + g_fmt_out_pos) = sjis;
+            memcpy(dst + g_fmt_out_pos, &sjis, 2);
             g_fmt_out_pos = (short)(g_fmt_out_pos + 2);
         }
         ch = (BYTE)fmt[g_fmt_in_pos++];
     }
     dst[g_fmt_out_pos] = '\0';
+    va_end(ap);
 }
 
 /* 0x41DED0: parse a '%' conversion specifier (c/s/d/x, flags !/-/l/0, width) */
-void str_format_spec(char *dst, const char *fmt)
+void str_format_spec(char *dst, const char *fmt, va_list *ap)
 {
     WORD flags = 0;
     int  width = -1;
@@ -1204,13 +1207,11 @@ void str_format_spec(char *dst, const char *fmt)
             ch = (WORD)(ch - 32);
 
         if (ch == 'C') {
-            dst[g_fmt_out_pos++] = *(const char *)g_fmt_va;
-            g_fmt_va += 4;
+            dst[g_fmt_out_pos++] = (char)va_arg(*ap, int);
             return;
         }
         if (ch == 'S') {
-            str_format_str(dst, *(const char *const *)g_fmt_va, width, flags);
-            g_fmt_va += 4;
+            str_format_str(dst, va_arg(*ap, const char *), width, flags);
             return;
         }
         if (ch == '!') {
@@ -1245,8 +1246,8 @@ void str_format_spec(char *dst, const char *fmt)
     base   = (ch == 'D') ? 10 : 16;
     flags |= FMT_LONG; /* Win32 32-bit build forces 32-bit int args */
 
-    if (flags & FMT_LONG) {
-        DWORD val = *(const DWORD *)g_fmt_va;
+    {
+        DWORD val = va_arg(*ap, DWORD);
         ndigits = 0;
         for (;;) {
             DWORD q = val / base;
@@ -1256,20 +1257,6 @@ void str_format_spec(char *dst, const char *fmt)
             val = q;
         }
         str_format_int(dst, ndigits, width, flags);
-        g_fmt_va += 4;
-    } else {
-        /* 16-bit fallback retained from PC-98 source */
-        WORD val = *(const WORD *)g_fmt_va;
-        ndigits = 0;
-        for (;;) {
-            WORD q = (WORD)(val / base);
-            g_fmt_digits[ndigits++] = (BYTE)(val - q * base);
-            if (!q)
-                break;
-            val = q;
-        }
-        str_format_int(dst, ndigits, width, flags);
-        g_fmt_va += 2;
     }
 }
 

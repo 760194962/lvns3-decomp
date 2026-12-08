@@ -10,25 +10,6 @@
  */
 #include "lvns3.h"
 
-typedef struct AlbumEntry {
-    BYTE bg;            /* +0x00: background id (0xFF none) */
-    BYTE cg_v;          /* +0x01: V-CG id (0xFF none) */
-    BYTE cg_h;          /* +0x02: H-CG id (0xFF none) */
-    BYTE weather;       /* +0x03: weather mode */
-    BYTE filter;        /* +0x04: colour filter */
-    BYTE day;           /* +0x05: var 0xAB (day of Mar/Apr/May, 0xFF none) */
-    BYTE weekday;       /* +0x06: var 0xAD (0..6) */
-    BYTE mark;          /* +0x07: scratch flag during sort/dedup */
-    WORD chr_id[6];     /* +0x08..+0x13: character sprite IDs */
-    WORD chr_order[6];  /* +0x14..+0x1F: character draw Z-order */
-} AlbumEntry;
-
-/* Album buffer shortcuts inside g_album_buf (0x43DCB0, 0x2100 bytes) */
-extern DWORD       g_album_count;             /* 0x43DD94 g_album_buf[+0xE4] */
-extern BYTE        g_album_date_hide;         /* 0x43DD98 g_album_buf[+0xE8] */
-extern AlbumEntry  g_album_entries[ALBUM_MAX];/* 0x43DD9C g_album_buf[+0xEC] */
-extern DWORD       g_album_checksum;          /* 0x43FDA4 g_album_buf[+0x20F4] */
-
 /* Album tables & strings */
 extern const BYTE  g_album_menu_en[6];        /* 0x427840 */
 extern int         g_album_ghost_idx;         /* 0x42784C 0..9 -> C1701..C170A */
@@ -67,10 +48,6 @@ extern const BYTE *g_weekday_names[7];        /* 0x429D80 */
 extern const BYTE  g_str_rate_total[];        /* 0x429DA0 */
 extern const BYTE  g_str_rate_pct[];          /* 0x429DB0 '%' */
 
-extern BYTE        g_cg_v;                    /* 0x434D4C */
-extern BYTE        g_cg_h;                    /* 0x434D4D */
-extern WORD        g_msg_x;                   /* 0x434E34 */
-extern WORD        g_msg_y;                   /* 0x434E36 */
 extern WORD        g_weather_draw_only;       /* 0x43CA08 */
 
 /* Cross-module prototypes */
@@ -88,7 +65,7 @@ void    pal_undim(void);                                                  /* 0x4
 void    cg_load_h(BYTE id);                                               /* 0x40FF70 */
 void    cg_load_v(BYTE id);                                               /* 0x410090 */
 int     confirm_dialog(const BYTE *question);                             /* 0x410240 */
-void    msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
+const BYTE *msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
 WORD    menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                  WORD init_cur, WORD allow_cancel, WORD in_choice, WORD auto_move); /* 0x4157D0 */
 void    weather_set(BYTE mode);                                           /* 0x415F70 */

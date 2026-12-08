@@ -21,9 +21,6 @@
 extern const BYTE g_flag_table[];    /* 0x427708 prompt passed to confirm_dialog by 5C/5D */
 extern BYTE       g_4324f9;          /* 0x4324F9 cleared on scenario load with reset_pos  */
 extern DWORD      g_cd_state;        /* 0x434880 0 stopped, 1 playing, 2 finish           */
-extern BYTE       g_cd_queued;       /* 0x434DEC (var 0x8C) music queued by opcode 0x87   */
-extern BYTE       g_choice_result;   /* 0x434DF0 (var 0x90) result of opcode 0x24         */
-extern WORD       g_msg_y;           /* 0x434E36 (vars 0xD6..0xD7) current message y      */
 extern DWORD      g_op21_clock;      /* 0x43DCA8 GetTickCount base for bytecode 21 08     */
 
 /* Cross-module prototypes */
@@ -68,7 +65,7 @@ void    zoom_punch(int mode);                                        /* 0x408A20
 void    trans_out(int fx);                                           /* 0x408EE0 */
 void    blood_drip(int mode);                                        /* 0x40B230 */
 
-void    lf2_draw(HGLOBAL dst, HGLOBAL lf2, int x, int y, int pal_base); /* 0x40BCC0 */
+int     lf2_draw(HGLOBAL dst, HGLOBAL lf2, short x, short y, int pal_base); /* 0x40BCC0 */
 HGLOBAL pak_load(const char *name, DWORD *len, int pak);             /* 0x40C6B0 */
 void    history_push(BYTE msg_id);                                   /* 0x40E620 */
 
@@ -93,10 +90,10 @@ void    game_load(int from_prev);                                    /* 0x40FD10
 
 void    cg_load_h(WORD id);                                          /* 0x40FF70 */
 void    cg_load_v(WORD id);                                          /* 0x410090 */
-char    confirm_dialog(const BYTE *prompt);                          /* 0x410240 */
+int     confirm_dialog(const BYTE *prompt);                          /* 0x410240 */
 
-BYTE   *msg_run(WORD x, WORD y, const BYTE *msg, WORD fg, WORD shadow,
-                DWORD allow_skip, int allow_rclick);                 /* 0x4121A0 */
+const BYTE *msg_run(WORD x, WORD y, const BYTE *msg, WORD fg, WORD shadow,
+                    DWORD allow_skip, int allow_rclick);             /* 0x4121A0 */
 WORD    menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                  WORD default_sel, WORD cancel_ok, WORD rclick_ok,
                  WORD auto_cursor);                                  /* 0x4157D0 */
@@ -116,8 +113,8 @@ void    trans_in_push(DWORD dir, DWORD dur);                         /* 0x41C180
 
 HGLOBAL lzss_decode_alloc(const BYTE *src, const char *tag);         /* 0x41DCB0 */
 void    str_format(char *dst, const char *fmt, ...);                 /* 0x41DD20 */
-void    staff_roll_credits(DWORD arg);                               /* 0x41E4F0 */
-void    staff_roll_lyrics(DWORD arg);                                /* 0x41F160 */
+void    staff_roll_credits(void);                                    /* 0x41E4F0 */
+void    staff_roll_lyrics(void);                                     /* 0x41F160 */
 void    chr_load(BYTE slot, WORD id);                                /* 0x421560 */
 void    chr_pal_lock(int lock);                                      /* 0x4218C0 */
 
@@ -1055,9 +1052,9 @@ void script_run(void)
             BYTE kind = *pc++;
             g_have_prev = 0;
             if (!kind)
-                staff_roll_credits(kind);
+                staff_roll_credits();
             else
-                staff_roll_lyrics(kind);
+                staff_roll_lyrics();
             break;
         }
 

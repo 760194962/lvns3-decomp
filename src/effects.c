@@ -68,8 +68,6 @@ extern const BYTE  g_blood_mask_0[];              /* 0x426008 152x96 1-bpp splat
 extern const BYTE  g_blood_mask_1[];              /* 0x426728 104x112 1-bpp splatter (1456 bytes) */
 extern const BYTE  g_blood_mask_2[];              /* 0x426CD8 128x128 1-bpp splatter (2048 bytes) */
 extern const int   g_blood_curve[20];             /* 0x427560..0x4275B0 Q16 drip segment curve */
-extern BYTE        g_cg_v;                        /* 0x434D4C active V CG id (0xFF none) */
-extern BYTE        g_cg_h;                        /* 0x434D4D active H CG id (0xFF none) */
 extern DWORD       g_chr_pal_slot[2];             /* 0x43BE28 active character palette bank IDs */
 
 /* ---- Cross-module prototypes ---- */

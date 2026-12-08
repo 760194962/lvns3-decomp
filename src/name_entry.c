@@ -28,8 +28,6 @@ extern const BYTE *g_stroke_ptrs[24];         /* 0x42E4E8 kanji lists per stroke
 /* Working grids */
 extern WORD        g_name_lower_grid[60];     /* 0x42F540 lower reading grid (3x20) */
 extern WORD        g_name_char_grid[8 * 21];  /* 0x42F5C0 main 20x8 grid + arrow col 20 */
-extern WORD        g_msg_x;                   /* 0x434E34 */
-extern WORD        g_msg_y;                   /* 0x434E36 */
 
 /* Cross-module prototypes */
 void    rect_set(RECT *r, int l, int t, int ri, int b);                   /* 0x403A70 */
@@ -37,8 +35,8 @@ void    rect_copy(RECT *dst, const RECT *src);                            /* 0x4
 void    buf_fill_rect(HGLOBAL h, int x0, int y0, int x1, int y1, WORD c); /* 0x403B60 */
 void    buf_copy_rect(HGLOBAL dst, HGLOBAL src, const RECT *r);           /* 0x403D70 */
 void    blit_back_to_front(RECT *dirty);                                  /* 0x404190 */
-void    save_update_names(short slot);                                    /* 0x405820 */
-void    msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
+int     save_update_names(int slot);                                      /* 0x405820 */
+const BYTE *msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
 void    text_draw_glyph(WORD x, WORD y, short g, WORD col, WORD sh);      /* 0x414540 */
 WORD    menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                  WORD init_cur, WORD allow_cancel, WORD in_choice, WORD auto_move); /* 0x4157D0 */

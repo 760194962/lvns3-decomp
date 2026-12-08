@@ -42,19 +42,6 @@ extern BYTE         g_ov_delay;               /* 0x43074C overlay frame delay co
 
 extern BYTE         g_text_speed;             /* 0x434878 x 10 ms per character (default 1) */
 extern DWORD        g_cd_state;               /* 0x434880 0 stopped, 1 playing, 2 finish */
-extern BYTE         g_cg_v;                   /* 0x434D4C active V CG id (0xFF none) */
-extern BYTE         g_cg_h;                   /* 0x434D4D active H CG id (0xFF none) */
-extern BYTE         g_cd_queued;              /* 0x434DEC (g_vars[0x8C]) queued music track */
-extern WORD         g_msg_offset;             /* 0x434E32 (g_vars+0xD2) page start offset */
-extern WORD         g_msg_x;                  /* 0x434E34 (g_vars+0xD4) cursor x */
-extern WORD         g_msg_y;                  /* 0x434E36 (g_vars+0xD6) cursor y */
-extern WORD         g_msg_col;                /* 0x434E38 (g_vars+0xD8) text colour */
-extern WORD         g_msg_shadow;             /* 0x434E3A (g_vars+0xDA) shadow colour */
-extern WORD         g_msg_page_offset;        /* 0x4394D2 saved page start offset */
-extern WORD         g_msg_page_x;             /* 0x4394D4 saved page start margin x */
-extern WORD         g_msg_page_y;             /* 0x4394D6 saved page start y */
-extern WORD         g_msg_page_col;           /* 0x4394D8 saved page start text colour */
-extern WORD         g_msg_page_shadow;        /* 0x4394DA saved page start shadow colour */
 
 extern void       (*g_ov_step_cb)(void);      /* 0x43B634 frame step callback -> msg_overlay_step */
 extern DWORD        g_chr_pal_locked[2];      /* 0x43B638 locked character palette bank IDs */
@@ -82,8 +69,8 @@ void    se_fade_out(void);                                              /* 0x401
 void    pal_copy_all(PALETTEENTRY *dst, PALETTEENTRY *src);             /* 0x4039E0 */
 void    buf_clear_show(HGLOBAL buf);                                    /* 0x403C40 */
 void    buf_copy(HGLOBAL dst, HGLOBAL src);                             /* 0x403D00 */
-void    buf_grab_rect(HGLOBAL dst, HGLOBAL src, int x, int y, int w, int h); /* 0x403E30 */
-void    buf_put_rect(HGLOBAL dst, HGLOBAL src, int x, int y, int w, int h);  /* 0x403ED0 */
+void    buf_grab_rect(HGLOBAL dst, HGLOBAL src, short x, short y, WORD w, WORD h); /* 0x403E30 */
+void    buf_put_rect(HGLOBAL dst, HGLOBAL src, short x, short y, WORD w, WORD h);  /* 0x403ED0 */
 void    blit_back_to_front(RECT *r);                                    /* 0x404190 */
 
 void    time_set(BYTE t);                                               /* 0x4042F0 */

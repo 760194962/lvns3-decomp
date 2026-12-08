@@ -43,9 +43,6 @@ extern const BYTE  g_str_clear_q[];        /* 0x429478 */
 extern const BYTE  g_str_clear_done[];     /* 0x4294A0 */
 
 extern DWORD       g_cd_drive_idx;         /* 0x43238C 0..25 ('A'..'Z') */
-extern WORD        g_msg_x;                /* 0x434E34 */
-extern WORD        g_msg_y;                /* 0x434E36 */
-extern BYTE        g_gs_prev_empty;        /* 0x43948F g_gs_prev[+0x1BA] */
 extern WORD        g_weather_erase;        /* 0x43B652 */
 extern WORD        g_weather_draw_only;    /* 0x43CA08 */
 extern WORD        g_43c258;               /* 0x43C258 */
@@ -65,7 +62,7 @@ void    buf_fill_rect(HGLOBAL h, int x0, int y0, int x1, int y1, WORD c); /* 0x4
 void    buf_clear_show(HGLOBAL h);                                        /* 0x403C40 */
 void    fill_buffer(HGLOBAL h);                                           /* 0x403CB0 */
 void    buf_copy(HGLOBAL dst, HGLOBAL src);                               /* 0x403D00 */
-void    buf_grab_rect(HGLOBAL dst, HGLOBAL src, WORD x, WORD y, WORD w, WORD h); /* 0x403E30 */
+void    buf_grab_rect(HGLOBAL dst, HGLOBAL src, short x, short y, WORD w, WORD h); /* 0x403E30 */
 void    blit_back_to_front(RECT *dirty);                                  /* 0x404190 */
 WORD    save_read_slot(short slot);                                       /* 0x405060 */
 void    save_write_slot(short slot);                                      /* 0x405220 */
@@ -79,7 +76,7 @@ BYTE    check_ninomae(void);                                              /* 0x4
 void    trans_out(short fx);                                              /* 0x408EE0 */
 void    trans_out_fade(void);                                             /* 0x409110 */
 void    lf2_read_header(HGLOBAL lf2, Lf2Header *out);                     /* 0x40BC90 */
-int     lf2_draw(HGLOBAL dst, HGLOBAL lf2, int x, int y, int pal_base);   /* 0x40BCC0 */
+int     lf2_draw(HGLOBAL dst, HGLOBAL lf2, short x, short y, int pal_base); /* 0x40BCC0 */
 int     lf2_decode(BYTE *dst, PALETTEENTRY *pal, const BYTE *src,
                    int fb_w, int fb_h, int x, int y, int key, int pal_base, int use_key); /* 0x40BDA0 */
 HGLOBAL pak_load(const char *name, DWORD *len, int pak);                  /* 0x40C6B0 */
@@ -99,8 +96,8 @@ void    gs_save_bookmark(void);                                           /* 0x4
 void    game_load(int from_prev);                                         /* 0x40FD10 */
 void    cg_load_v(BYTE id);                                               /* 0x410090 */
 int     confirm_dialog(const BYTE *question);                             /* 0x410240 */
-void    album_menu(void);                                                 /* 0x410A90 */
-void    msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
+int     album_menu(void);                                                 /* 0x410A90 */
+const BYTE *msg_run(WORD x, WORD y, const BYTE *msg, WORD col, WORD sh, int a, int b); /* 0x4121A0 */
 void    font_next(void);                                                  /* 0x4148F0 */
 void    font_scan(void);                                                  /* 0x414920 */
 WORD    save_slot_menu(int for_save);                                     /* 0x414C30 */

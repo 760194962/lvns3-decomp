@@ -7,21 +7,14 @@
  * is the DWORD under HKCU\Software\Leaf\ToHeart (name at 0x428D8C); 0 or a
  * missing file means KNJ_ALL.
  */
-#include <windows.h>
+#include "lvns3.h"
 
-extern HGLOBAL g_font;            /* 0x43BE7C */
-extern DWORD   g_font_choice;     /* 0x432354 */
-extern BYTE    g_font_present[7]; /* 0x4392D8 LVNS3_01..07.KNJ exist */
-extern HGLOBAL g_front;           /* 0x43487C */
-extern WORD    g_screen_w, g_screen_h; /* 0x4324F2, 0x4324F4: 640, 480 */
-extern RECT    g_dirty;           /* 0x43CA40 */
 extern const char s_font_value[]; /* 0x428D8C registry value name for font choice */
 
-int     file_exists(const char *name);                 /* 0x40C2B0 */
-HGLOBAL file_load(const char *name);                   /* 0x40C110: a loose file */
-HGLOBAL pak_load(const char *name, int *len, int x);   /* 0x40C6B0: from LVNS3DAT.PAK */
-void    mem_free(HGLOBAL *h);                          /* 0x403500 */
-void    dirty_add(RECT *r, int x0, int y0, int x1, int y1); /* 0x403A90 */
+int     file_exists(const char *name);                                    /* 0x40C2B0 */
+HGLOBAL file_load(const char *name, DWORD *out_size);                     /* 0x40C110 */
+HGLOBAL pak_load(const char *name, DWORD *out_size, int which);           /* 0x40C6B0 */
+void    rect_expand(RECT *r, int x0, int y0, int x1, int y1);             /* 0x403A90 */
 
 /* 0x414920: which MKFONT fonts are there (for the font menu) */
 void font_scan(void)
@@ -40,19 +33,20 @@ void font_select(void)
     char name[32];
     DWORD n = g_font_choice;
     HKEY key;
-    int len;
+    DWORD len = 0;
 
     if (n) {
         wsprintfA(name, "LVNS3_%02d.KNJ", n);
         if (n > 7 || !file_exists(name))
             n = 0;
     }
-    mem_free(&g_font);
+    handle_free(&g_font);
     if (n) {
         wsprintfA(name, "LVNS3_%02d.KNJ", n);
-        g_font = file_load(name);
-    } else
+        g_font = file_load(name, &len);
+    } else {
         g_font = pak_load("KNJ_ALL.KNJ", &len, 0);
+    }
     g_font_choice = n;
     if (RegCreateKeyA(HKEY_CURRENT_USER, "Software\\Leaf\\ToHeart", &key) == ERROR_SUCCESS) {
         RegSetValueExA(key, s_font_value, 0, REG_DWORD, (BYTE *)&g_font_choice, 4);
@@ -74,21 +68,24 @@ void text_draw_glyph(WORD x, WORD y, short g, WORD colour, WORD shadow)
     if (x > 614 || y > 454)
         return;
     if (g == 0) {
-        dirty_add(&g_dirty, (short)x, (short)y, x + 26, y + 26);
+        rect_expand(&g_dirty_rect, (short)x, (short)y, x + 26, y + 26);
         return;
     }
-    bits = (BYTE *)GlobalLock(g_font) + (g - 1) * 72;
-    pix = (BYTE *)GlobalLock(g_front) + 40 + 1024;
-    row = pix + (g_screen_h - (short)y - 1) * g_screen_w + (short)x;   /* bottom-up */
-    for (r = 0; r < 24; r++, row -= g_screen_w) {
+    bits = (const BYTE *)mem_lock(g_font) + (g - 1) * 72;
+    pix = (BYTE *)mem_lock(g_front_buffer) + LVNS3_DIB_PIXELS;
+    g_front_pixels = pix;
+    row = pix + (g_fb_height - (short)y - 1) * g_fb_width + (short)x;   /* bottom-up */
+    for (r = 0; r < 24; r++, row -= g_fb_width) {
         for (c = 0; c < 24; c++) {
             if (!(bits[r * 3 + c / 8] & (0x80 >> (c % 8))))
                 continue;
             if (shadow != 0xFFFF)
-                row[c - 2 * g_screen_w + 2] = (BYTE)shadow;
+                row[c - 2 * g_fb_width + 2] = (BYTE)shadow;
             if (colour != 0xFFFF)
                 row[c] = (BYTE)colour;
         }
     }
-    /* ... then the box is marked dirty and the locks released (0x4147A7) */
+    rect_expand(&g_dirty_rect, (short)x, (short)y, x + 26, y + 26);
+    mem_unlock(g_front_buffer);
+    mem_unlock(g_font);
 }
