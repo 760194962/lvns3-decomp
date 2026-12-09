@@ -98,6 +98,7 @@ static DWORD        s_last_present_ms = 0;
 static DWORD        s_last_stick_ms = 0;
 static int          s_active_fingers = 0;
 static int          s_two_finger_tap = 0;
+int                 g_port_in_dialogue = 0;
 
 static jmp_buf      s_exit_jmp;
 static int          s_in_game = 0;
@@ -898,10 +899,21 @@ static void poll_keys_and_pad(void)
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  cur |= INP_DOWN;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  cur |= INP_LEFT;
             if (SDL_GameControllerGetButton(s_pad, PAD_BTN_OK))                       cur |= INP_OK;
+#ifdef __SWITCH__
+            /* Switch standard VN layout:
+             * A(right)=OK, B(bottom)=hide text in dialogue / cancel in menus,
+             * Y(left)=menu (rclick), X(top)=backlog, +=menu/cancel. */
+            if (SDL_GameControllerGetButton(s_pad, PAD_BTN_CANCEL))
+                cur |= g_port_in_dialogue ? INP_SPACE : INP_CANCEL;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_X) ||
+                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_START))      cur |= INP_CANCEL;
+            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_Y))          cur |= INP_BACKLOG;
+#else
             if (SDL_GameControllerGetButton(s_pad, PAD_BTN_CANCEL) ||
                 SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_Y) ||
                 SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_START))      cur |= INP_CANCEL;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_X))          cur |= INP_SPACE;
+#endif
             s_pad_skip_held = (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ||
                                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) ? 1 : 0;
 

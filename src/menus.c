@@ -258,6 +258,9 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
         if (g_input_flags & INP_CANCEL) {
             input_clear();
             if (in_choice && g_game_mode == 4) {
+#ifdef LVNS3_PORT
+                g_port_in_dialogue = 0;
+#endif
                 rclick_menu();
                 g_skip = 0;
                 if (!g_script_stop) {
@@ -297,10 +300,31 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                 blit_back_to_front(&g_dirty_rect);
                 redraw = 1;
             }
+#ifdef LVNS3_PORT
+        } else if (g_input_flags & INP_BACKLOG) {
+            input_clear();
+            if (in_choice && g_game_mode == 4 && g_hist_count >= 2) {
+                g_port_in_dialogue = 0;
+                backlog_run();
+                input_clear();
+                g_msg_x = 16;
+                g_msg_y = 10;
+                msg_redraw(items[0]);
+                g_msg_y = (WORD)(g_msg_y + 12);
+                blit_back_to_front(&g_dirty_rect);
+                redraw = 1;
+            }
+#endif
         }
+#ifdef LVNS3_PORT
+        g_port_in_dialogue = (in_choice && g_game_mode == 4) ? 1 : 0;
+#endif
         pump_messages();
     }
 
+#ifdef LVNS3_PORT
+    g_port_in_dialogue = 0;
+#endif
     g_skip = 0;
     ShowCursor(FALSE);
     return cur;

@@ -51,6 +51,10 @@ enum {
 #define INP_CANCEL 0x10   /* right-click / Escape / Home */
 #define INP_OK     0x20   /* left-click / Enter          */
 #define INP_SPACE  0x40   /* Space                       */
+#ifdef LVNS3_PORT
+#define INP_BACKLOG 0x80  /* direct backlog shortcut (Switch X / gamepad) */
+extern int g_port_in_dialogue;
+#endif
 
 /* Tracked GlobalAlloc slot (g_mem_table @ 0x430750, 256 entries x 28 bytes) */
 typedef struct MemSlot {

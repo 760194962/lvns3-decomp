@@ -526,8 +526,13 @@ void backlog_run(void)
         wait_ticks(2);
         btn = (g_mouse_y < (g_client_h >> 1)) ? 0 : 1;
 
+#ifdef LVNS3_PORT
+        if (g_input_flags & (INP_CANCEL | INP_SPACE | INP_BACKLOG))
+            break;
+#else
         if (g_input_flags & (INP_CANCEL | INP_SPACE))
             break;
+#endif
 
         if (g_input_flags & INP_UP) {
             if (idx != 0) {

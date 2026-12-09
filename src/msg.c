@@ -124,6 +124,9 @@ void    trans_in_push(BYTE dir, BYTE units);                            /* 0x41C
 short   sin_deg(short deg);                                             /* 0x41C9E0 */
 void    chr_load(WORD slot, WORD id);                                   /* 0x421560 */
 void    chr_pal_lock(int lock);                                         /* 0x4218C0 */
+#ifdef LVNS3_PORT
+void    backlog_run(void);                                              /* 0x40E170 */
+#endif
 
 /* Internal forward declarations */
 void msg_redraw(const BYTE *end);
@@ -1532,10 +1535,18 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         }
 
         t0 = GetTickCount();
+#ifdef LVNS3_PORT
+        g_port_in_dialogue = (allow_rclick && g_game_mode == 4) ? 1 : 0;
+#endif
         do {
             pump_messages();
+#ifdef LVNS3_PORT
+            if (g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE | INP_BACKLOG))
+                break;
+#else
             if (g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE)) /* 0x70 */
                 break;
+#endif
         } while (abs((int)(GetTickCount() - t0)) <= 30 && g_skip != 1);
 
         if (g_game_mode == 8) { /* auto-demo advance */
@@ -1550,10 +1561,27 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         if (g_input_flags & INP_CANCEL) {
             if (!allow_rclick || g_game_mode != 4)
                 break;
+#ifdef LVNS3_PORT
+            g_port_in_dialogue = 0;
+#endif
             rclick_menu();
             need_redraw = 1;
             break;
         }
+
+#ifdef LVNS3_PORT
+        if (g_input_flags & INP_BACKLOG) {
+            input_clear();
+            if (allow_rclick && g_game_mode == 4 && g_hist_count >= 2) {
+                g_port_in_dialogue = 0;
+                backlog_run();
+                g_msg_x = 16;
+                g_msg_y = 10;
+                need_redraw = 1;
+                break;
+            }
+        }
+#endif
 
         if (g_input_flags & INP_SPACE) {
             /* Hide text to view full CG, wait for click, then re-dim */
@@ -1571,6 +1599,10 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         auto_timer++;
         pump_messages();
     }
+
+#ifdef LVNS3_PORT
+    g_port_in_dialogue = 0;
+#endif
 
     if (!need_redraw) {
         buf_put_rect(g_front_buffer, bg_save, x, y, 26, 26);
