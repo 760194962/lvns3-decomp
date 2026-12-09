@@ -1611,9 +1611,9 @@ int main(int argc, char **argv)
         }
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
 #ifdef __SWITCH__
-        s_win = SDL_CreateWindow("ToHeart", 0, 0, 1280, 720, SDL_WINDOW_FULLSCREEN);
+        s_win = SDL_CreateWindow("Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」", 0, 0, 1280, 720, SDL_WINDOW_FULLSCREEN);
 #else
-        s_win = SDL_CreateWindow("ToHeart (lvns3-decomp)",
+        s_win = SDL_CreateWindow("Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」",
                                  SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                  LVNS3_WIDTH, LVNS3_HEIGHT, SDL_WINDOW_RESIZABLE);
 #endif
