@@ -4,6 +4,9 @@
  * Hand-cleaned from src/auto/. Behaviour notes: docs/opening.md.
  */
 #include "lvns3.h"
+#ifdef LVNS3_PORT
+void lvns3_port_debug_dispatch(void);
+#endif
 
 /* Leaf logo colour-cycle deltas (0x425B80, 5 phases x 3 signed 16-bit deltas) */
 extern const short g_logo_deltas[5][3];    /* 0x425B80 */
@@ -757,6 +760,9 @@ WORD game_start_menu(void)
     while (g_script_stop != 1) {
         g_game_mode = 4;
         g_script_stop = 0;
+#ifdef LVNS3_PORT
+        lvns3_port_debug_dispatch();
+#endif
         script_run();
     }
 

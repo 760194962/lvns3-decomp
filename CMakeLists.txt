@@ -36,6 +36,7 @@ set(LVNS3_PORT_SOURCES
     port/disc.c
     port/audio.c
     port/audio_bridge.c
+    port/debug_menu.c
     port/platform_sdl.c
 )
 

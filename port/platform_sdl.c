@@ -17,6 +17,7 @@
 #include "exe_data.h"
 #include "disc.h"
 #include "audio.h"
+#include "debug_menu.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -84,6 +85,7 @@ static WORD         s_rng_state = 0x1357;
 static BYTE         s_key_prev = 0;
 static int          s_ctrl_held = 0;
 static int          s_pad_skip_held = 0;
+static int          s_pad_dbg_prev = 0;
 static DWORD        s_last_timer_ms = 0;
 static DWORD        s_last_present_ms = 0;
 static DWORD        s_last_stick_ms = 0;
@@ -507,6 +509,9 @@ static void render_front_to_argb(void)
             dst[x] = lut[src[x]];
     }
 
+    if (debug_menu_is_open())
+        debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
+
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
 }
@@ -644,6 +649,9 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
             s_argb[ty * LVNS3_WIDTH + tx] = lut[bits[row * bw + sx]];
         }
     }
+    if (debug_menu_is_open())
+        debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
+
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
     present_argb();
@@ -848,6 +856,21 @@ static void poll_keys_and_pad(void)
 
     if (!s_headless) {
         const Uint8 *ks = SDL_GetKeyboardState(NULL);
+        if (s_pad) {
+            int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+            int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+            int dbg_now = (zl > 16000 && zr > 16000) ? 1 : 0;
+            if (dbg_now && !s_pad_dbg_prev) {
+                debug_menu_toggle();
+                s_dirty_present = 1;
+            }
+            s_pad_dbg_prev = dbg_now;
+        }
+        if (debug_menu_is_open()) {
+            g_key_state = 0;
+            s_key_prev = 0;
+            return;
+        }
         if (ks) {
             if (ks[SDL_SCANCODE_UP])     cur |= INP_UP;
             if (ks[SDL_SCANCODE_RIGHT])  cur |= INP_RIGHT;
@@ -889,9 +912,13 @@ static void poll_keys_and_pad(void)
                 s_last_stick_ms = now;
             }
         }
+        if (debug_auto_skip_all_enabled()) {
+            g_auto_skip = 1;
+            g_can_skip = 1;
+        }
         skip_now = s_ctrl_held || s_pad_skip_held;
         if (skip_now) {
-            if (g_game_mode == 4 && g_can_skip == 1)
+            if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled()))
                 g_skip = 1;
         } else if (g_skip == 1 && !s_headless) {
             /* Release Ctrl/L skip cleanly when no longer held */
@@ -995,6 +1022,7 @@ void pump_messages(void)
                 break;
             }
             case SDL_MOUSEBUTTONDOWN:
+                if (debug_menu_is_open()) break;
                 win_to_game_xy(ev.button.x, ev.button.y, &g_mouse_x, &g_mouse_y);
                 if (ev.button.button == SDL_BUTTON_LEFT)
                     g_mouse_down |= INP_OK;
@@ -1002,6 +1030,13 @@ void pump_messages(void)
                     g_mouse_down |= INP_CANCEL;
                 break;
             case SDL_MOUSEBUTTONUP:
+                if (debug_menu_is_open()) {
+                    if (ev.button.button == SDL_BUTTON_RIGHT) {
+                        debug_menu_input(5);
+                        s_dirty_present = 1;
+                    }
+                    break;
+                }
                 win_to_game_xy(ev.button.x, ev.button.y, &g_mouse_x, &g_mouse_y);
                 if (ev.button.button == SDL_BUTTON_LEFT) {
                     if (g_mouse_down & INP_OK)
@@ -1048,6 +1083,27 @@ void pump_messages(void)
                 }
                 break;
             case SDL_KEYDOWN:
+                if (ev.key.keysym.sym == SDLK_F9 && !ev.key.repeat) {
+                    debug_menu_toggle();
+                    s_dirty_present = 1;
+                    break;
+                }
+                if (debug_menu_is_open()) {
+                    switch (ev.key.keysym.sym) {
+                    case SDLK_UP:       debug_menu_input(0); break;
+                    case SDLK_DOWN:     debug_menu_input(1); break;
+                    case SDLK_LEFT:     debug_menu_input(2); break;
+                    case SDLK_RIGHT:    debug_menu_input(3); break;
+                    case SDLK_RETURN:
+                    case SDLK_z:        if (!ev.key.repeat) debug_menu_input(4); break;
+                    case SDLK_ESCAPE:
+                    case SDLK_x:        if (!ev.key.repeat) debug_menu_input(5); break;
+                    case SDLK_PAGEDOWN: debug_menu_input(6); break;
+                    case SDLK_PAGEUP:   debug_menu_input(7); break;
+                    }
+                    s_dirty_present = 1;
+                    break;
+                }
                 if (ev.key.repeat) break;
                 if (ev.key.keysym.sym == SDLK_F11 ||
                     (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))
@@ -1064,6 +1120,21 @@ void pump_messages(void)
                 }
                 break;
             case SDL_CONTROLLERBUTTONDOWN:
+                if (debug_menu_is_open()) {
+                    switch (ev.cbutton.button) {
+                    case SDL_CONTROLLER_BUTTON_DPAD_UP:       debug_menu_input(0); break;
+                    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:     debug_menu_input(1); break;
+                    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:     debug_menu_input(2); break;
+                    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:    debug_menu_input(3); break;
+                    case SDL_CONTROLLER_BUTTON_A:             debug_menu_input(4); break;
+                    case SDL_CONTROLLER_BUTTON_B:
+                    case SDL_CONTROLLER_BUTTON_START:         debug_menu_input(5); break;
+                    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  debug_menu_input(6); break;
+                    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: debug_menu_input(7); break;
+                    }
+                    s_dirty_present = 1;
+                    break;
+                }
                 if (ev.cbutton.button == SDL_CONTROLLER_BUTTON_BACK) {
                     g_auto_skip = g_auto_skip ? 0 : 1;
                     cfg_save();
@@ -1189,6 +1260,9 @@ BYTE check_ninomae(void)
 {
     return s_ninomae_flag;
 }
+
+void port_set_ninomae(int on) { s_ninomae_flag = on ? 1 : 0; }
+int  port_get_ninomae(void)   { return s_ninomae_flag ? 1 : 0; }
 
 void game_exit(const char *msg)
 {

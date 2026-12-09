@@ -1,0 +1,430 @@
+/* Built-in Debug / Jump Menu for lvns3-port (PC: F9, Switch: ZL+ZR).
+ *
+ * Draws a crisp 2x bitmap-font overlay directly onto the 640x480 ARGB
+ * framebuffer without disturbing the game's 8bpp DIBs or palette, and
+ * dispatches scenario jumps / FX / staff rolls at the safe VM boundary
+ * in game_start_menu() (g_script_stop == 2).
+ */
+#include "debug_menu.h"
+#include "lvns3.h"
+
+#include <stdio.h>
+#include <string.h>
+
+/* Cross-module game prototypes */
+void script_load(WORD scn_num, int reset_pos);
+void weather_set(BYTE mode);
+void trans_out(short fx);
+void trans_in(short fx);
+void screen_quake(BYTE mode);
+void blood_drip(int mode);
+void blood_slash(int mode);
+void claw_effect(void);
+void zoom_punch(BYTE mode);
+void staff_roll_credits(void);
+void staff_roll_lyrics(void);
+void bg_load(BYTE id);
+void show_back(void);
+void pal_dim(void);
+void pal_undim(void);
+
+/* PAK index globals from src/pak_img.c for validating scenario IDs */
+typedef struct DebugPakEntry {
+    char  name[12];
+    DWORD offset;
+    DWORD size;
+    DWORD pad;
+} DebugPakEntry;
+
+extern HGLOBAL g_scn_pak_index;
+extern WORD    g_scn_pak_count;
+
+/* Debug menu state */
+enum {
+    DBG_ACT_NONE = 0,
+    DBG_ACT_JUMP_SCN,
+    DBG_ACT_TRANS,
+    DBG_ACT_FX,
+    DBG_ACT_STAFF_CREDITS,
+    DBG_ACT_STAFF_LYRICS
+};
+
+#define DBG_ITEM_COUNT 9
+
+static int  s_open           = 0;
+static int  s_cur            = 0;
+static int  s_force_skip     = 1; /* default ON: holding Ctrl / L / R always skips */
+static int  s_auto_skip_all  = 0;
+static WORD s_jump_scn       = 0x0001;
+static int  s_weather_sel    = 0;
+static int  s_trans_sel      = 21;
+static int  s_fx_sel         = 0;
+static int  s_pending_action = DBG_ACT_NONE;
+static char s_status_msg[64] = "";
+
+static const char *const s_fx_names[5] = {
+    "Screen Quake",
+    "Blood Drip",
+    "Blood Slash",
+    "Claw Effect",
+    "Zoom Punch"
+};
+
+static const char *const s_weather_names[10] = {
+    "0:OFF", "1:Rain", "2:RainIn", "3:RainOut",
+    "4:Sakura30", "5:SakuraIn", "6:SakuraOut",
+    "7:Sakura10", "8:Sak10In", "9:Sak10Out"
+};
+
+/* Minimal 5x7 uppercase/digit/punctuation bitmap font (ASCII 32..95). */
+static const uint8_t s_font5x7[64][7] = {
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x00}, /* ' ' */
+    {0x04,0x04,0x04,0x04,0x04,0x00,0x04}, /* '!' */
+    {0x0A,0x0A,0x00,0x00,0x00,0x00,0x00}, /* '"' */
+    {0x0A,0x1F,0x0A,0x0A,0x1F,0x0A,0x00}, /* '#' */
+    {0x04,0x0F,0x14,0x0E,0x05,0x1E,0x04}, /* '$' */
+    {0x18,0x19,0x02,0x04,0x08,0x13,0x03}, /* '%' */
+    {0x08,0x14,0x14,0x08,0x15,0x12,0x0D}, /* '&' */
+    {0x04,0x04,0x00,0x00,0x00,0x00,0x00}, /* ''' */
+    {0x02,0x04,0x08,0x08,0x08,0x04,0x02}, /* '(' */
+    {0x08,0x04,0x02,0x02,0x02,0x04,0x08}, /* ')' */
+    {0x00,0x0A,0x04,0x1F,0x04,0x0A,0x00}, /* '*' */
+    {0x00,0x04,0x04,0x1F,0x04,0x04,0x00}, /* '+' */
+    {0x00,0x00,0x00,0x00,0x00,0x04,0x08}, /* ',' */
+    {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}, /* '-' */
+    {0x00,0x00,0x00,0x00,0x00,0x04,0x00}, /* '.' */
+    {0x01,0x02,0x02,0x04,0x08,0x08,0x10}, /* '/' */
+    {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, /* '0' */
+    {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, /* '1' */
+    {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, /* '2' */
+    {0x1E,0x01,0x01,0x0E,0x01,0x01,0x1E}, /* '3' */
+    {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, /* '4' */
+    {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}, /* '5' */
+    {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, /* '6' */
+    {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}, /* '7' */
+    {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, /* '8' */
+    {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}, /* '9' */
+    {0x00,0x04,0x00,0x00,0x00,0x04,0x00}, /* ':' */
+    {0x00,0x04,0x00,0x00,0x00,0x04,0x08}, /* ';' */
+    {0x02,0x04,0x08,0x10,0x08,0x04,0x02}, /* '<' */
+    {0x00,0x00,0x1F,0x00,0x1F,0x00,0x00}, /* '=' */
+    {0x08,0x04,0x02,0x01,0x02,0x04,0x08}, /* '>' */
+    {0x0E,0x11,0x01,0x06,0x04,0x00,0x04}, /* '?' */
+    {0x0E,0x11,0x17,0x15,0x17,0x10,0x0E}, /* '@' */
+    {0x0E,0x11,0x11,0x1F,0x11,0x11,0x11}, /* 'A' */
+    {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E}, /* 'B' */
+    {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}, /* 'C' */
+    {0x1C,0x12,0x11,0x11,0x11,0x12,0x1C}, /* 'D' */
+    {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}, /* 'E' */
+    {0x1F,0x10,0x10,0x1E,0x10,0x10,0x10}, /* 'F' */
+    {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}, /* 'G' */
+    {0x11,0x11,0x11,0x1F,0x11,0x11,0x11}, /* 'H' */
+    {0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}, /* 'I' */
+    {0x07,0x02,0x02,0x02,0x12,0x12,0x0C}, /* 'J' */
+    {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, /* 'K' */
+    {0x10,0x10,0x10,0x10,0x10,0x10,0x1F}, /* 'L' */
+    {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}, /* 'M' */
+    {0x11,0x19,0x15,0x13,0x11,0x11,0x11}, /* 'N' */
+    {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}, /* 'O' */
+    {0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}, /* 'P' */
+    {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}, /* 'Q' */
+    {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}, /* 'R' */
+    {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}, /* 'S' */
+    {0x1F,0x04,0x04,0x04,0x04,0x04,0x04}, /* 'T' */
+    {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}, /* 'U' */
+    {0x11,0x11,0x11,0x11,0x11,0x0A,0x04}, /* 'V' */
+    {0x11,0x11,0x11,0x15,0x15,0x1B,0x11}, /* 'W' */
+    {0x11,0x11,0x0A,0x04,0x0A,0x11,0x11}, /* 'X' */
+    {0x11,0x11,0x0A,0x04,0x04,0x04,0x04}, /* 'Y' */
+    {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}, /* 'Z' */
+    {0x0E,0x08,0x08,0x08,0x08,0x08,0x0E}, /* '[' */
+    {0x10,0x08,0x08,0x04,0x02,0x02,0x01}, /* '\' */
+    {0x0E,0x02,0x02,0x02,0x02,0x02,0x0E}, /* ']' */
+    {0x04,0x0A,0x11,0x00,0x00,0x00,0x00}, /* '^' */
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x1F}  /* '_' */
+};
+
+static int scn_exists_in_pak(WORD id)
+{
+    char key[12];
+    const DebugPakEntry *entries;
+    int i;
+
+    if (!g_scn_pak_index || !g_scn_pak_count)
+        return 1;
+    snprintf(key, sizeof key, "%04X    SCN", (unsigned)id);
+    entries = (const DebugPakEntry *)mem_lock(g_scn_pak_index);
+    for (i = 0; i < (int)g_scn_pak_count; i++) {
+        if (memcmp(entries[i].name, key, 11) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+static WORD step_valid_scn(WORD cur, int delta)
+{
+    int v = (int)cur + delta;
+    int tries;
+    for (tries = 0; tries < 0x400; tries++) {
+        if (v < 0) v = 0x03FF;
+        if (v > 0x03FF) v = 0;
+        if (scn_exists_in_pak((WORD)v))
+            return (WORD)v;
+        v += (delta >= 0) ? 1 : -1;
+    }
+    return cur;
+}
+
+int debug_menu_is_open(void)          { return s_open; }
+int debug_force_skip_enabled(void)    { return s_force_skip; }
+int debug_auto_skip_all_enabled(void) { return s_auto_skip_all; }
+
+void debug_menu_toggle(void)
+{
+    s_open = !s_open;
+    if (s_open) {
+        if (g_script_num != 0xFFFF && g_script_num <= 0x03FF && scn_exists_in_pak(g_script_num))
+            s_jump_scn = g_script_num;
+        s_weather_sel = g_weather < 10 ? g_weather : 0;
+        s_status_msg[0] = '\0';
+    }
+}
+
+static void queue_ingame_action(int act, const char *label)
+{
+    if (g_game_mode != 4) {
+        snprintf(s_status_msg, sizeof s_status_msg, "ENTER GAME FIRST (MODE=%u)", (unsigned)g_game_mode);
+        return;
+    }
+    s_pending_action = act;
+    g_script_stop = 2; /* cleanly unwinds msg_run / script_run to game_start_menu */
+    g_skip = 0;
+    s_open = 0;
+    snprintf(s_status_msg, sizeof s_status_msg, "%s", label);
+}
+
+void debug_menu_input(int action)
+{
+    if (!s_open) return;
+
+    switch (action) {
+    case 0: /* up */
+        s_cur = (s_cur + DBG_ITEM_COUNT - 1) % DBG_ITEM_COUNT;
+        break;
+    case 1: /* down */
+        s_cur = (s_cur + 1) % DBG_ITEM_COUNT;
+        break;
+    case 2: /* left */
+    case 3: /* right */
+    case 6: /* page -16 */
+    case 7: /* page +16 */ {
+        int dir = (action == 2) ? -1 : (action == 3) ? 1 : (action == 6) ? -16 : 16;
+        if (s_cur == 0) {
+            s_force_skip = !s_force_skip;
+        } else if (s_cur == 1) {
+            s_auto_skip_all = !s_auto_skip_all;
+            g_auto_skip = s_auto_skip_all ? 1 : 0;
+            if (s_auto_skip_all) g_can_skip = 1;
+        } else if (s_cur == 2) {
+            int nv = !port_get_ninomae();
+            port_set_ninomae(nv);
+            g_ninomae = (BYTE)nv;
+        } else if (s_cur == 3) {
+            s_jump_scn = step_valid_scn(s_jump_scn, dir);
+        } else if (s_cur == 4) {
+            s_weather_sel = (s_weather_sel + (dir > 0 ? 1 : 9)) % 10;
+        } else if (s_cur == 5) {
+            s_trans_sel = (s_trans_sel + (dir > 0 ? 1 : 31)) % 32;
+        } else if (s_cur == 6) {
+            s_fx_sel = (s_fx_sel + (dir > 0 ? 1 : 4)) % 5;
+        }
+        break;
+    }
+    case 4: /* ok / execute */
+        switch (s_cur) {
+        case 0:
+            s_force_skip = !s_force_skip;
+            break;
+        case 1:
+            s_auto_skip_all = !s_auto_skip_all;
+            g_auto_skip = s_auto_skip_all ? 1 : 0;
+            if (s_auto_skip_all) g_can_skip = 1;
+            break;
+        case 2: {
+            int nv = !port_get_ninomae();
+            port_set_ninomae(nv);
+            g_ninomae = (BYTE)nv;
+            break;
+        }
+        case 3:
+            if (!scn_exists_in_pak(s_jump_scn)) {
+                snprintf(s_status_msg, sizeof s_status_msg, "SCN %04X NOT IN PAK", (unsigned)s_jump_scn);
+            } else {
+                queue_ingame_action(DBG_ACT_JUMP_SCN, "JUMPING SCENARIO");
+            }
+            break;
+        case 4:
+            weather_set((BYTE)s_weather_sel);
+            snprintf(s_status_msg, sizeof s_status_msg, "WEATHER SET TO %s", s_weather_names[s_weather_sel]);
+            break;
+        case 5:
+            queue_ingame_action(DBG_ACT_TRANS, "RUNNING TRANSITION");
+            break;
+        case 6:
+            queue_ingame_action(DBG_ACT_FX, "RUNNING FX");
+            break;
+        case 7:
+            queue_ingame_action(DBG_ACT_STAFF_CREDITS, "STAFF CREDITS");
+            break;
+        case 8:
+            queue_ingame_action(DBG_ACT_STAFF_LYRICS, "STAFF LYRICS");
+            break;
+        }
+        break;
+    case 5: /* cancel / close */
+        s_open = 0;
+        break;
+    }
+}
+
+void lvns3_port_debug_dispatch(void)
+{
+    int act = s_pending_action;
+    if (act == DBG_ACT_NONE)
+        return;
+    s_pending_action = DBG_ACT_NONE;
+
+    if (act == DBG_ACT_JUMP_SCN) {
+        if (scn_exists_in_pak(s_jump_scn)) {
+            const WORD *ev;
+            g_skip = 0;
+            g_script_num = 0xFFFF;
+            script_load(s_jump_scn, 1);
+            ev = (const WORD *)mem_lock(g_event_data);
+            g_script_pos = (s_jump_scn == 0) ? ev[2] : ev[1];
+            mem_unlock(g_event_data);
+            show_back();
+        }
+    } else if (act == DBG_ACT_TRANS) {
+        BYTE saved_bg = g_bg_shown;
+        g_skip = 0;
+        trans_out((short)s_trans_sel);
+        if (saved_bg != 0xFF) bg_load(saved_bg);
+        else                  bg_load(1);
+        trans_in((short)s_trans_sel);
+        pal_dim();
+    } else if (act == DBG_ACT_FX) {
+        g_skip = 0;
+        switch (s_fx_sel) {
+        case 0: screen_quake(0); break;
+        case 1: blood_drip(1);   break;
+        case 2: blood_slash(1);  break;
+        case 3: claw_effect();   break;
+        case 4: zoom_punch(0);   break;
+        }
+    } else if (act == DBG_ACT_STAFF_CREDITS) {
+        g_skip = 0;
+        staff_roll_credits();
+    } else if (act == DBG_ACT_STAFF_LYRICS) {
+        g_skip = 0;
+        staff_roll_lyrics();
+    }
+}
+
+/* ---- Software ARGB overlay drawing ---- */
+
+static void draw_rect_blend(uint32_t *argb, int w, int h, int x0, int y0, int x1, int y1, uint32_t col, int alpha)
+{
+    int y, x;
+    uint32_t sr = (col >> 16) & 0xFF, sg = (col >> 8) & 0xFF, sb = col & 0xFF;
+    int inv = 256 - alpha;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > w) x1 = w;
+    if (y1 > h) y1 = h;
+    for (y = y0; y < y1; y++) {
+        uint32_t *row = argb + y * w;
+        for (x = x0; x < x1; x++) {
+            uint32_t d = row[x];
+            uint32_t dr = (d >> 16) & 0xFF, dg = (d >> 8) & 0xFF, db = d & 0xFF;
+            uint32_t rr = (sr * (uint32_t)alpha + dr * (uint32_t)inv) >> 8;
+            uint32_t rg = (sg * (uint32_t)alpha + dg * (uint32_t)inv) >> 8;
+            uint32_t rb = (sb * (uint32_t)alpha + db * (uint32_t)inv) >> 8;
+            row[x] = 0xFF000000u | (rr << 16) | (rg << 8) | rb;
+        }
+    }
+}
+
+static void draw_str_2x(uint32_t *argb, int w, int h, int x, int y, const char *s, uint32_t col)
+{
+    while (*s) {
+        int ch = (unsigned char)*s++;
+        int r, c;
+        if (ch >= 'a' && ch <= 'z') ch -= 32;
+        if (ch < 32 || ch > 95) ch = '?';
+        for (r = 0; r < 7; r++) {
+            uint8_t bits = s_font5x7[ch - 32][r];
+            for (c = 0; c < 5; c++) {
+                if (bits & (0x10 >> c)) {
+                    int px = x + c * 2;
+                    int py = y + r * 2;
+                    if (px >= 0 && px + 1 < w && py >= 0 && py + 1 < h) {
+                        argb[py * w + px]           = col;
+                        argb[py * w + px + 1]       = col;
+                        argb[(py + 1) * w + px]     = col;
+                        argb[(py + 1) * w + px + 1] = col;
+                    }
+                }
+            }
+        }
+        x += 12;
+    }
+}
+
+void debug_menu_draw(uint32_t *argb, int w, int h)
+{
+    char hdr[80];
+    char lines[DBG_ITEM_COUNT][64];
+    int i;
+
+    if (!s_open || !argb)
+        return;
+
+    /* Translucent dark backdrop + crisp border */
+    draw_rect_blend(argb, w, h, 36, 36, w - 36, h - 36, 0x00101828u, 224);
+    draw_rect_blend(argb, w, h, 36, 36, w - 36, 38, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, 36, h - 38, w - 36, h - 36, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, 36, 36, 38, h - 36, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, w - 38, 36, w - 36, h - 36, 0x0066CCFFu, 256);
+
+    draw_str_2x(argb, w, h, 52, 48, "LVNS3 DEBUG MENU (F9 / ZL+ZR)", 0xFF66DDFFu);
+
+    snprintf(hdr, sizeof hdr, "MODE:%u SCN:%04X POS:%04X BG:%02X BGM:%02X",
+             (unsigned)g_game_mode, (unsigned)g_script_num, (unsigned)g_script_pos,
+             (unsigned)g_bg_shown, (unsigned)g_cd_current);
+    draw_str_2x(argb, w, h, 52, 72, hdr, 0xFFCCCCCCu);
+
+    snprintf(lines[0], sizeof lines[0], "CTRL/LR FORCE SKIP : %s", s_force_skip ? "ON (UNREAD OK)" : "OFF (SEEN ONLY)");
+    snprintf(lines[1], sizeof lines[1], "AUTO-SKIP ALL TEXT : %s", s_auto_skip_all ? "ON" : "OFF");
+    snprintf(lines[2], sizeof lines[2], "NINOMAE RCLICK+    : %s", port_get_ninomae() ? "ON" : "OFF");
+    snprintf(lines[3], sizeof lines[3], "JUMP SCENARIO      : <%04X> [GO]", (unsigned)s_jump_scn);
+    snprintf(lines[4], sizeof lines[4], "SET WEATHER        : <%s> [GO]", s_weather_names[s_weather_sel]);
+    snprintf(lines[5], sizeof lines[5], "TEST TRANSITION    : <FX %02d> [GO]", s_trans_sel);
+    snprintf(lines[6], sizeof lines[6], "TEST SPECIAL FX    : <%s> [GO]", s_fx_names[s_fx_sel]);
+    snprintf(lines[7], sizeof lines[7], "PLAY STAFF ROLL    : CREDITS [GO]");
+    snprintf(lines[8], sizeof lines[8], "PLAY STAFF ROLL    : LYRICS  [GO]");
+
+    for (i = 0; i < DBG_ITEM_COUNT; i++) {
+        int y = 108 + i * 28;
+        if (i == s_cur) {
+            draw_rect_blend(argb, w, h, 46, y - 4, w - 46, y + 18, 0x00225588u, 220);
+            draw_str_2x(argb, w, h, 52, y, ">", 0xFFFFFF66u);
+        }
+        draw_str_2x(argb, w, h, 70, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
+    }
+
+    if (s_status_msg[0])
+        draw_str_2x(argb, w, h, 52, h - 84, s_status_msg, 0xFFFFCC44u);
+
+    draw_str_2x(argb, w, h, 52, h - 60, "UP/DN:SEL  LT/RT:VAL  PGUP/DN:+-16  OK:GO", 0xFF88AABB);
+}
