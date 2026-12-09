@@ -148,7 +148,19 @@ int disc_open(Disc *d, const char *cue_path) {
         filebase += file_len;
     }
     d->leadout = filebase + gaps;
+    if (d->n > 0 && !d->t[0].audio) {
+        d->data_fp = fopen(d->files[d->t[0].file], "rb");
+        if (d->data_fp)
+            setvbuf(d->data_fp, NULL, _IOFBF, 64 * 1024);
+    }
     return 0;
+}
+
+void disc_close(Disc *d) {
+    if (d && d->data_fp) {
+        fclose(d->data_fp);
+        d->data_fp = NULL;
+    }
 }
 
 static const DiscTrack *find(const Disc *d, int num) {
@@ -160,8 +172,13 @@ int disc_read_data(const Disc *d, uint32_t lba, uint32_t count, uint8_t *out) {
     const DiscTrack *t = &d->t[0];
     if (t->audio) return -1;
     if ((int64_t)lba + count > t->fend - t->idx1) return -1;
-    FILE *f = fopen(d->files[t->file], "rb");
-    if (!f) return -1;
+    FILE *f = d->data_fp;
+    int close_after = 0;
+    if (!f) {
+        f = fopen(d->files[t->file], "rb");
+        if (!f) return -1;
+        close_after = 1;
+    }
     int rc = 0;
     uint64_t base = t->boff + (uint64_t)(t->idx1 - t->begin) * t->ssize;
     if (t->ssize == 2048) {
@@ -173,7 +190,7 @@ int disc_read_data(const Disc *d, uint32_t lba, uint32_t count, uint8_t *out) {
                 fread(out + (size_t)i * 2048, 2048, 1, f) != 1) rc = -1;
         }
     }
-    fclose(f);
+    if (close_after) fclose(f);
     return rc;
 }
 

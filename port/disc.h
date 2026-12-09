@@ -2,6 +2,7 @@
 #define TH_DISC_H
 #include <stdint.h>
 #include <stddef.h>
+#include <stdio.h>
 
 /* A CD image described by a .cue sheet: one BIN holding every track, or one
  * file per track (redump style). Track 1 is the ISO9660 data track, the rest
@@ -27,9 +28,11 @@ typedef struct {
     DiscTrack t[DISC_MAX_TRACKS];
     int n;
     int64_t leadout;        /* absolute address after the last track */
+    FILE *data_fp;          /* cached open handle for track 1 data reads */
 } Disc;
 
 int disc_open(Disc *d, const char *cue_path);   /* 0 = ok */
+void disc_close(Disc *d);
 
 /* Reads 2048-byte user-data sectors of track 1, counted from its INDEX 01. */
 int disc_read_data(const Disc *d, uint32_t lba, uint32_t count, uint8_t *out);

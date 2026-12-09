@@ -321,7 +321,8 @@ HFILE lvns3_OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
         const char *dir = is_save_file(base) ? s_save_dir : g_game_dir;
         const char *mode = (uStyle & OF_CREATE) ? "wb+" : "r+b";
         FILE *fp;
-        snprintf(full, sizeof full, "%s/%s", dir, base);
+        if (!find_in_dir(dir, base, full, sizeof full))
+            snprintf(full, sizeof full, "%s/%s", dir, base);
         fp = fopen(full, mode);
         if (!fp && !(uStyle & OF_CREATE))
             fp = fopen(full, "wb+");
@@ -643,6 +644,8 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
             s_argb[ty * LVNS3_WIDTH + tx] = lut[bits[row * bw + sx]];
         }
     }
+    if (s_show_sw_cursor && s_cursor_visible)
+        draw_sw_cursor(g_mouse_x, g_mouse_y);
     present_argb();
     return SrcHeight;
 }
@@ -980,6 +983,10 @@ void pump_messages(void)
                 if (ev.window.event == SDL_WINDOWEVENT_EXPOSED ||
                     ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
                     s_dirty_present = 1;
+                else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                    g_mouse_down = 0;
+                    s_ctrl_held = 0;
+                }
                 break;
             case SDL_MOUSEMOTION: {
                 int rx = ev.motion.x, ry = ev.motion.y;
@@ -1596,6 +1603,8 @@ cleanup:
     if (!s_headless)
         audio_quit();
     pak_close();
+    if (s_has_disc)
+        disc_close(&s_disc);
     mem_free_all();
     if (s_pad) SDL_GameControllerClose(s_pad);
     if (s_tex) SDL_DestroyTexture(s_tex);

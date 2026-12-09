@@ -12,9 +12,11 @@
 #include "audio.h"
 #include "disc.h"
 #include <SDL.h>
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #define DR_MP3_IMPLEMENTATION
 #include "third_party/dr_mp3.h"
@@ -82,9 +84,25 @@ static int src_open(Src *s, int track, int loop) {
         setvbuf(f, NULL, _IOFBF, 64 * 1024);
         s->raw = 1; s->rf = f; s->roff = off; s->rstored = stored; s->total = total;
     } else {
-        char path[1100];
-        snprintf(path, sizeof path, "%s/Track%02d.mp3", music_dir, track);
-        if (!drmp3_init_file(&s->mp3, path, NULL)) return -1;
+        char base[64], path[1300];
+        snprintf(base, sizeof base, "Track%02d.mp3", track);
+        snprintf(path, sizeof path, "%s/%s", music_dir, base);
+        if (!drmp3_init_file(&s->mp3, path, NULL)) {
+            int found = 0;
+            DIR *dp = opendir(music_dir);
+            if (dp) {
+                struct dirent *de;
+                while ((de = readdir(dp)) != NULL) {
+                    if (strcasecmp(de->d_name, base) == 0) {
+                        snprintf(path, sizeof path, "%s/%s", music_dir, de->d_name);
+                        found = drmp3_init_file(&s->mp3, path, NULL) ? 1 : 0;
+                        break;
+                    }
+                }
+                closedir(dp);
+            }
+            if (!found) return -1;
+        }
         s->total = drmp3_get_pcm_frame_count(&s->mp3);
     }
     s->track = track; s->loop = loop; s->cut = loop;
@@ -254,13 +272,27 @@ void audio_music_set_loop(int loop) {
     SDL_UnlockAudioDevice(dev);
 }
 
-int audio_music_track(void) { return mu.playing ? mu.track : -1; }
+int audio_music_track(void) {
+    int trk;
+    if (!dev) return -1;
+    SDL_LockAudioDevice(dev);
+    trk = mu.playing ? mu.track : -1;
+    SDL_UnlockAudioDevice(dev);
+    return trk;
+}
 
 int audio_music_remaining_ms(void) {
-    if (!mu.playing) return 0;
-    if (mu.loop) return -1;
-    uint64_t end = mu.cut ? mu.loop_end : mu.total;
-    return mu.pos >= end ? 0 : (int)((end - mu.pos) * 1000 / RATE);
+    int rem = 0;
+    if (!dev) return 0;
+    SDL_LockAudioDevice(dev);
+    if (!mu.playing) rem = 0;
+    else if (mu.loop) rem = -1;
+    else {
+        uint64_t end = mu.cut ? mu.loop_end : mu.total;
+        rem = mu.pos >= end ? 0 : (int)((end - mu.pos) * 1000 / RATE);
+    }
+    SDL_UnlockAudioDevice(dev);
+    return rem;
 }
 
 void audio_se_load(const int16_t *pcm, size_t n) {
@@ -306,7 +338,15 @@ void audio_se_fadeout(int ms) {
 }
 
 int audio_se_remaining_ms(void) {
-    if (!se.playing || se.loops_left < 0) return -1;
-    double left = (se.len - se.pos) + (double)(se.loops_left - 1) * se.len;
-    return (int)(left * 1000 / 22050);
+    int rem = 0;
+    if (!dev) return 0;
+    SDL_LockAudioDevice(dev);
+    if (!se.playing) rem = 0;
+    else if (se.loops_left < 0) rem = -1;
+    else {
+        double left = (se.len - se.pos) + (double)(se.loops_left - 1) * se.len;
+        rem = (int)(left * 1000 / 22050);
+    }
+    SDL_UnlockAudioDevice(dev);
+    return rem;
 }
