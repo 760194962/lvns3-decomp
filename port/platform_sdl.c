@@ -11,6 +11,13 @@
 
 #ifdef __SWITCH__
 #include <switch.h>
+/* devkitPro switch-sdl2 maps Switch face buttons to SDL's Xbox positional layout:
+ * physical A (right) = SDL_CONTROLLER_BUTTON_B, physical B (bottom) = SDL_CONTROLLER_BUTTON_A. */
+#define PAD_BTN_OK     SDL_CONTROLLER_BUTTON_B
+#define PAD_BTN_CANCEL SDL_CONTROLLER_BUTTON_A
+#else
+#define PAD_BTN_OK     SDL_CONTROLLER_BUTTON_A
+#define PAD_BTN_CANCEL SDL_CONTROLLER_BUTTON_B
 #endif
 
 #include "lvns3.h"
@@ -890,8 +897,8 @@ static void poll_keys_and_pad(void)
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) cur |= INP_RIGHT;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  cur |= INP_DOWN;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  cur |= INP_LEFT;
-            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_A))          cur |= INP_OK;
-            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_B) ||
+            if (SDL_GameControllerGetButton(s_pad, PAD_BTN_OK))                       cur |= INP_OK;
+            if (SDL_GameControllerGetButton(s_pad, PAD_BTN_CANCEL) ||
                 SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_Y) ||
                 SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_START))      cur |= INP_CANCEL;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_X))          cur |= INP_SPACE;
@@ -1126,8 +1133,8 @@ void pump_messages(void)
                     case SDL_CONTROLLER_BUTTON_DPAD_DOWN:     debug_menu_input(1); break;
                     case SDL_CONTROLLER_BUTTON_DPAD_LEFT:     debug_menu_input(2); break;
                     case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:    debug_menu_input(3); break;
-                    case SDL_CONTROLLER_BUTTON_A:             debug_menu_input(4); break;
-                    case SDL_CONTROLLER_BUTTON_B:
+                    case PAD_BTN_OK:                          debug_menu_input(4); break;
+                    case PAD_BTN_CANCEL:
                     case SDL_CONTROLLER_BUTTON_START:         debug_menu_input(5); break;
                     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  debug_menu_input(6); break;
                     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: debug_menu_input(7); break;
