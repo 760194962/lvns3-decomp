@@ -1385,8 +1385,12 @@ void chr_load(BYTE slot, WORD id)
     if (!found)
         return;
 
-    /* Bit 7 (0x80) selects summer vs winter uniform according to g_vars[1] & 1 (0x434D61) */
-    file_id = (g_vars[1] & 1) ? (WORD)(id | 0x0080) : (WORD)(id & 0xFF7F);
+    /* Group 0x00 (Akari) maps to C01xx.LF2; bit 7 (0x80) selects hair ribbon via g_vars[1] & 1 */
+    file_id = id;
+    if (char_hi == 0) {
+        file_id = (g_vars[1] & 1) ? (WORD)(id | 0x0080) : (WORD)(id & 0xFF7F);
+        file_id |= 0x0100;
+    }
     str_format(name, "C%04x.LF2", file_id);
     h = pak_load(name, &len, 0);
     lf2_read_header(h, &hdr);
