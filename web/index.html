@@ -128,7 +128,7 @@
 <body>
 <div class="wrap">
   <h1>Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」</h1>
-  <p class="sub">100% 浏览器本地处理，不上传任何文件。自动从你的 Redump 光盘镜像提取原版 1997 图标并注入 <code>lvns3-port.nro</code>，生成 <code>lvns3-nx.zip</code>。</p>
+  <p class="sub">100% 浏览器本地处理，不上传任何文件。自动从你的 Redump 光盘镜像提取原版 1997 图标并注入 <code>lvns3-nx.nro</code>，生成 <code>lvns3-nx.zip</code>。</p>
 
   <div class="card">
     <div id="dropzone" class="dropzone">
@@ -154,12 +154,12 @@
           <input type="checkbox" id="includeDisc">
           <span>
             将拖入的镜像文件（.bin / .cue）一并打进 <code>lvns3-nx.zip</code>
-            <small>默认关闭（仅打包 ~7MB 的 <code>lvns3-port.nro</code>，秒生成；解压后把镜像放到 SD 卡 <code>/switch/ToHeart/</code> 即可）。勾选后采用无压缩 STORE 打包，解压即玩。</small>
+            <small>默认关闭（仅打包 ~7MB 的 <code>lvns3-nx.nro</code>，秒生成；解压后把镜像放到 SD 卡 <code>/switch/lvns3-nx/</code> 即可）。勾选后采用无压缩 STORE 打包，解压即玩。</small>
           </span>
         </label>
         <div>
           <button id="buildBtn" class="btn" disabled>生成并下载 lvns3-nx.zip</button>
-          <button id="nroPickBtn" class="btn btn-sec" style="display:none;">手动选择 lvns3-port.nro</button>
+          <button id="nroPickBtn" class="btn btn-sec" style="display:none;">手动选择 lvns3-nx.nro</button>
           <input id="nroInput" type="file" accept=".nro">
         </div>
       </div>
@@ -172,9 +172,9 @@
   <div class="card help">
     <strong>Switch 安装说明</strong>
     <ul>
-      <li>将下载的 <code>lvns3-nx.zip</code> 解压到 Switch SD 卡根目录，会得到 <code>/switch/ToHeart/lvns3-port.nro</code>。</li>
-      <li>如果未勾选“一并打包镜像”，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/ToHeart/</code>。</li>
-      <li>按住 <code>R</code> 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu（完整内存），启动 <strong>ToHeart</strong>。</li>
+      <li>将下载的 <code>lvns3-nx.zip</code> 解压到 Switch SD 卡根目录，会得到 <code>/switch/lvns3-nx/lvns3-nx.nro</code>。</li>
+      <li>如果未勾选“一并打包镜像”，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/lvns3-nx/</code>。</li>
+      <li>按住 <code>R</code> 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu（完整内存），启动 <strong>Ｔｏ Ｈｅａｒｔ</strong>。</li>
       <li>键位：<code>A</code> 确认 · <code>B</code> 隐藏文字/取消 · <code>Y</code> 菜单 · <code>X</code> 履历 · 按住 <code>L/R</code> 快进 · <code>ZL+ZR</code> Debug 跳转菜单。</li>
     </ul>
   </div>
@@ -218,7 +218,7 @@
   // ---- 1. Fetch base lvns3-port.nro hosted alongside this page ----
   async function loadBaseNro() {
     try {
-      const resp = await fetch('./lvns3-port.nro', { cache: 'no-cache' });
+      const resp = await fetch('./lvns3-nx.nro', { cache: 'no-cache' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const buf = await resp.arrayBuffer();
       baseNroBytes = new Uint8Array(buf);
@@ -226,11 +226,11 @@
         throw new Error('不是有效的 NRO0 文件');
       }
       setPill(nroPill, 'ok', `NRO: 已加载 (${(baseNroBytes.length / 1048576).toFixed(2)} MB)`);
-      log(`[NRO] 已加载基础 lvns3-port.nro (${baseNroBytes.length} bytes)`);
+      log(`[NRO] 已加载基础 lvns3-nx.nro (${baseNroBytes.length} bytes)`);
     } catch (e) {
       setPill(nroPill, 'warn', 'NRO: 请手动选择');
       nroPickBtn.style.display = 'inline-block';
-      log(`[NRO] 自动加载 ./lvns3-port.nro 失败 (${e.message})，如在本地打开请点击右侧“手动选择 lvns3-port.nro”。`);
+      log(`[NRO] 自动加载 ./lvns3-nx.nro 失败 (${e.message})，如在本地打开请点击右侧“手动选择 lvns3-nx.nro”。`);
     }
     updateReady();
   }
@@ -701,11 +701,11 @@
       const readmeTxt = [
         'Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」 - Nintendo Switch Port',
         '====================================================',
-        '1. 将本压缩包解压到 Switch SD 卡根目录 (确保路径为 /switch/ToHeart/lvns3-port.nro)',
+        '1. 将本压缩包解压到 Switch SD 卡根目录 (确保路径为 /switch/lvns3-nx/lvns3-nx.nro)',
         includeDisc
-          ? '2. 你选择的镜像/游戏文件已一并打包在 /switch/ToHeart/ 目录内。'
-          : '2. 请将你的 Redump 光盘镜像 (.cue + 全部 .bin) 或解包后的游戏文件拷入 /switch/ToHeart/',
-        '3. 按住 R 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu，再启动 ToHeart。',
+          ? '2. 你选择的镜像/游戏文件已一并打包在 /switch/lvns3-nx/ 目录内。'
+          : '2. 请将你的 Redump 光盘镜像 (.cue + 全部 .bin) 或解包后的游戏文件拷入 /switch/lvns3-nx/',
+        '3. 按住 R 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu，再启动 Ｔｏ Ｈｅａｒｔ。',
         '',
         'Switch 键位说明:',
         '  A (右)   : 确认 / 推进对话',
@@ -718,13 +718,13 @@
       ].join('\r\n') + '\r\n';
 
       const entries = [
-        { name: 'switch/ToHeart/lvns3-port.nro', data: patchedNro },
-        { name: 'switch/ToHeart/README.txt', data: new TextEncoder().encode(readmeTxt) }
+        { name: 'switch/lvns3-nx/lvns3-nx.nro', data: patchedNro },
+        { name: 'switch/lvns3-nx/README.txt', data: new TextEncoder().encode(readmeTxt) }
       ];
 
       if (includeDisc) {
         for (const f of droppedFiles) {
-          entries.push({ name: 'switch/ToHeart/' + f.name, data: f });
+          entries.push({ name: 'switch/lvns3-nx/' + f.name, data: f });
         }
         log(`[打包] 已加入 ${droppedFiles.length} 个镜像/数据文件（STORE 无压缩流式打包）...`);
       }

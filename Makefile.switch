@@ -11,10 +11,10 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
 
-TARGET      := lvns3-port
+TARGET      := lvns3-nx
 BUILD       := build-switch
 INCLUDES    := port src
-APP_TITLE   := Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」
+APP_TITLE   := Ｔｏ Ｈｅａｒｔ
 APP_AUTHOR  := 760194962
 APP_VERSION := 1.0.0
 

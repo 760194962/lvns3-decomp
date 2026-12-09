@@ -27,7 +27,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: lvns3-port-switch
-          path: lvns3-port.nro
+          path: lvns3-nx.nro
 
   pages:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

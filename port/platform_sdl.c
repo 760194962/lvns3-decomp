@@ -1557,7 +1557,7 @@ int main(int argc, char **argv)
     if (arg_dir) {
         snprintf(g_game_dir, sizeof g_game_dir, "%s", arg_dir);
     } else {
-        const char *candidates[5];
+        const char *candidates[6];
         int nc = 0, c;
         char argv0_dir[512];
         if (argc > 0 && argv[0] && argv[0][0]) {
@@ -1572,6 +1572,7 @@ int main(int argc, char **argv)
         }
         candidates[nc++] = ".";
 #ifdef __SWITCH__
+        candidates[nc++] = "sdmc:/switch/lvns3-nx";
         candidates[nc++] = "sdmc:/switch/toheart";
         candidates[nc++] = "sdmc:/switch/lvns3";
 #endif
