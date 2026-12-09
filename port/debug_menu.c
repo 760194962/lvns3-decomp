@@ -75,23 +75,27 @@ static const DbgBookmark s_bookmarks[] = {
     { 0x003A, "003A: 3/10 DAILY HUB" },
     { 0x0041, "0041: 3/17 DAILY HUB" },
     { 0x0057, "0057: 4/7 NEW TERM HUB" },
+    { 0x0072, "0072: OMAKE (OFFICIAL BONUS)" },
+    { 0x00F1, "00F1: UNUSED DEMO 1 (OMAKE)" },
+    { 0x00F2, "00F2: UNUSED DEMO 2 (OMAKE)" },
+    { 0x00F3, "00F3: UNUSED DEMO 3 (OMAKE)" },
     { 0x0100, "0100: AKARI (KAMIGISHI)" },
-    { 0x0180, "0180: AKARI MAIN EVENTS" },
+    { 0x0181, "0181: AKARI MAIN EVENT" },
     { 0x0200, "0200: SERIKA (KURUSUGAWA)" },
-    { 0x0280, "0280: SERIKA MAIN EVENTS" },
+    { 0x0281, "0281: SERIKA MAIN EVENT" },
     { 0x0300, "0300: TOMOKO (HOSHINA)" },
-    { 0x0380, "0380: TOMOKO MAIN EVENTS" },
+    { 0x0381, "0381: TOMOKO MAIN EVENT" },
     { 0x0400, "0400: SHIHO (NAGAOKA)" },
-    { 0x0480, "0480: SHIHO MAIN EVENTS" },
+    { 0x0481, "0481: SHIHO MAIN EVENT" },
     { 0x0500, "0500: AOI (MATSUBARA)" },
-    { 0x0580, "0580: AOI MAIN EVENTS" },
+    { 0x0581, "0581: AOI MAIN EVENT" },
     { 0x0600, "0600: MULTI (HMX-12)" },
-    { 0x0680, "0680: MULTI MAIN EVENTS" },
+    { 0x0681, "0681: MULTI MAIN EVENT" },
     { 0x0700, "0700: KOTONE (HIMEKAWA)" },
-    { 0x0780, "0780: KOTONE MAIN EVENTS" },
+    { 0x0781, "0781: KOTONE MAIN EVENT" },
     { 0x0800, "0800: LEMMY (MIYAUCHI)" },
-    { 0x0880, "0880: LEMMY MAIN EVENTS" },
-    { 0x0980, "0980: AYAKA (HIDDEN)" },
+    { 0x0881, "0881: LEMMY MAIN EVENT" },
+    { 0x0981, "0981: AYAKA (HIDDEN)" },
     { 0x0A00, "0A00: EXTRA / OMAKE" }
 };
 #define DBG_BOOKMARK_COUNT ((int)(sizeof(s_bookmarks) / sizeof(s_bookmarks[0])))
@@ -109,7 +113,11 @@ static void describe_scn(WORD id, char *out, size_t n)
     if (id == 0x0001) { snprintf(out, n, "3/3 PROLOGUE + PARK AKARI"); return; }
     if (id == 0x0002) { snprintf(out, n, "3/3 SCHOOL + CLASSROOM"); return; }
     if (id <= 0x0005) { snprintf(out, n, "3/3 DAY 1 COMMON #%d", lo); return; }
-    if (id >= 0x0032 && id <= 0x0072) {
+    if (id == 0x0072) { snprintf(out, n, "OMAKE (OFFICIAL BONUS)"); return; }
+    if (id == 0x00F1) { snprintf(out, n, "UNUSED DEMO PART 1"); return; }
+    if (id == 0x00F2) { snprintf(out, n, "UNUSED DEMO PART 2"); return; }
+    if (id == 0x00F3) { snprintf(out, n, "UNUSED DEMO PART 3"); return; }
+    if (id >= 0x0032 && id <= 0x0071) {
         int day_idx = (int)id - 49; /* opcode 0x2A: g_vars[0xAB] + 49 */
         int d = day_idx - 1;
         int mon = 3, day = 1;
@@ -377,12 +385,20 @@ void lvns3_port_debug_dispatch(void)
 
     if (act == DBG_ACT_JUMP_SCN) {
         if (scn_exists_in_pak(s_jump_scn)) {
+            const BYTE *eb;
             const WORD *ev;
+            WORD cnt;
             g_skip = 0;
             g_script_num = 0xFFFF;
             script_load(s_jump_scn, 1);
-            ev = (const WORD *)mem_lock(g_event_data);
-            g_script_pos = (s_jump_scn == 0) ? ev[2] : ev[1];
+            eb = (const BYTE *)mem_lock(g_event_data);
+            ev = (const WORD *)eb;
+            cnt = ev[0];
+            /* Entry 0 (ev[1]) is normally a 0x20 stop stub; actual scenario starts at Entry 1 (ev[2]). */
+            if (cnt >= 2 && eb[ev[1]] == 0x20)
+                g_script_pos = ev[2];
+            else
+                g_script_pos = ev[1];
             mem_unlock(g_event_data);
             show_back();
         }
