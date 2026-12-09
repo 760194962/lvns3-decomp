@@ -49,18 +49,92 @@ enum {
     DBG_ACT_STAFF_LYRICS
 };
 
-#define DBG_ITEM_COUNT 9
+#define DBG_ITEM_COUNT 10
 
 static int  s_open           = 0;
 static int  s_cur            = 0;
 static int  s_force_skip     = 1; /* default ON: holding Ctrl / L / R always skips */
 static int  s_auto_skip_all  = 0;
+static int  s_bookmark_sel   = 0;
 static WORD s_jump_scn       = 0x0001;
 static int  s_weather_sel    = 0;
 static int  s_trans_sel      = 21;
 static int  s_fx_sel         = 0;
 static int  s_pending_action = DBG_ACT_NONE;
 static char s_status_msg[64] = "";
+
+typedef struct DbgBookmark {
+    WORD        scn;
+    const char *label;
+} DbgBookmark;
+
+static const DbgBookmark s_bookmarks[] = {
+    { 0x0001, "0001: 3/3 PROLOGUE + AKARI" },
+    { 0x0002, "0002: 3/3 SCHOOL INTRO" },
+    { 0x0033, "0033: 3/3 DAILY HUB" },
+    { 0x003A, "003A: 3/10 DAILY HUB" },
+    { 0x0041, "0041: 3/17 DAILY HUB" },
+    { 0x0057, "0057: 4/7 NEW TERM HUB" },
+    { 0x0100, "0100: AKARI (KAMIGISHI)" },
+    { 0x0180, "0180: AKARI MAIN EVENTS" },
+    { 0x0200, "0200: SERIKA (KURUSUGAWA)" },
+    { 0x0280, "0280: SERIKA MAIN EVENTS" },
+    { 0x0300, "0300: TOMOKO (HOSHINA)" },
+    { 0x0380, "0380: TOMOKO MAIN EVENTS" },
+    { 0x0400, "0400: SHIHO (NAGAOKA)" },
+    { 0x0480, "0480: SHIHO MAIN EVENTS" },
+    { 0x0500, "0500: AOI (MATSUBARA)" },
+    { 0x0580, "0580: AOI MAIN EVENTS" },
+    { 0x0600, "0600: MULTI (HMX-12)" },
+    { 0x0680, "0680: MULTI MAIN EVENTS" },
+    { 0x0700, "0700: KOTONE (HIMEKAWA)" },
+    { 0x0780, "0780: KOTONE MAIN EVENTS" },
+    { 0x0800, "0800: LEMMY (MIYAUCHI)" },
+    { 0x0880, "0880: LEMMY MAIN EVENTS" },
+    { 0x0980, "0980: AYAKA (HIDDEN)" },
+    { 0x0A00, "0A00: EXTRA / OMAKE" }
+};
+#define DBG_BOOKMARK_COUNT ((int)(sizeof(s_bookmarks) / sizeof(s_bookmarks[0])))
+
+static void describe_scn(WORD id, char *out, size_t n)
+{
+    static const char *const heroines[11] = {
+        "COMMON", "AKARI", "SERIKA", "TOMOKO", "SHIHO",
+        "AOI", "MULTI", "KOTONE", "LEMMY", "AYAKA", "EXTRA"
+    };
+    int hi = (id >> 8) & 0xFF;
+    int lo = id & 0xFF;
+
+    if (id == 0x0000) { snprintf(out, n, "INIT / NEW GAME ENTRY"); return; }
+    if (id == 0x0001) { snprintf(out, n, "3/3 PROLOGUE + PARK AKARI"); return; }
+    if (id == 0x0002) { snprintf(out, n, "3/3 SCHOOL + CLASSROOM"); return; }
+    if (id <= 0x0005) { snprintf(out, n, "3/3 DAY 1 COMMON #%d", lo); return; }
+    if (id >= 0x0032 && id <= 0x0072) {
+        int day_idx = (int)id - 49; /* opcode 0x2A: g_vars[0xAB] + 49 */
+        int d = day_idx - 1;
+        int mon = 3, day = 1;
+        if (d < 31)            { mon = 3; day = d + 1; }
+        else if (d - 31 < 30)  { mon = 4; day = d - 30; }
+        else                   { mon = 5; day = d - 60; }
+        snprintf(out, n, "DAILY HUB %d/%d (DAY %d)", mon, day, day_idx);
+        return;
+    }
+    if (hi == 0) {
+        if (lo >= 0x80 && lo <= 0xDD) snprintf(out, n, "COMMON EVENT %02X", lo);
+        else if (lo >= 0xF0)          snprintf(out, n, "COMMON ENDING/SYS %02X", lo);
+        else                          snprintf(out, n, "COMMON SCENE %02X", lo);
+        return;
+    }
+    if (hi <= 10) {
+        const char *tag = (lo < 0x10) ? "INTRO" :
+                          (lo < 0x20) ? "ROUTE" :
+                          (lo < 0x40) ? "SUB" :
+                          (lo < 0x80) ? "MID" : "MAIN/END";
+        snprintf(out, n, "%s %s (%02X)", heroines[hi], tag, lo);
+        return;
+    }
+    snprintf(out, n, "SCENARIO %04X", (unsigned)id);
+}
 
 static const char *const s_fx_names[5] = {
     "Screen Quake",
@@ -165,9 +239,9 @@ static WORD step_valid_scn(WORD cur, int delta)
 {
     int v = (int)cur + delta;
     int tries;
-    for (tries = 0; tries < 0x400; tries++) {
-        if (v < 0) v = 0x03FF;
-        if (v > 0x03FF) v = 0;
+    for (tries = 0; tries < 0xB00; tries++) {
+        if (v < 0) v = 0x0AFF;
+        if (v > 0x0AFF) v = 0;
         if (scn_exists_in_pak((WORD)v))
             return (WORD)v;
         v += (delta >= 0) ? 1 : -1;
@@ -183,7 +257,7 @@ void debug_menu_toggle(void)
 {
     s_open = !s_open;
     if (s_open) {
-        if (g_script_num != 0xFFFF && g_script_num <= 0x03FF && scn_exists_in_pak(g_script_num))
+        if (g_script_num != 0xFFFF && g_script_num <= 0x0AFF && scn_exists_in_pak(g_script_num))
             s_jump_scn = g_script_num;
         s_weather_sel = g_weather < 10 ? g_weather : 0;
         s_status_msg[0] = '\0';
@@ -230,12 +304,15 @@ void debug_menu_input(int action)
             port_set_ninomae(nv);
             g_ninomae = (BYTE)nv;
         } else if (s_cur == 3) {
-            s_jump_scn = step_valid_scn(s_jump_scn, dir);
+            s_bookmark_sel = (s_bookmark_sel + (dir > 0 ? 1 : DBG_BOOKMARK_COUNT - 1)) % DBG_BOOKMARK_COUNT;
+            s_jump_scn = s_bookmarks[s_bookmark_sel].scn;
         } else if (s_cur == 4) {
-            s_weather_sel = (s_weather_sel + (dir > 0 ? 1 : 9)) % 10;
+            s_jump_scn = step_valid_scn(s_jump_scn, dir);
         } else if (s_cur == 5) {
-            s_trans_sel = (s_trans_sel + (dir > 0 ? 1 : 31)) % 32;
+            s_weather_sel = (s_weather_sel + (dir > 0 ? 1 : 9)) % 10;
         } else if (s_cur == 6) {
+            s_trans_sel = (s_trans_sel + (dir > 0 ? 1 : 31)) % 32;
+        } else if (s_cur == 7) {
             s_fx_sel = (s_fx_sel + (dir > 0 ? 1 : 4)) % 5;
         }
         break;
@@ -257,26 +334,30 @@ void debug_menu_input(int action)
             break;
         }
         case 3:
+            s_jump_scn = s_bookmarks[s_bookmark_sel].scn;
+            queue_ingame_action(DBG_ACT_JUMP_SCN, "JUMPING BOOKMARK");
+            break;
+        case 4:
             if (!scn_exists_in_pak(s_jump_scn)) {
                 snprintf(s_status_msg, sizeof s_status_msg, "SCN %04X NOT IN PAK", (unsigned)s_jump_scn);
             } else {
                 queue_ingame_action(DBG_ACT_JUMP_SCN, "JUMPING SCENARIO");
             }
             break;
-        case 4:
+        case 5:
             weather_set((BYTE)s_weather_sel);
             snprintf(s_status_msg, sizeof s_status_msg, "WEATHER SET TO %s", s_weather_names[s_weather_sel]);
             break;
-        case 5:
+        case 6:
             queue_ingame_action(DBG_ACT_TRANS, "RUNNING TRANSITION");
             break;
-        case 6:
+        case 7:
             queue_ingame_action(DBG_ACT_FX, "RUNNING FX");
             break;
-        case 7:
+        case 8:
             queue_ingame_action(DBG_ACT_STAFF_CREDITS, "STAFF CREDITS");
             break;
-        case 8:
+        case 9:
             queue_ingame_action(DBG_ACT_STAFF_LYRICS, "STAFF LYRICS");
             break;
         }
@@ -384,47 +465,51 @@ static void draw_str_2x(uint32_t *argb, int w, int h, int x, int y, const char *
 void debug_menu_draw(uint32_t *argb, int w, int h)
 {
     char hdr[80];
-    char lines[DBG_ITEM_COUNT][64];
+    char scn_desc[48];
+    char lines[DBG_ITEM_COUNT][80];
     int i;
 
     if (!s_open || !argb)
         return;
 
     /* Translucent dark backdrop + crisp border */
-    draw_rect_blend(argb, w, h, 36, 36, w - 36, h - 36, 0x00101828u, 224);
-    draw_rect_blend(argb, w, h, 36, 36, w - 36, 38, 0x0066CCFFu, 256);
-    draw_rect_blend(argb, w, h, 36, h - 38, w - 36, h - 36, 0x0066CCFFu, 256);
-    draw_rect_blend(argb, w, h, 36, 36, 38, h - 36, 0x0066CCFFu, 256);
-    draw_rect_blend(argb, w, h, w - 38, 36, w - 36, h - 36, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, 24, 24, w - 24, h - 24, 0x00101828u, 228);
+    draw_rect_blend(argb, w, h, 24, 24, w - 24, 26, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, 24, h - 26, w - 24, h - 24, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, 24, 24, 26, h - 24, 0x0066CCFFu, 256);
+    draw_rect_blend(argb, w, h, w - 26, 24, w - 24, h - 24, 0x0066CCFFu, 256);
 
-    draw_str_2x(argb, w, h, 52, 48, "LVNS3 DEBUG MENU (F9 / ZL+ZR)", 0xFF66DDFFu);
+    draw_str_2x(argb, w, h, 40, 36, "LVNS3 DEBUG MENU (F9 / ZL+ZR)", 0xFF66DDFFu);
 
     snprintf(hdr, sizeof hdr, "MODE:%u SCN:%04X POS:%04X BG:%02X BGM:%02X",
              (unsigned)g_game_mode, (unsigned)g_script_num, (unsigned)g_script_pos,
              (unsigned)g_bg_shown, (unsigned)g_cd_current);
-    draw_str_2x(argb, w, h, 52, 72, hdr, 0xFFCCCCCCu);
+    draw_str_2x(argb, w, h, 40, 58, hdr, 0xFFCCCCCCu);
+
+    describe_scn(s_jump_scn, scn_desc, sizeof scn_desc);
 
     snprintf(lines[0], sizeof lines[0], "CTRL/LR FORCE SKIP : %s", s_force_skip ? "ON (UNREAD OK)" : "OFF (SEEN ONLY)");
     snprintf(lines[1], sizeof lines[1], "AUTO-SKIP ALL TEXT : %s", s_auto_skip_all ? "ON" : "OFF");
     snprintf(lines[2], sizeof lines[2], "NINOMAE RCLICK+    : %s", port_get_ninomae() ? "ON" : "OFF");
-    snprintf(lines[3], sizeof lines[3], "JUMP SCENARIO      : <%04X> [GO]", (unsigned)s_jump_scn);
-    snprintf(lines[4], sizeof lines[4], "SET WEATHER        : <%s> [GO]", s_weather_names[s_weather_sel]);
-    snprintf(lines[5], sizeof lines[5], "TEST TRANSITION    : <FX %02d> [GO]", s_trans_sel);
-    snprintf(lines[6], sizeof lines[6], "TEST SPECIAL FX    : <%s> [GO]", s_fx_names[s_fx_sel]);
-    snprintf(lines[7], sizeof lines[7], "PLAY STAFF ROLL    : CREDITS [GO]");
-    snprintf(lines[8], sizeof lines[8], "PLAY STAFF ROLL    : LYRICS  [GO]");
+    snprintf(lines[3], sizeof lines[3], "BOOKMARK : <%s>", s_bookmarks[s_bookmark_sel].label);
+    snprintf(lines[4], sizeof lines[4], "JUMP SCN : <%04X> %s", (unsigned)s_jump_scn, scn_desc);
+    snprintf(lines[5], sizeof lines[5], "WEATHER  : <%s> [GO]", s_weather_names[s_weather_sel]);
+    snprintf(lines[6], sizeof lines[6], "TRANS FX : <FX %02d> [GO]", s_trans_sel);
+    snprintf(lines[7], sizeof lines[7], "SPEC FX  : <%s> [GO]", s_fx_names[s_fx_sel]);
+    snprintf(lines[8], sizeof lines[8], "STAFF    : CREDITS [GO]");
+    snprintf(lines[9], sizeof lines[9], "STAFF    : LYRICS  [GO]");
 
     for (i = 0; i < DBG_ITEM_COUNT; i++) {
-        int y = 108 + i * 28;
+        int y = 90 + i * 28;
         if (i == s_cur) {
-            draw_rect_blend(argb, w, h, 46, y - 4, w - 46, y + 18, 0x00225588u, 220);
-            draw_str_2x(argb, w, h, 52, y, ">", 0xFFFFFF66u);
+            draw_rect_blend(argb, w, h, 34, y - 4, w - 34, y + 18, 0x00225588u, 220);
+            draw_str_2x(argb, w, h, 40, y, ">", 0xFFFFFF66u);
         }
-        draw_str_2x(argb, w, h, 70, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
+        draw_str_2x(argb, w, h, 56, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
     }
 
     if (s_status_msg[0])
-        draw_str_2x(argb, w, h, 52, h - 84, s_status_msg, 0xFFFFCC44u);
+        draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
 
-    draw_str_2x(argb, w, h, 52, h - 60, "UP/DN:SEL  LT/RT:VAL  PGUP/DN:+-16  OK:GO", 0xFF88AABB);
+    draw_str_2x(argb, w, h, 40, h - 48, "UP/DN:SEL LT/RT:VAL PGUP/DN:+-16 OK:GO", 0xFF88AABBu);
 }
