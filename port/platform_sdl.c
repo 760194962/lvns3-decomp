@@ -76,6 +76,7 @@ static SDL_GameController *s_pad;
 static SDL_Rect            s_dst_rect = { 0, 0, LVNS3_WIDTH, LVNS3_HEIGHT };
 
 static uint32_t     s_argb[LVNS3_WIDTH * LVNS3_HEIGHT];
+static BYTE         s_vram_idx[LVNS3_WIDTH * LVNS3_HEIGHT]; /* last blitted 8-bit screen (top-down, post-pal_idx) */
 static PALETTEENTRY s_hw_pal[256];
 static int          s_dirty_present = 1;
 static int          s_cursor_visible = 1;
@@ -95,6 +96,7 @@ static int          s_pad_skip_held = 0;
 static int          s_pad_dbg_prev = 0;
 static DWORD        s_last_timer_ms = 0;
 static DWORD        s_last_present_ms = 0;
+static DWORD        s_last_blit_ms = 0;
 static DWORD        s_last_stick_ms = 0;
 static int          s_active_fingers = 0;
 static int          s_two_finger_tap = 0;
@@ -497,25 +499,19 @@ static void draw_sw_cursor(int cx, int cy)
     }
 }
 
-static void render_front_to_argb(void)
+static void render_vram_to_argb(void)
 {
     uint32_t lut[256];
-    int      i, y, x;
+    int      i;
 
-    if (!g_front_pixels) return;
     for (i = 0; i < 256; i++) {
-        WORD idx = g_front_pal_idx ? g_front_pal_idx[i] : (WORD)i;
-        PALETTEENTRY pe = s_hw_pal[idx & 0xFF];
+        PALETTEENTRY pe = s_hw_pal[i];
         lut[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
                  ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
     }
 
-    for (y = 0; y < LVNS3_HEIGHT; y++) {
-        const BYTE *src = g_front_pixels + (LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH;
-        uint32_t   *dst = s_argb + y * LVNS3_WIDTH;
-        for (x = 0; x < LVNS3_WIDTH; x++)
-            dst[x] = lut[src[x]];
-    }
+    for (i = 0; i < LVNS3_WIDTH * LVNS3_HEIGHT; i++)
+        s_argb[i] = lut[s_vram_idx[i]];
 
     if (debug_menu_is_open())
         debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
@@ -524,9 +520,27 @@ static void render_front_to_argb(void)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
 }
 
+static void render_front_to_argb(void)
+{
+    BYTE idx_map[256];
+    int  i, y, x;
+
+    if (!g_front_pixels) return;
+    for (i = 0; i < 256; i++)
+        idx_map[i] = (BYTE)((g_front_pal_idx ? g_front_pal_idx[i] : (WORD)i) & 0xFF);
+
+    for (y = 0; y < LVNS3_HEIGHT; y++) {
+        const BYTE *src = g_front_pixels + (LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH;
+        BYTE       *dst = s_vram_idx + y * LVNS3_WIDTH;
+        for (x = 0; x < LVNS3_WIDTH; x++)
+            dst[x] = idx_map[src[x]];
+    }
+
+    render_vram_to_argb();
+}
+
 static void present_argb(void)
 {
-    s_dirty_present = 0;
     s_last_present_ms = lvns3_GetTickCount();
     if (s_headless || !s_ren || !s_tex)
         return;
@@ -540,7 +554,15 @@ static void present_argb(void)
 
 static void present_front(void)
 {
+    s_dirty_present = 0;
+    s_last_blit_ms = lvns3_GetTickCount();
     render_front_to_argb();
+    present_argb();
+}
+
+static void present_vram(void)
+{
+    render_vram_to_argb();
     present_argb();
 }
 
@@ -589,7 +611,10 @@ BOOL lvns3_AnimatePalette(HPALETTE hPal, UINT iStartIndex, UINT cEntries,
     if (!ppe) return FALSE;
     for (i = 0; i < cEntries && iStartIndex + i < 256; i++)
         s_hw_pal[iStartIndex + i] = ppe[i];
-    present_front();
+    /* Match Win95 8-bit hardware DAC: update palette of the already-displayed
+     * VRAM without prematurely blitting half-composed offscreen g_front_pixels
+     * (prevents flicker during OP sky scroll between pal_whiten and credit draw). */
+    present_vram();
     return TRUE;
 }
 
@@ -630,31 +655,47 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
             lut[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
                      ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
         }
+        for (dy = 0; dy < DestHeight; dy++) {
+            int ty = yDest + dy;
+            int row;
+            if (ty < 0 || ty >= LVNS3_HEIGHT) continue;
+            row = ySrc + SrcHeight - 1 - ((dy * SrcHeight) / DestHeight);
+            if (row < 0 || row >= bh) continue;
+            for (dx = 0; dx < DestWidth; dx++) {
+                int tx = xDest + dx;
+                int sx;
+                BYTE px;
+                if (tx < 0 || tx >= LVNS3_WIDTH) continue;
+                sx = xSrc + (dx * SrcWidth) / DestWidth;
+                if (sx < 0 || sx >= bw) continue;
+                px = bits[row * bw + sx];
+                s_vram_idx[ty * LVNS3_WIDTH + tx] = (BYTE)(pal_idx[px] & 0xFF);
+                s_argb[ty * LVNS3_WIDTH + tx] = lut[px];
+            }
+        }
     } else {
         for (i = 0; i < 256; i++) {
             PALETTEENTRY pe = s_hw_pal[i];
             lut[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
                      ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
         }
-    }
-
-    for (dy = 0; dy < DestHeight; dy++) {
-        int ty = yDest + dy;
-        int sy, row;
-        if (ty < 0 || ty >= LVNS3_HEIGHT) continue;
-        sy = ySrc + (dy * SrcHeight) / DestHeight;
-        /* Win32 StretchDIBits ySrc for bottom-up DIB is measured from bottom,
-         * while yDest is measured from top: top of rect maps to ySrc + SrcHeight - 1. */
-        row = ySrc + SrcHeight - 1 - ((dy * SrcHeight) / DestHeight);
-        (void)sy;
-        if (row < 0 || row >= bh) continue;
-        for (dx = 0; dx < DestWidth; dx++) {
-            int tx = xDest + dx;
-            int sx;
-            if (tx < 0 || tx >= LVNS3_WIDTH) continue;
-            sx = xSrc + (dx * SrcWidth) / DestWidth;
-            if (sx < 0 || sx >= bw) continue;
-            s_argb[ty * LVNS3_WIDTH + tx] = lut[bits[row * bw + sx]];
+        for (dy = 0; dy < DestHeight; dy++) {
+            int ty = yDest + dy;
+            int row;
+            if (ty < 0 || ty >= LVNS3_HEIGHT) continue;
+            row = ySrc + SrcHeight - 1 - ((dy * SrcHeight) / DestHeight);
+            if (row < 0 || row >= bh) continue;
+            for (dx = 0; dx < DestWidth; dx++) {
+                int tx = xDest + dx;
+                int sx;
+                BYTE px;
+                if (tx < 0 || tx >= LVNS3_WIDTH) continue;
+                sx = xSrc + (dx * SrcWidth) / DestWidth;
+                if (sx < 0 || sx >= bw) continue;
+                px = bits[row * bw + sx];
+                s_vram_idx[ty * LVNS3_WIDTH + tx] = px;
+                s_argb[ty * LVNS3_WIDTH + tx] = lut[px];
+            }
         }
     }
     if (debug_menu_is_open())
@@ -662,6 +703,8 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
 
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
+    s_dirty_present = 0;
+    s_last_blit_ms = lvns3_GetTickCount();
     present_argb();
     return SrcHeight;
 }
@@ -679,7 +722,7 @@ BOOL lvns3_UpdateWindow(HWND hWnd)
     if (s_dirty_present) {
 #ifdef __SWITCH__
         DWORD now = lvns3_GetTickCount();
-        if (s_headless || now - s_last_present_ms >= 12)
+        if (s_headless || now - s_last_blit_ms >= 12)
             present_front();
 #else
         present_front();
