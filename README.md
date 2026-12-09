@@ -17,6 +17,14 @@ No game files are included. You need your own copy of the 1997 CD.
 | Built | 1997-05-11, Microsoft linker 4.20 (Visual C++ 4.2), 337 functions (287 game + 50 CRT) |
 | Disc | redump: *To Heart* (Japan), version 1.00 |
 
+> **Note on official patch v1.04 (`th_ex104.lzh`)**: Leaf's 1997-12-01 v1.04 patch
+> (207 872 bytes, SHA-1 `c045cff2a4a10012c1952879a82c8fa2475b4c3c`) adds 976 bytes of
+> Win95-specific workarounds for FM-Towns display corruption and certain sound cards
+> (`th_ex104.txt`), plus 8 audio global bytes at `0x4250B8` and the `@ Version 1.04`
+> string. No game logic, scripts, or asset tables changed, so v1.04 is intentionally
+> not merged into the SDL2/Switch port; keep the stock 1.00 `LVNS3.org` / `LVNS3.EX`
+> for `port/exe_data.c`.
+
 ## Layout
 
 - `symbols/functions.csv`, `symbols/globals.csv` — the knowledge base: all **337 / 337**
