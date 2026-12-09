@@ -732,26 +732,26 @@ void script_run(void)
             pc += 3;
             break;
 
-        case 0x58: /* 3 args (var, imm, s8 rel): jump if (s8)var > (s8)imm */
-            if ((signed char)g_vars[pc[0]] > (signed char)pc[1])
+        case 0x58: /* 3 args (var, imm, s8 rel): jump if var > imm (unsigned) */
+            if (g_vars[pc[0]] > pc[1])
                 pc += (signed char)pc[2];
             pc += 3;
             break;
 
-        case 0x59: /* 3 args (var, imm, s8 rel): jump if (s8)var < (s8)imm */
-            if ((signed char)g_vars[pc[0]] < (signed char)pc[1])
+        case 0x59: /* 3 args (var, imm, s8 rel): jump if var < imm (unsigned) */
+            if (g_vars[pc[0]] < pc[1])
                 pc += (signed char)pc[2];
             pc += 3;
             break;
 
-        case 0x5A: /* 3 args (var, imm, s8 rel): jump if (s8)var >= (s8)imm */
-            if ((signed char)g_vars[pc[0]] >= (signed char)pc[1])
+        case 0x5A: /* 3 args (var, imm, s8 rel): jump if var >= imm (unsigned) */
+            if (g_vars[pc[0]] >= pc[1])
                 pc += (signed char)pc[2];
             pc += 3;
             break;
 
-        case 0x5B: /* 3 args (var, imm, s8 rel): jump if (s8)var <= (s8)imm */
-            if ((signed char)g_vars[pc[0]] <= (signed char)pc[1])
+        case 0x5B: /* 3 args (var, imm, s8 rel): jump if var <= imm (unsigned) */
+            if (g_vars[pc[0]] <= pc[1])
                 pc += (signed char)pc[2];
             pc += 3;
             break;

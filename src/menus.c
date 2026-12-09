@@ -423,9 +423,9 @@ void rclick_menu(void)
                             blit_back_to_front(&g_dirty_rect);
                         wait_confirm();
                         text_clear();
-                        show_back();
                     }
                 }
+                show_back();
                 break;
             case 3: /* シナリオ回想 */
                 backlog_run();
@@ -464,10 +464,8 @@ void rclick_menu(void)
                         blit_back_to_front(&g_dirty_rect);
                     wait_confirm();
                     text_clear();
-                    break;
                 }
-                /* fall through in original (0x4156DE) when cancel on item 6 */
-                /* FALLTHROUGH */
+                break;
             case 7: /* ゲーム終了 */
                 if (confirm_dialog(g_str_quit_q)) {
                     g_skip = 0;

@@ -12,7 +12,7 @@
 
 extern const WORD  g_dither4x4[16];          /* 0x429FA0 byte offsets inside 4x4 cell */
 extern const BYTE  g_tile_path[60][2];       /* 0x4274E8 16x16 spiral corner vertices (trans 1) */
-extern const int   g_melt_curve[19];         /* 0x4275B0..0x4275FC wavy curtain table (out 21) */
+extern const int   g_melt_curve[20];         /* 0x4275B0..0x4275FC wavy curtain table (out 21) */
 extern DWORD       g_chr_pal_slot[2];        /* 0x43BE28 */
 extern WORD        g_weather_erase;          /* 0x43B652 */
 extern WORD        g_weather_draw_only;      /* 0x43CA08 */
@@ -937,33 +937,87 @@ void trans_out_19(void)
     trans_out_clear_chrs();
 }
 
-/* 0x40B5C0: out 21: wavy curtain melt down to black using curve table g_melt_curve (0x4275B0). */
+/* 0x40B5C0: out 21: wavy curtain melt down to black using 17 random-velocity
+ * control points interpolated by the 20-entry curve table g_melt_curve (0x4275B0). */
 void trans_out_21(void)
 {
+    WORD  vel[17];
+    WORD  pos[17];
+    WORD  ctrl[33];
+    WORD  col_y[LVNS3_WIDTH];
     BYTE *front = DIB_PIX(g_front_buffer);
     const BYTE *back = DIB_PIX(g_back_buffer);
-    int step, x, y;
+    int   i, active;
 
     g_in_transition = 1;
-    for (step = 0; step < 32; step++) {
-        DWORD t0 = tick();
-        for (x = 0; x < LVNS3_WIDTH; x++) {
-            int drop = step * 16 + (g_melt_curve[(x / 32) % 19] >> 16);
-            if (drop < 0) drop = 0;
-            if (drop > LVNS3_HEIGHT) drop = LVNS3_HEIGHT;
-            for (y = 0; y < drop; y++)
-                front[(LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH + x] = PAL_TEXT_BLACK;
-            for (; y < LVNS3_HEIGHT; y++)
-                front[(LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH + x] =
-                    back[(LVNS3_HEIGHT - 1 - (y - drop)) * LVNS3_WIDTH + x];
-        }
-        blit_back_to_front(NULL);
-        wait_since(t0, 2);
+    for (i = 0; i < 17; i++) {
+        vel[i] = 1;
+        pos[i] = 0;
     }
+
+    do {
+        DWORD t0 = tick();
+        int min_y = LVNS3_HEIGHT - 1;
+        int seg, j, x, y, out_x;
+
+        random_byte(1);
+        active = 0;
+        for (i = 0; i < 16; i++) {
+            int idx = (random_byte(2) * 17) >> 8;
+            vel[idx]++;
+        }
+
+        for (i = 0; i < 17; i++) {
+            short cur = (short)pos[i];
+            if (cur < min_y)
+                min_y = cur;
+            cur = (short)(cur + (short)vel[i]);
+            pos[i] = (WORD)cur;
+            ctrl[i * 2] = (WORD)cur;
+        }
+        for (i = 0; i < 16; i++)
+            ctrl[i * 2 + 1] = (WORD)(((short)ctrl[i * 2] + (short)ctrl[i * 2 + 2]) / 2);
+
+        out_x = 0;
+        for (seg = 0; seg < 16; seg++) {
+            int c0 = (short)ctrl[seg * 2];
+            int cm = (short)ctrl[seg * 2 + 1];
+            int c1 = (short)ctrl[seg * 2 + 2];
+            int d0 = c0 - cm;
+            int d1 = c1 - cm;
+            for (j = 0; j < 20; j++) {
+                int v = cm + ((g_melt_curve[19 - j] * d0) >> 16);
+                if (v < LVNS3_HEIGHT) active = 1;
+                else                  v = LVNS3_HEIGHT - 1;
+                col_y[out_x++] = (WORD)v;
+            }
+            for (j = 0; j < 20; j++) {
+                int v = cm + ((g_melt_curve[j] * d1) >> 16);
+                if (v < LVNS3_HEIGHT) active = 1;
+                else                  v = LVNS3_HEIGHT - 1;
+                col_y[out_x++] = (WORD)v;
+            }
+        }
+
+        for (x = 0; x < LVNS3_WIDTH; x++) {
+            int drop = col_y[x];
+            int rem  = (LVNS3_HEIGHT - 1) - drop;
+            for (y = min_y; y <= drop; y++)
+                front[(LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH + x] = PAL_TEXT_BLACK;
+            for (y = 0; y < rem; y++)
+                front[(LVNS3_HEIGHT - 1 - (drop + 1 + y)) * LVNS3_WIDTH + x] =
+                    back[(LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH + x];
+        }
+
+        rect_set(&g_dirty_rect, 0, min_y, LVNS3_WIDTH - 1, LVNS3_HEIGHT - 1);
+        blit_back_to_front(&g_dirty_rect);
+        wait_since(t0, 2);
+    } while (active);
+
     mem_unlock(g_back_buffer);
     mem_unlock(g_front_buffer);
-    buf_clear_show(g_front_buffer);
     fill_buffer(g_back_buffer);
+    buf_clear_show(g_front_buffer);
     g_in_transition = 0;
     trans_out_clear_chrs();
 }
