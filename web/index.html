@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToHeart (LVNS3) Switch NRO Builder</title>
+<style>
+  :root {
+    --bg: #0f131a;
+    --card: #171d27;
+    --border: #2a3444;
+    --accent: #e85d8a;
+    --accent-hover: #f3719b;
+    --text: #e7edf5;
+    --muted: #8b98ab;
+    --ok: #3fd08b;
+    --warn: #f0b849;
+    --err: #f05a65;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at top, #1b2232 0%, var(--bg) 65%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: 0.3px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 0.95rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+  }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 34px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .18s, background .18s;
+  }
+  .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(232, 93, 138, 0.08);
+  }
+  .dropzone strong { font-size: 1.05rem; display: block; margin-bottom: 6px; }
+  .dropzone span { color: var(--muted); font-size: 0.88rem; }
+  input[type=file] { display: none; }
+  .row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .preview-box {
+    width: 128px; height: 128px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: #0b0e14;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .preview-box img { width: 128px; height: 128px; image-rendering: pixelated; display: block; }
+  .preview-box .ph { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 8px; }
+  .info { flex: 1; min-width: 240px; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600; margin-right: 6px;
+    background: #232c3b; color: var(--muted);
+  }
+  .pill.ok { background: rgba(63,208,139,0.16); color: var(--ok); }
+  .pill.warn { background: rgba(240,184,73,0.16); color: var(--warn); }
+  .pill.err { background: rgba(240,90,101,0.16); color: var(--err); }
+  .opt {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin: 14px 0 18px; font-size: 0.92rem; color: var(--text);
+    cursor: pointer; user-select: none;
+  }
+  .opt input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; }
+  .opt small { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-sec {
+    background: #253042; color: var(--text); margin-left: 10px;
+  }
+  .btn-sec:hover:not(:disabled) { background: #2f3d54; }
+  .progress {
+    height: 8px; border-radius: 999px; background: #0c1018;
+    overflow: hidden; margin-top: 14px; display: none;
+  }
+  .progress > div {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #ff96b8);
+    transition: width .12s;
+  }
+  pre.log {
+    margin: 14px 0 0;
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    color: #b7c4d6;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .help { font-size: 0.88rem; color: var(--muted); }
+  .help code { color: #f3b2c8; background: #101520; padding: 1px 5px; border-radius: 4px; }
+  .help ul { margin: 8px 0 0; padding-left: 18px; }
+  .help li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ToHeart (1997) · Switch 打包工具</h1>
+  <p class="sub">100% 浏览器本地处理，不上传任何文件。自动从你的 Redump 光盘镜像提取原版 1997 图标并注入 <code>lvns3-port.nro</code>，生成 <code>lvns3-nx.zip</code>。</p>
+
+  <div class="card">
+    <div id="dropzone" class="dropzone">
+      <strong>点击选择或拖入 Redump 光盘镜像（.bin / .cue）或原版 LVNS3.EXE</strong>
+      <span>支持多轨 Redump 镜像（选 Track 1 <code>.bin</code> 或全部 <code>.bin/.cue</code>）、单文件 BIN/CUE、ISO，或直接拖入 <code>LVNS3.EXE</code> / <code>LVNS3.org</code></span>
+      <input id="fileInput" type="file" multiple>
+    </div>
+
+    <div style="margin-top:16px;" class="row">
+      <div class="preview-box" id="previewBox">
+        <div class="ph">等待提取<br>256×256 图标</div>
+      </div>
+      <div class="info">
+        <div style="margin-bottom:8px;">
+          <span id="nroPill" class="pill">NRO: 检查中...</span>
+          <span id="srcPill" class="pill">镜像: 未选择</span>
+          <span id="icoPill" class="pill">图标: 未提取</span>
+        </div>
+        <div id="statusText" style="font-size:0.9rem;color:var(--muted);">
+          拖入光盘镜像后将自动读取 ISO9660 中的 <code>LVNS3.EXE</code> 并提取原版图标。
+        </div>
+        <label class="opt">
+          <input type="checkbox" id="includeDisc">
+          <span>
+            将拖入的镜像文件（.bin / .cue）一并打进 <code>lvns3-nx.zip</code>
+            <small>默认关闭（仅打包 ~7MB 的 <code>lvns3-port.nro</code>，秒生成；解压后把镜像放到 SD 卡 <code>/switch/ToHeart/</code> 即可）。勾选后采用无压缩 STORE 打包，解压即玩。</small>
+          </span>
+        </label>
+        <div>
+          <button id="buildBtn" class="btn" disabled>生成并下载 lvns3-nx.zip</button>
+          <button id="nroPickBtn" class="btn btn-sec" style="display:none;">手动选择 lvns3-port.nro</button>
+          <input id="nroInput" type="file" accept=".nro">
+        </div>
+      </div>
+    </div>
+
+    <div class="progress" id="progressBar"><div id="progressFill"></div></div>
+    <pre class="log" id="logBox"></pre>
+  </div>
+
+  <div class="card help">
+    <strong>Switch 安装说明</strong>
+    <ul>
+      <li>将下载的 <code>lvns3-nx.zip</code> 解压到 Switch SD 卡根目录，会得到 <code>/switch/ToHeart/lvns3-port.nro</code>。</li>
+      <li>如果未勾选“一并打包镜像”，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/ToHeart/</code>。</li>
+      <li>按住 <code>R</code> 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu（完整内存），启动 <strong>ToHeart</strong>。</li>
+      <li>键位：<code>A</code> 确认 · <code>B</code> 隐藏文字/取消 · <code>Y</code> 菜单 · <code>X</code> 履历 · 按住 <code>L/R</code> 快进 · <code>ZL+ZR</code> Debug 跳转菜单。</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const logBox = $('logBox');
+  const nroPill = $('nroPill');
+  const srcPill = $('srcPill');
+  const icoPill = $('icoPill');
+  const statusText = $('statusText');
+  const buildBtn = $('buildBtn');
+  const nroPickBtn = $('nroPickBtn');
+  const progressBar = $('progressBar');
+  const progressFill = $('progressFill');
+
+  let baseNroBytes = null;   // Uint8Array of base lvns3-port.nro
+  let extractedJpeg = null;  // Uint8Array of 256x256 baseline JPEG
+  let droppedFiles = [];     // File[]
+
+  function log(msg) {
+    logBox.textContent += msg + '\n';
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+  function setPill(el, cls, txt) {
+    el.className = 'pill ' + cls;
+    el.textContent = txt;
+  }
+  function setProgress(pct) {
+    progressBar.style.display = 'block';
+    progressFill.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+  }
+  function updateReady() {
+    buildBtn.disabled = !(baseNroBytes && extractedJpeg);
+  }
+
+  // ---- 1. Fetch base lvns3-port.nro hosted alongside this page ----
+  async function loadBaseNro() {
+    try {
+      const resp = await fetch('./lvns3-port.nro', { cache: 'no-cache' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const buf = await resp.arrayBuffer();
+      baseNroBytes = new Uint8Array(buf);
+      if (baseNroBytes.length < 0x80 || ascii(baseNroBytes, 0x10, 4) !== 'NRO0') {
+        throw new Error('不是有效的 NRO0 文件');
+      }
+      setPill(nroPill, 'ok', `NRO: 已加载 (${(baseNroBytes.length / 1048576).toFixed(2)} MB)`);
+      log(`[NRO] 已加载基础 lvns3-port.nro (${baseNroBytes.length} bytes)`);
+    } catch (e) {
+      setPill(nroPill, 'warn', 'NRO: 请手动选择');
+      nroPickBtn.style.display = 'inline-block';
+      log(`[NRO] 自动加载 ./lvns3-port.nro 失败 (${e.message})，如在本地打开请点击右侧“手动选择 lvns3-port.nro”。`);
+    }
+    updateReady();
+  }
+
+  nroPickBtn.addEventListener('click', () => $('nroInput').click());
+  $('nroInput').addEventListener('change', async ev => {
+    const f = ev.target.files[0];
+    if (!f) return;
+    baseNroBytes = new Uint8Array(await f.arrayBuffer());
+    setPill(nroPill, 'ok', `NRO: ${f.name}`);
+    log(`[NRO] 已手动加载 ${f.name} (${baseNroBytes.length} bytes)`);
+    updateReady();
+  });
+
+  // ---- Binary helpers ----
+  function ascii(u8, off, len) {
+    let s = '';
+    for (let i = 0; i < len && off + i < u8.length; i++) {
+      const c = u8[off + i];
+      if (c === 0) break;
+      s += String.fromCharCode(c);
+    }
+    return s;
+  }
+  function u16(u8, o) { return u8[o] | (u8[o + 1] << 8); }
+  function u32(u8, o) { return (u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16) | (u8[o + 3] << 24)) >>> 0; }
+  function i32(u8, o) { return (u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16) | (u8[o + 3] << 24)) | 0; }
+  function w32(u8, o, v) { u8[o] = v & 0xFF; u8[o + 1] = (v >>> 8) & 0xFF; u8[o + 2] = (v >>> 16) & 0xFF; u8[o + 3] = (v >>> 24) & 0xFF; }
+  function w16(u8, o, v) { u8[o] = v & 0xFF; u8[o + 1] = (v >>> 8) & 0xFF; }
+  function w64le(u8, o, v) {
+    const lo = v >>> 0;
+    const hi = Math.floor(v / 4294967296) >>> 0;
+    w32(u8, o, lo);
+    w32(u8, o + 4, hi);
+  }
+  function r64le(u8, o) {
+    return u32(u8, o) + u32(u8, o + 4) * 4294967296;
+  }
+
+  // ---- 2. ISO9660 reader over raw BIN (2352/2336) or ISO (2048) via File.slice ----
+  async function readSlice(file, start, len) {
+    const buf = await file.slice(start, start + len).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  async function detectIsoFormat(file) {
+    const modes = [
+      { name: 'MODE1/2352', ssize: 2352, skip: 16 },
+      { name: 'MODE1/2048', ssize: 2048, skip: 0 },
+      { name: 'MODE2/2352', ssize: 2352, skip: 24 },
+      { name: 'MODE2/2336', ssize: 2336, skip: 8 }
+    ];
+    for (const m of modes) {
+      const off = 16 * m.ssize + m.skip;
+      if (off + 2048 > file.size) continue;
+      const sec = await readSlice(file, off, 8);
+      if (sec[0] === 1 && ascii(sec, 1, 5) === 'CD001') {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  async function readIsoBytes(file, fmt, lba, size) {
+    const out = new Uint8Array(size);
+    let rem = size, curLba = lba, dstOff = 0;
+    while (rem > 0) {
+      const nSec = Math.min(64, Math.ceil(rem / 2048));
+      const chunk = await readSlice(file, curLba * fmt.ssize, nSec * fmt.ssize);
+      for (let s = 0; s < nSec && rem > 0; s++) {
+        const take = Math.min(2048, rem);
+        const sOff = s * fmt.ssize + fmt.skip;
+        out.set(chunk.subarray(sOff, sOff + take), dstOff);
+        dstOff += take;
+        rem -= take;
+      }
+      curLba += nSec;
+    }
+    return out;
+  }
+
+  async function findFileInIso(file, fmt, targetNames) {
+    const pvd = await readIsoBytes(file, fmt, 16, 2048);
+    const rootLba = u32(pvd, 156 + 2);
+    const rootSize = u32(pvd, 156 + 10);
+    const targets = new Set(targetNames.map(n => n.toUpperCase()));
+
+    async function scanDir(dirLba, dirSize, depth) {
+      if (depth > 4) return null;
+      const dir = await readIsoBytes(file, fmt, dirLba, dirSize);
+      let pos = 0;
+      const subdirs = [];
+      while (pos < dir.length) {
+        const recLen = dir[pos];
+        if (recLen === 0) {
+          pos = ((pos >> 11) + 1) << 11;
+          continue;
+        }
+        const extLba = u32(dir, pos + 2);
+        const dataLen = u32(dir, pos + 10);
+        const flags = dir[pos + 25];
+        const nameLen = dir[pos + 32];
+        const rawName = ascii(dir, pos + 33, nameLen);
+        const cleanName = rawName.split(';')[0].toUpperCase();
+        if (flags & 2) {
+          if (nameLen > 1 || (dir[pos + 33] !== 0 && dir[pos + 33] !== 1)) {
+            subdirs.push({ lba: extLba, size: dataLen });
+          }
+        } else if (targets.has(cleanName)) {
+          return { name: cleanName, lba: extLba, size: dataLen };
+        }
+        pos += recLen;
+      }
+      for (const sd of subdirs) {
+        const hit = await scanDir(sd.lba, sd.size, depth + 1);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    return scanDir(rootLba, rootSize, 0);
+  }
+
+  // ---- 3. PE .rsrc RT_ICON parser & 8x nearest-neighbor 256x256 JPEG renderer ----
+  function extractIconDibFromPe(exe) {
+    if (exe.length < 0x100 || exe[0] !== 0x4D || exe[1] !== 0x5A) {
+      throw new Error('不是有效的 Windows PE 可执行文件');
+    }
+    const peOff = u32(exe, 0x3C);
+    if (ascii(exe, peOff, 4) !== 'PE') throw new Error('无效的 PE 头');
+    const numSec = u16(exe, peOff + 6);
+    const optSize = u16(exe, peOff + 20);
+    const secOff = peOff + 24 + optSize;
+
+    let rsrcRva = 0, rsrcRaw = 0;
+    for (let i = 0; i < numSec; i++) {
+      const o = secOff + i * 40;
+      const name = ascii(exe, o, 8);
+      if (name === '.rsrc') {
+        rsrcRva = u32(exe, o + 12);
+        rsrcRaw = u32(exe, o + 20);
+        break;
+      }
+    }
+    if (!rsrcRaw) throw new Error('PE 中未找到 .rsrc 资源段');
+
+    const icons = [];
+    function walk(dirOff, level, typeId) {
+      const nNamed = u16(exe, rsrcRaw + dirOff + 12);
+      const nId = u16(exe, rsrcRaw + dirOff + 14);
+      for (let i = 0; i < nNamed + nId; i++) {
+        const eOff = rsrcRaw + dirOff + 16 + i * 8;
+        const id = u32(exe, eOff);
+        const sub = u32(exe, eOff + 4);
+        const isDir = (sub & 0x80000000) !== 0;
+        const val = sub & 0x7FFFFFFF;
+        if (level === 0) {
+          if (id === 3 && isDir) walk(val, 1, id); // RT_ICON = 3
+        } else if (level === 1) {
+          if (isDir) walk(val, 2, id);
+        } else if (level === 2) {
+          const dataRva = u32(exe, rsrcRaw + val);
+          const dataSz = u32(exe, rsrcRaw + val + 4);
+          const fileOff = rsrcRaw + (dataRva - rsrcRva);
+          if (fileOff > 0 && fileOff + dataSz <= exe.length) {
+            icons.push(exe.subarray(fileOff, fileOff + dataSz));
+          }
+        }
+      }
+    }
+    walk(0, 0, 0);
+    if (icons.length === 0) throw new Error('PE 中未找到 RT_ICON 图标资源');
+
+    // Prefer largest width/bpp icon
+    icons.sort((a, b) => (i32(b, 4) * u16(b, 14)) - (i32(a, 4) * u16(a, 14)));
+    return icons[0];
+  }
+
+  async function renderIconDibTo256Jpeg(dib) {
+    const hdrSize = u32(dib, 0);
+    const w = i32(dib, 4);
+    const h = Math.floor(Math.abs(i32(dib, 8)) / 2);
+    const bpp = u16(dib, 14);
+    const clrUsed = u32(dib, 32) || (bpp <= 8 ? (1 << bpp) : 0);
+
+    const cSmall = document.createElement('canvas');
+    cSmall.width = w;
+    cSmall.height = h;
+    const ctxS = cSmall.getContext('2d');
+    const img = ctxS.createImageData(w, h);
+    const px = img.data;
+
+    const palOff = hdrSize;
+    const xorOff = palOff + (bpp <= 8 ? clrUsed * 4 : 0);
+    const xorRowBytes = Math.floor(((w * bpp + 31) / 32)) * 4;
+    const andOff = xorOff + xorRowBytes * h;
+    const andRowBytes = Math.floor(((w + 31) / 32)) * 4;
+
+    for (let y = 0; y < h; y++) {
+      const srcY = h - 1 - y; // bottom-up DIB
+      for (let x = 0; x < w; x++) {
+        let r = 0, g = 0, b = 0, a = 255;
+        if (bpp === 4) {
+          const byte = dib[xorOff + srcY * xorRowBytes + (x >> 1)];
+          const idx = (x & 1) === 0 ? (byte >> 4) : (byte & 0x0F);
+          b = dib[palOff + idx * 4];
+          g = dib[palOff + idx * 4 + 1];
+          r = dib[palOff + idx * 4 + 2];
+        } else if (bpp === 8) {
+          const idx = dib[xorOff + srcY * xorRowBytes + x];
+          b = dib[palOff + idx * 4];
+          g = dib[palOff + idx * 4 + 1];
+          r = dib[palOff + idx * 4 + 2];
+        } else if (bpp === 24) {
+          const o = xorOff + srcY * xorRowBytes + x * 3;
+          b = dib[o]; g = dib[o + 1]; r = dib[o + 2];
+        } else if (bpp === 32) {
+          const o = xorOff + srcY * xorRowBytes + x * 4;
+          b = dib[o]; g = dib[o + 1]; r = dib[o + 2]; a = dib[o + 3];
+        }
+        // Apply AND mask if not 32bpp alpha
+        if (bpp !== 32 && andOff + srcY * andRowBytes + (x >> 3) < dib.length) {
+          const maskByte = dib[andOff + srcY * andRowBytes + (x >> 3)];
+          if ((maskByte & (0x80 >> (x & 7))) !== 0) {
+            // Transparent pixel -> composite over white background for Switch JPEG
+            r = 255; g = 255; b = 255; a = 255;
+          }
+        }
+        const di = (y * w + x) * 4;
+        px[di] = r; px[di + 1] = g; px[di + 2] = b; px[di + 3] = a;
+      }
+    }
+    ctxS.putImageData(img, 0, 0);
+
+    const cBig = document.createElement('canvas');
+    cBig.width = 256;
+    cBig.height = 256;
+    const ctxB = cBig.getContext('2d');
+    ctxB.fillStyle = '#ffffff';
+    ctxB.fillRect(0, 0, 256, 256);
+    ctxB.imageSmoothingEnabled = false;
+    ctxB.drawImage(cSmall, 0, 0, w, h, 0, 0, 256, 256);
+
+    const blob = await new Promise(res => cBig.toBlob(res, 'image/jpeg', 0.95));
+    const jpg = new Uint8Array(await blob.arrayBuffer());
+    return { jpg, w, h, bpp, url: URL.createObjectURL(blob) };
+  }
+
+  // ---- 4. Patch Switch NRO ASET icon section in-place ----
+  function patchNroIcon(nroBytes, newIconJpeg) {
+    const nroSize = u32(nroBytes, 0x18);
+    if (nroSize >= nroBytes.length || ascii(nroBytes, nroSize, 4) !== 'ASET') {
+      throw new Error('基础 NRO 缺少 ASET 资产段');
+    }
+    const asetOff = nroSize;
+    const oldNacpOff = r64le(nroBytes, asetOff + 24);
+    const oldNacpSz  = r64le(nroBytes, asetOff + 32);
+    const oldRomOff  = r64le(nroBytes, asetOff + 40);
+    const oldRomSz   = r64le(nroBytes, asetOff + 48);
+
+    const newIconOff = 56;
+    const newIconSz  = newIconJpeg.length;
+    const newNacpOff = oldNacpSz > 0 ? (newIconOff + newIconSz) : 0;
+    const newRomOff  = oldRomSz  > 0 ? ((newNacpOff || (newIconOff + newIconSz)) + oldNacpSz) : 0;
+    const newAsetSz  = 56 + newIconSz + oldNacpSz + oldRomSz;
+
+    const out = new Uint8Array(nroSize + newAsetSz);
+    out.set(nroBytes.subarray(0, nroSize), 0);
+    // Copy original 56-byte ASET header (magic + version)
+    out.set(nroBytes.subarray(asetOff, asetOff + 56), asetOff);
+
+    w64le(out, asetOff + 8,  newIconOff);
+    w64le(out, asetOff + 16, newIconSz);
+    w64le(out, asetOff + 24, newNacpOff);
+    w64le(out, asetOff + 32, oldNacpSz);
+    w64le(out, asetOff + 40, newRomOff);
+    w64le(out, asetOff + 48, oldRomSz);
+
+    out.set(newIconJpeg, asetOff + newIconOff);
+    if (oldNacpSz > 0) {
+      out.set(nroBytes.subarray(asetOff + oldNacpOff, asetOff + oldNacpOff + oldNacpSz), asetOff + newNacpOff);
+    }
+    if (oldRomSz > 0) {
+      out.set(nroBytes.subarray(asetOff + oldRomOff, asetOff + oldRomOff + oldRomSz), asetOff + newRomOff);
+    }
+    return out;
+  }
+
+  // ---- 5. Streaming CRC-32 + Zero-dependency ZIP (STORE) builder ----
+  const CRC_TABLE = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    CRC_TABLE[i] = c >>> 0;
+  }
+  function crc32Update(crc, u8) {
+    let c = crc ^ 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  async function crc32OfBlob(blob, onChunk) {
+    let crc = 0;
+    const CHUNK = 4 * 1024 * 1024;
+    for (let off = 0; off < blob.size; off += CHUNK) {
+      const part = new Uint8Array(await blob.slice(off, off + CHUNK).arrayBuffer());
+      crc = crc32Update(crc, part);
+      if (onChunk) onChunk(part.length);
+    }
+    return crc;
+  }
+
+  async function buildZipBlob(entries, onProgress) {
+    // entries: [{ name: string, data: Uint8Array | Blob }]
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    let totalBytes = entries.reduce((s, e) => s + (e.data.size ?? e.data.length), 0);
+    let doneBytes = 0;
+
+    for (const ent of entries) {
+      const nameBytes = enc.encode(ent.name);
+      const isU8 = ent.data instanceof Uint8Array;
+      const size = isU8 ? ent.data.length : ent.data.size;
+      const crc = isU8
+        ? crc32Update(0, ent.data)
+        : await crc32OfBlob(ent.data, n => { doneBytes += n; if (onProgress) onProgress(doneBytes / Math.max(1, totalBytes) * 100); });
+      if (isU8) { doneBytes += size; if (onProgress) onProgress(doneBytes / Math.max(1, totalBytes) * 100); }
+
+      const lfh = new Uint8Array(30 + nameBytes.length);
+      w32(lfh, 0, 0x04034B50);
+      w16(lfh, 4, 20);      // version needed
+      w16(lfh, 6, 0x0800);  // UTF-8 flag
+      w16(lfh, 8, 0);       // STORE
+      w16(lfh, 10, 0); w16(lfh, 12, 0);
+      w32(lfh, 14, crc);
+      w32(lfh, 18, size);
+      w32(lfh, 22, size);
+      w16(lfh, 26, nameBytes.length);
+      w16(lfh, 28, 0);
+      lfh.set(nameBytes, 30);
+
+      parts.push(lfh, ent.data);
+
+      const cdh = new Uint8Array(46 + nameBytes.length);
+      w32(cdh, 0, 0x02014B50);
+      w16(cdh, 4, 20); w16(cdh, 6, 20);
+      w16(cdh, 8, 0x0800);
+      w16(cdh, 10, 0);
+      w16(cdh, 12, 0); w16(cdh, 14, 0);
+      w32(cdh, 16, crc);
+      w32(cdh, 20, size);
+      w32(cdh, 24, size);
+      w16(cdh, 28, nameBytes.length);
+      w16(cdh, 30, 0); w16(cdh, 32, 0); w16(cdh, 34, 0); w16(cdh, 36, 0);
+      w32(cdh, 38, 0);
+      w32(cdh, 42, offset);
+      cdh.set(nameBytes, 46);
+      central.push(cdh);
+
+      offset += lfh.length + size;
+    }
+
+    const cdStart = offset;
+    let cdSize = 0;
+    for (const c of central) { parts.push(c); cdSize += c.length; }
+
+    const eocd = new Uint8Array(22);
+    w32(eocd, 0, 0x06054B50);
+    w16(eocd, 4, 0); w16(eocd, 6, 0);
+    w16(eocd, 8, entries.length);
+    w16(eocd, 10, entries.length);
+    w32(eocd, 12, cdSize);
+    w32(eocd, 16, cdStart);
+    w16(eocd, 20, 0);
+    parts.push(eocd);
+
+    return new Blob(parts, { type: 'application/zip' });
+  }
+
+  // ---- 6. Handle dropped/selected files ----
+  async function handleFiles(fileList) {
+    droppedFiles = Array.from(fileList || []);
+    if (droppedFiles.length === 0) return;
+
+    extractedJpeg = null;
+    updateReady();
+    logBox.textContent = '';
+    log(`[输入] 收到 ${droppedFiles.length} 个文件`);
+
+    try {
+      let exeBytes = null;
+      let srcDesc = '';
+
+      // 1) Check if user directly dropped LVNS3.EXE / LVNS3.org
+      const directExe = droppedFiles.find(f => /^lvns3\.(exe|org|ex)$/i.test(f.name));
+      if (directExe) {
+        exeBytes = new Uint8Array(await directExe.arrayBuffer());
+        srcDesc = directExe.name;
+        log(`[来源] 直接读取 ${directExe.name} (${exeBytes.length} bytes)`);
+      } else {
+        // 2) Scan .bin / .iso files for ISO9660 data track (Track 1)
+        const discCandidates = droppedFiles.filter(f => /\.(bin|iso|img)$/i.test(f.name));
+        discCandidates.sort((a, b) => {
+          const aT1 = /track\s*0?1\b/i.test(a.name) ? 0 : 1;
+          const bT1 = /track\s*0?1\b/i.test(b.name) ? 0 : 1;
+          return aT1 - bT1 || a.name.localeCompare(b.name);
+        });
+        for (const f of discCandidates) {
+          const fmt = await detectIsoFormat(f);
+          if (!fmt) continue;
+          log(`[ISO9660] 在 ${f.name} 中检测到 ${fmt.name} 数据轨`);
+          const hit = await findFileInIso(f, fmt, ['LVNS3.EXE', 'LVNS3.EX']);
+          if (hit) {
+            log(`[ISO9660] 找到 ${hit.name} (LBA=${hit.lba}, ${hit.size} bytes)`);
+            exeBytes = await readIsoBytes(f, fmt, hit.lba, hit.size);
+            srcDesc = `${f.name} -> ${hit.name}`;
+            break;
+          }
+        }
+      }
+
+      if (!exeBytes) {
+        setPill(srcPill, 'err', '镜像: 未找到 LVNS3.EXE');
+        setPill(icoPill, 'err', '图标: 提取失败');
+        statusText.textContent = '未在所选文件中找到 ToHeart (1997) 的 ISO9660 数据轨或 LVNS3.EXE。请确认已拖入 Track 1 的 .bin 文件。';
+        return;
+      }
+
+      setPill(srcPill, 'ok', `来源: ${srcDesc}`);
+      const dib = extractIconDibFromPe(exeBytes);
+      const res = await renderIconDibTo256Jpeg(dib);
+      extractedJpeg = res.jpg;
+
+      $('previewBox').innerHTML = `<img src="${res.url}" alt="Extracted Icon">`;
+      setPill(icoPill, 'ok', `图标: ${res.w}×${res.h} ${res.bpp}bpp -> 256×256 (${res.jpg.length} B)`);
+      statusText.innerHTML = '已成功提取原版 1997 图标！点击下方按钮即可生成 <code>lvns3-nx.zip</code>。';
+      log(`[图标] 提取成功：原始 ${res.w}×${res.h} ${res.bpp}bpp，8x 邻近放大为 256×256 JPEG (${res.jpg.length} bytes)`);
+      updateReady();
+    } catch (err) {
+      setPill(icoPill, 'err', '图标: 错误');
+      statusText.textContent = '解析失败：' + err.message;
+      log('[错误] ' + err.stack);
+    }
+  }
+
+  const dz = $('dropzone');
+  dz.addEventListener('click', () => $('fileInput').click());
+  $('fileInput').addEventListener('change', e => handleFiles(e.target.files));
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  // ---- 7. Build & download lvns3-nx.zip ----
+  buildBtn.addEventListener('click', async () => {
+    if (!baseNroBytes || !extractedJpeg) return;
+    buildBtn.disabled = true;
+    setProgress(5);
+    try {
+      log('[打包] 正在改写 NRO ASET 图标段...');
+      const patchedNro = patchNroIcon(baseNroBytes, extractedJpeg);
+      log(`[打包] 新 NRO 大小: ${patchedNro.length} bytes`);
+
+      const includeDisc = $('includeDisc').checked;
+      const readmeTxt = [
+        'ToHeart (1997) - Nintendo Switch Port (lvns3-decomp)',
+        '====================================================',
+        '1. 将本压缩包解压到 Switch SD 卡根目录 (确保路径为 /switch/ToHeart/lvns3-port.nro)',
+        includeDisc
+          ? '2. 你选择的镜像/游戏文件已一并打包在 /switch/ToHeart/ 目录内。'
+          : '2. 请将你的 Redump 光盘镜像 (.cue + 全部 .bin) 或解包后的游戏文件拷入 /switch/ToHeart/',
+        '3. 按住 R 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu，再启动 ToHeart。',
+        '',
+        'Switch 键位说明:',
+        '  A (右)   : 确认 / 推进对话',
+        '  B (下)   : 对话中切换纯背景显示 / 菜单中取消返回',
+        '  Y (左)/+ : 打开/关闭右键菜单',
+        '  X (上)   : 直接打开/关闭履历 (シナリオ回想)',
+        '  按住 L/R : 快进 (未读也可快进)',
+        '  ZL + ZR  : 打开/关闭 Debug 跳转菜单',
+        '  左摇杆/触屏 : 移动光标 (双指轻点 = 右键)'
+      ].join('\r\n') + '\r\n';
+
+      const entries = [
+        { name: 'switch/ToHeart/lvns3-port.nro', data: patchedNro },
+        { name: 'switch/ToHeart/README.txt', data: new TextEncoder().encode(readmeTxt) }
+      ];
+
+      if (includeDisc) {
+        for (const f of droppedFiles) {
+          entries.push({ name: 'switch/ToHeart/' + f.name, data: f });
+        }
+        log(`[打包] 已加入 ${droppedFiles.length} 个镜像/数据文件（STORE 无压缩流式打包）...`);
+      }
+
+      const zipBlob = await buildZipBlob(entries, pct => setProgress(5 + pct * 0.95));
+      setProgress(100);
+      log(`[完成] 生成 lvns3-nx.zip (${(zipBlob.size / 1048576).toFixed(2)} MB)，开始下载...`);
+
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lvns3-nx.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      log('[错误] 打包失败: ' + err.message);
+      alert('打包失败: ' + err.message);
+    } finally {
+      buildBtn.disabled = false;
+    }
+  });
+
+  loadBaseNro();
+})();
+</script>
+</body>
+</html>
