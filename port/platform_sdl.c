@@ -1309,6 +1309,7 @@ static void pump_test_script(void)
             break;
         case 9: g_skip = 1; break;
         case 10: g_skip = 0; break;
+        case 11: debug_menu_test_jump(ev->x); break;
         }
     }
 }
@@ -1763,6 +1764,9 @@ static void load_test_script(const char *path)
         } else if (strcmp(cmd, "quit") == 0)   { ev->kind = 8; s_test_count++; }
         else if (strcmp(cmd, "skip_on") == 0)  { ev->kind = 9; s_test_count++; }
         else if (strcmp(cmd, "skip_off") == 0) { ev->kind = 10; s_test_count++; }
+        else if (strcmp(cmd, "jump") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
+            ev->kind = 11; ev->x = x; s_test_count++;
+        }
     }
     fclose(f);
 }

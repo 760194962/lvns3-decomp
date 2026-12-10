@@ -538,6 +538,13 @@ void debug_menu_input(int action)
     }
 }
 
+/* Headless test hook: queue a scenario jump exactly like the debug menu does. */
+void debug_menu_test_jump(int scn)
+{
+    s_jump_scn = (WORD)scn;
+    queue_ingame_action(DBG_ACT_JUMP_SCN, "TEST JUMP");
+}
+
 void lvns3_port_debug_dispatch(void)
 {
     int act = s_pending_action;

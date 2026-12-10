@@ -46,6 +46,7 @@ int  debug_auto_skip_all_enabled(void);
 /* Called at the safe script boundary in game_start_menu() (src/opening.c)
  * whenever g_script_stop == 2 unwinds the script VM. */
 void lvns3_port_debug_dispatch(void);
+void debug_menu_test_jump(int scn);
 
 /* Hooks implemented in port/platform_sdl.c and persisted in lvns3_port.cfg. */
 void port_set_ninomae(int on);
