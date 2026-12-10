@@ -175,7 +175,7 @@
       <li>将下载的 <code>lvns3-nx.zip</code> 解压到 Switch SD 卡根目录，会得到 <code>/switch/lvns3-nx/lvns3-nx.nro</code>。</li>
       <li>如果未勾选“一并打包镜像”，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/lvns3-nx/</code>。</li>
       <li>按住 <code>R</code> 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu（完整内存），启动 <strong>Ｔｏ Ｈｅａｒｔ</strong>。</li>
-      <li>键位：<code>A</code> 确认 · <code>B</code> 隐藏文字/取消 · <code>Y</code> 菜单 · <code>X</code> 履历 · 按住 <code>L/R</code> 快进 · <code>ZL+ZR</code> Debug 跳转菜单。</li>
+      <li>键位：<code>A</code> 确认 · <code>B</code> 隐藏文字/取消 · <code>Y</code> 菜单 · <code>X</code> 履历 · <code>L</code> 自动播放 · 按住 <code>R</code> 快进 · <code>+</code> 移植设置菜单 · <code>ZL+ZR++</code> Debug 跳转菜单。</li>
     </ul>
   </div>
 </div>
@@ -707,13 +707,16 @@
           : '2. 请将你的 Redump 光盘镜像 (.cue + 全部 .bin) 或解包后的游戏文件拷入 /switch/lvns3-nx/',
         '3. 按住 R 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu，再启动 Ｔｏ Ｈｅａｒｔ。',
         '',
-        'Switch 键位说明:',
-        '  A (右)   : 确认 / 推进对话',
+        'Switch 键位说明 (均可在 + 键 Port Settings 中自定义):',
+        '  A (右)   : 确认 / 推进对话 (OP/Logo 可按键跳过)',
         '  B (下)   : 对话中切换纯背景显示 / 菜单中取消返回',
-        '  Y (左)/+ : 打开/关闭右键菜单',
+        '  Y (左)   : 打开/关闭游戏右键菜单',
         '  X (上)   : 直接打开/关闭履历 (シナリオ回想)',
-        '  按住 L/R : 快进 (未读也可快进)',
-        '  ZL + ZR  : 打开/关闭 Debug 跳转菜单',
+        '  L        : 开关自动播放 (Auto-Read)',
+        '  按住 R   : 快进 (可选仅已读 / 含未读)',
+        '  + (Plus) : 打开/关闭 Port Settings 设置菜单 (音量/点对点/Auto速度/改键)',
+        '  ZL+ZR + +: 打开/关闭 Debug 跳转菜单',
+        '  - (Minus): 切换原版自动快进标记',
         '  左摇杆/触屏 : 移动光标 (双指轻点 = 右键)'
       ].join('\r\n') + '\r\n';
 

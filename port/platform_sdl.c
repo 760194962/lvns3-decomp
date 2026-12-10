@@ -93,7 +93,15 @@ static WORD         s_rng_state = 0x1357;
 static BYTE         s_key_prev = 0;
 static int          s_ctrl_held = 0;
 static int          s_pad_skip_held = 0;
-static int          s_pad_dbg_prev = 0;
+static int          s_bgm_vol = 100;
+static int          s_se_vol = 100;
+static int          s_auto_active = 0;
+static int          s_auto_speed_ms = 2000;
+static int          s_force_skip = 1;
+static int          s_scale_mode = 0; /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
+static int          s_pad_bind[PORT_ACT_COUNT];
+static int          s_key_bind[PORT_ACT_COUNT];
+static int          s_binds_inited = 0;
 static DWORD        s_last_timer_ms = 0;
 static DWORD        s_last_present_ms = 0;
 static DWORD        s_last_blit_ms = 0;
@@ -446,12 +454,64 @@ HFILE lvns3_lclose(HFILE hFile)
 /* =========================================================================
  * 3. Video / Palette / StretchDIBits / BMP Screenshot Dump
  * ========================================================================= */
+static void init_default_binds(void)
+{
+#ifdef __SWITCH__
+    s_pad_bind[PORT_ACT_OK]      = SDL_CONTROLLER_BUTTON_B;             /* physical A (right) */
+    s_pad_bind[PORT_ACT_HIDE]    = SDL_CONTROLLER_BUTTON_A;             /* physical B (bottom) */
+    s_pad_bind[PORT_ACT_MENU]    = SDL_CONTROLLER_BUTTON_X;             /* physical Y (left) */
+    s_pad_bind[PORT_ACT_BACKLOG] = SDL_CONTROLLER_BUTTON_Y;             /* physical X (top) */
+#else
+    s_pad_bind[PORT_ACT_OK]      = SDL_CONTROLLER_BUTTON_A;
+    s_pad_bind[PORT_ACT_HIDE]    = SDL_CONTROLLER_BUTTON_B;
+    s_pad_bind[PORT_ACT_MENU]    = SDL_CONTROLLER_BUTTON_X;
+    s_pad_bind[PORT_ACT_BACKLOG] = SDL_CONTROLLER_BUTTON_Y;
+#endif
+    s_pad_bind[PORT_ACT_AUTO]    = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;  /* L */
+    s_pad_bind[PORT_ACT_SKIP]    = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER; /* R */
+
+    s_key_bind[PORT_ACT_OK]      = SDL_SCANCODE_Z;
+    s_key_bind[PORT_ACT_HIDE]    = SDL_SCANCODE_SPACE;
+    s_key_bind[PORT_ACT_MENU]    = SDL_SCANCODE_X;
+    s_key_bind[PORT_ACT_BACKLOG] = SDL_SCANCODE_B;
+    s_key_bind[PORT_ACT_AUTO]    = SDL_SCANCODE_A;
+    s_key_bind[PORT_ACT_SKIP]    = SDL_SCANCODE_LCTRL;
+    s_binds_inited = 1;
+}
+
+static void apply_scale_mode(void)
+{
+    s_dirty_present = 1;
+    if (s_headless || !s_ren)
+        return;
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, (s_scale_mode == 0) ? "1" : "0");
+    if (s_tex)
+        SDL_DestroyTexture(s_tex);
+    s_tex = SDL_CreateTexture(s_ren, SDL_PIXELFORMAT_ARGB8888,
+                              SDL_TEXTUREACCESS_STREAMING,
+                              LVNS3_WIDTH, LVNS3_HEIGHT);
+}
+
 static void update_dst_rect(void)
 {
     int ww = LVNS3_WIDTH, wh = LVNS3_HEIGHT;
     int dw, dh;
     if (!s_ren) return;
     SDL_GetRendererOutputSize(s_ren, &ww, &wh);
+    if (s_scale_mode == 2) {
+        int sx = ww / LVNS3_WIDTH;
+        int sy = wh / LVNS3_HEIGHT;
+        int sc = (sx < sy) ? sx : sy;
+        if (sc >= 1) {
+            dw = LVNS3_WIDTH * sc;
+            dh = LVNS3_HEIGHT * sc;
+            s_dst_rect.w = dw;
+            s_dst_rect.h = dh;
+            s_dst_rect.x = (ww - dw) / 2;
+            s_dst_rect.y = (wh - dh) / 2;
+            return;
+        }
+    }
     if (ww * 3 > wh * 4) {
         dh = wh;
         dw = (wh * 4) / 3;
@@ -515,6 +575,8 @@ static void render_vram_to_argb(void)
 
     if (debug_menu_is_open())
         debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
+    else if (s_auto_active && g_game_mode == 4 && g_disp_state != DISP_NORMAL)
+        debug_menu_draw_auto_badge(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
 
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
@@ -700,6 +762,8 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
     }
     if (debug_menu_is_open())
         debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
+    else if (s_auto_active && g_game_mode == 4 && g_disp_state != DISP_NORMAL)
+        debug_menu_draw_auto_badge(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
 
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
@@ -807,33 +871,221 @@ static void cfg_save(void)
 {
     FILE *f;
     if (!s_cfg_path[0]) return;
+    if (!s_binds_inited) init_default_binds();
     f = fopen(s_cfg_path, "wb");
     if (!f) return;
     fprintf(f, "font=%u\ncd=%u\nse=%u\nauto_skip=%u\nauto_cursor=%u\nweather=%u\nfast_dt=%u\n",
             (unsigned)g_font_choice, (unsigned)g_cd_present, (unsigned)g_se_enabled,
             (unsigned)g_auto_skip, (unsigned)g_auto_cursor,
             (unsigned)g_weather_enable, (unsigned)g_fast_datetime);
+    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\n",
+            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode);
+    fprintf(f, "pad_bind=%d,%d,%d,%d,%d,%d\n",
+            s_pad_bind[0], s_pad_bind[1], s_pad_bind[2],
+            s_pad_bind[3], s_pad_bind[4], s_pad_bind[5]);
+    fprintf(f, "key_bind=%d,%d,%d,%d,%d,%d\n",
+            s_key_bind[0], s_key_bind[1], s_key_bind[2],
+            s_key_bind[3], s_key_bind[4], s_key_bind[5]);
     fclose(f);
 }
 
 static void cfg_load(void)
 {
     FILE *f;
-    char  line[128];
+    char  line[160];
+    if (!s_binds_inited) init_default_binds();
     if (!s_cfg_path[0]) return;
     f = fopen(s_cfg_path, "rb");
     if (!f) return;
     while (fgets(line, sizeof line, f)) {
         unsigned v = 0;
-        if (sscanf(line, "font=%u", &v) == 1)        g_font_choice = v;
-        else if (sscanf(line, "cd=%u", &v) == 1)     g_cd_present = (WORD)v;
-        else if (sscanf(line, "se=%u", &v) == 1)     g_se_enabled = (WORD)v;
-        else if (sscanf(line, "auto_skip=%u", &v) == 1) g_auto_skip = (WORD)v;
+        int iv = 0;
+        int b0, b1, b2, b3, b4, b5;
+        if (sscanf(line, "font=%u", &v) == 1)             g_font_choice = v;
+        else if (sscanf(line, "cd=%u", &v) == 1)          g_cd_present = (WORD)v;
+        else if (sscanf(line, "se=%u", &v) == 1)          g_se_enabled = (WORD)v;
+        else if (sscanf(line, "auto_skip=%u", &v) == 1)   g_auto_skip = (WORD)v;
         else if (sscanf(line, "auto_cursor=%u", &v) == 1) g_auto_cursor = (WORD)v;
-        else if (sscanf(line, "weather=%u", &v) == 1) g_weather_enable = (WORD)v;
-        else if (sscanf(line, "fast_dt=%u", &v) == 1) g_fast_datetime = (WORD)v;
+        else if (sscanf(line, "weather=%u", &v) == 1)     g_weather_enable = (WORD)v;
+        else if (sscanf(line, "fast_dt=%u", &v) == 1)     g_fast_datetime = (WORD)v;
+        else if (sscanf(line, "bgm_vol=%d", &iv) == 1 && iv >= 0 && iv <= 100) s_bgm_vol = iv;
+        else if (sscanf(line, "se_vol=%d", &iv) == 1 && iv >= 0 && iv <= 100)  s_se_vol = iv;
+        else if (sscanf(line, "auto_ms=%d", &iv) == 1 && iv >= 500 && iv <= 5000) s_auto_speed_ms = iv;
+        else if (sscanf(line, "force_skip=%d", &iv) == 1) s_force_skip = iv ? 1 : 0;
+        else if (sscanf(line, "scale_mode=%d", &iv) == 1 && iv >= 0 && iv <= 2) s_scale_mode = iv;
+        else if (sscanf(line, "pad_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
+            int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
+            for (i = 0; i < 6; i++) {
+                if (arr[i] >= 0 && arr[i] < SDL_CONTROLLER_BUTTON_MAX)
+                    s_pad_bind[i] = arr[i];
+            }
+        } else if (sscanf(line, "key_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
+            int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
+            for (i = 0; i < 6; i++) {
+                if (arr[i] > 0 && arr[i] < SDL_NUM_SCANCODES)
+                    s_key_bind[i] = arr[i];
+            }
+        }
     }
     fclose(f);
+}
+
+int port_get_bgm_vol(void) { return s_bgm_vol; }
+void port_set_bgm_vol(int pct)
+{
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    s_bgm_vol = pct;
+    audio_set_bgm_volume(pct);
+    cfg_save();
+}
+
+int port_get_se_vol(void) { return s_se_vol; }
+void port_set_se_vol(int pct)
+{
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    s_se_vol = pct;
+    audio_set_se_volume(pct);
+    cfg_save();
+}
+
+int port_auto_is_active(void) { return s_auto_active; }
+void port_auto_set_active(int on)
+{
+    int nv = on ? 1 : 0;
+    if (s_auto_active != nv) {
+        s_auto_active = nv;
+        s_dirty_present = 1;
+    }
+}
+
+int port_auto_speed_ms(void) { return s_auto_speed_ms; }
+void port_auto_set_speed_ms(int ms)
+{
+    if (ms < 500) ms = 500;
+    if (ms > 5000) ms = 5000;
+    s_auto_speed_ms = ms;
+    cfg_save();
+}
+
+int port_get_force_skip(void) { return s_force_skip; }
+void port_set_force_skip(int on)
+{
+    s_force_skip = on ? 1 : 0;
+    cfg_save();
+}
+
+int port_get_scale_mode(void) { return s_scale_mode; }
+void port_set_scale_mode(int mode)
+{
+    if (mode < 0 || mode > 2) mode = 0;
+    s_scale_mode = mode;
+    apply_scale_mode();
+    cfg_save();
+}
+
+int port_get_pad_bind(int act)
+{
+    if (!s_binds_inited) init_default_binds();
+    return (act >= 0 && act < PORT_ACT_COUNT) ? s_pad_bind[act] : -1;
+}
+
+void port_set_pad_bind(int act, int sdl_btn)
+{
+    int i, old;
+    if (!s_binds_inited) init_default_binds();
+    if (act < 0 || act >= PORT_ACT_COUNT || sdl_btn < 0) return;
+    old = s_pad_bind[act];
+    for (i = 0; i < PORT_ACT_COUNT; i++) {
+        if (i != act && s_pad_bind[i] == sdl_btn)
+            s_pad_bind[i] = old;
+    }
+    s_pad_bind[act] = sdl_btn;
+    cfg_save();
+}
+
+int port_get_key_bind(int act)
+{
+    if (!s_binds_inited) init_default_binds();
+    return (act >= 0 && act < PORT_ACT_COUNT) ? s_key_bind[act] : 0;
+}
+
+void port_set_key_bind(int act, int sdl_scancode)
+{
+    int i, old;
+    if (!s_binds_inited) init_default_binds();
+    if (act < 0 || act >= PORT_ACT_COUNT || sdl_scancode <= 0) return;
+    old = s_key_bind[act];
+    for (i = 0; i < PORT_ACT_COUNT; i++) {
+        if (i != act && s_key_bind[i] == sdl_scancode)
+            s_key_bind[i] = old;
+    }
+    s_key_bind[act] = sdl_scancode;
+    cfg_save();
+}
+
+void port_reset_binds(void)
+{
+    init_default_binds();
+    cfg_save();
+}
+
+const char *port_pad_btn_name(int b)
+{
+#ifdef __SWITCH__
+    switch (b) {
+    case SDL_CONTROLLER_BUTTON_B:             return "A";
+    case SDL_CONTROLLER_BUTTON_A:             return "B";
+    case SDL_CONTROLLER_BUTTON_Y:             return "X";
+    case SDL_CONTROLLER_BUTTON_X:             return "Y";
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return "L";
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "R";
+    case SDL_CONTROLLER_BUTTON_LEFTSTICK:     return "L3";
+    case SDL_CONTROLLER_BUTTON_RIGHTSTICK:    return "R3";
+    default:                                  return "?";
+    }
+#else
+    switch (b) {
+    case SDL_CONTROLLER_BUTTON_A:             return "A";
+    case SDL_CONTROLLER_BUTTON_B:             return "B";
+    case SDL_CONTROLLER_BUTTON_X:             return "X";
+    case SDL_CONTROLLER_BUTTON_Y:             return "Y";
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return "LB";
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "RB";
+    case SDL_CONTROLLER_BUTTON_LEFTSTICK:     return "LS";
+    case SDL_CONTROLLER_BUTTON_RIGHTSTICK:    return "RS";
+    default:                                  return "?";
+    }
+#endif
+}
+
+const char *port_key_name(int sc)
+{
+    static char buf[8];
+    const char *raw;
+    int i;
+    switch (sc) {
+    case SDL_SCANCODE_LCTRL:  return "LCTRL";
+    case SDL_SCANCODE_RCTRL:  return "RCTRL";
+    case SDL_SCANCODE_LSHIFT: return "LSHFT";
+    case SDL_SCANCODE_RSHIFT: return "RSHFT";
+    case SDL_SCANCODE_LALT:   return "LALT";
+    case SDL_SCANCODE_RALT:   return "RALT";
+    case SDL_SCANCODE_SPACE:  return "SPACE";
+    case SDL_SCANCODE_RETURN: return "ENTER";
+    case SDL_SCANCODE_BACKSPACE: return "BKSP";
+    case SDL_SCANCODE_TAB:    return "TAB";
+    }
+    raw = SDL_GetScancodeName((SDL_Scancode)sc);
+    if (!raw || !raw[0]) return "?";
+    for (i = 0; i < 6 && raw[i]; i++) {
+        char c = raw[i];
+        if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+        buf[i] = c;
+    }
+    buf[i] = '\0';
+    return buf;
 }
 
 LONG lvns3_RegCreateKeyA(HKEY hKey, LPCSTR lpSubKey, HKEY *phkResult)
@@ -905,18 +1157,13 @@ static void poll_keys_and_pad(void)
     BYTE edge;
     int  skip_now = 0;
 
+    if (!s_binds_inited)
+        init_default_binds();
+    if (g_game_mode != 4 && s_auto_active)
+        s_auto_active = 0;
+
     if (!s_headless) {
         const Uint8 *ks = SDL_GetKeyboardState(NULL);
-        if (s_pad) {
-            int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
-            int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
-            int dbg_now = (zl > 16000 && zr > 16000) ? 1 : 0;
-            if (dbg_now && !s_pad_dbg_prev) {
-                debug_menu_toggle();
-                s_dirty_present = 1;
-            }
-            s_pad_dbg_prev = dbg_now;
-        }
         if (debug_menu_is_open()) {
             g_key_state = 0;
             s_key_prev = 0;
@@ -927,11 +1174,13 @@ static void poll_keys_and_pad(void)
             if (ks[SDL_SCANCODE_RIGHT])  cur |= INP_RIGHT;
             if (ks[SDL_SCANCODE_DOWN])   cur |= INP_DOWN;
             if (ks[SDL_SCANCODE_LEFT])   cur |= INP_LEFT;
-            if (ks[SDL_SCANCODE_SPACE])  cur |= INP_SPACE;
-            if (ks[SDL_SCANCODE_RETURN] || ks[SDL_SCANCODE_Z]) cur |= INP_OK;
-            if (ks[SDL_SCANCODE_ESCAPE] || ks[SDL_SCANCODE_HOME] || ks[SDL_SCANCODE_X])
+            if (ks[s_key_bind[PORT_ACT_HIDE]])    cur |= INP_SPACE;
+            if (ks[SDL_SCANCODE_RETURN] || ks[s_key_bind[PORT_ACT_OK]]) cur |= INP_OK;
+            if (ks[SDL_SCANCODE_ESCAPE] || ks[SDL_SCANCODE_HOME] || ks[s_key_bind[PORT_ACT_MENU]])
                 cur |= INP_CANCEL;
-            s_ctrl_held = (ks[SDL_SCANCODE_LCTRL] || ks[SDL_SCANCODE_RCTRL]) ? 1 : 0;
+            if (ks[s_key_bind[PORT_ACT_BACKLOG]]) cur |= INP_BACKLOG;
+            s_ctrl_held = (ks[s_key_bind[PORT_ACT_SKIP]] ||
+                           (s_key_bind[PORT_ACT_SKIP] == SDL_SCANCODE_LCTRL && ks[SDL_SCANCODE_RCTRL])) ? 1 : 0;
         }
         if (s_pad) {
             DWORD now = lvns3_GetTickCount();
@@ -941,24 +1190,15 @@ static void poll_keys_and_pad(void)
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) cur |= INP_RIGHT;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  cur |= INP_DOWN;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  cur |= INP_LEFT;
-            if (SDL_GameControllerGetButton(s_pad, PAD_BTN_OK))                       cur |= INP_OK;
-#ifdef __SWITCH__
-            /* Switch standard VN layout:
-             * A(right)=OK, B(bottom)=hide text in dialogue / cancel in menus,
-             * Y(left)=menu (rclick), X(top)=backlog, +=menu/cancel. */
-            if (SDL_GameControllerGetButton(s_pad, PAD_BTN_CANCEL))
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_OK]))
+                cur |= INP_OK;
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE]))
                 cur |= g_port_in_dialogue ? INP_SPACE : INP_CANCEL;
-            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_X) ||
-                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_START))      cur |= INP_CANCEL;
-            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_Y))          cur |= INP_BACKLOG;
-#else
-            if (SDL_GameControllerGetButton(s_pad, PAD_BTN_CANCEL) ||
-                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_Y) ||
-                SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_START))      cur |= INP_CANCEL;
-            if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_X))          cur |= INP_SPACE;
-#endif
-            s_pad_skip_held = (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ||
-                               SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) ? 1 : 0;
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_MENU]))
+                cur |= INP_CANCEL;
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_BACKLOG]))
+                cur |= INP_BACKLOG;
+            s_pad_skip_held = SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_SKIP]) ? 1 : 0;
 
             if ((abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
                 int nx = (int)g_mouse_x + (abs(lx) > 6000 ? lx / 4500 : 0);
@@ -983,7 +1223,7 @@ static void poll_keys_and_pad(void)
             if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled()))
                 g_skip = 1;
         } else if (g_skip == 1 && !s_headless) {
-            /* Release Ctrl/L skip cleanly when no longer held */
+            /* Release Ctrl/R skip cleanly when no longer held */
             g_skip = 0;
         }
     }
@@ -1145,8 +1385,18 @@ void pump_messages(void)
                 }
                 break;
             case SDL_KEYDOWN:
+                if (ev.key.keysym.sym == SDLK_F1 && !ev.key.repeat) {
+                    debug_menu_open_settings();
+                    s_dirty_present = 1;
+                    break;
+                }
                 if (ev.key.keysym.sym == SDLK_F9 && !ev.key.repeat) {
                     debug_menu_toggle();
+                    s_dirty_present = 1;
+                    break;
+                }
+                if (debug_menu_is_capturing() && !ev.key.repeat) {
+                    debug_menu_capture_key((int)ev.key.keysym.scancode);
                     s_dirty_present = 1;
                     break;
                 }
@@ -1167,7 +1417,10 @@ void pump_messages(void)
                     break;
                 }
                 if (ev.key.repeat) break;
-                if (ev.key.keysym.sym == SDLK_F11 ||
+                if ((int)ev.key.keysym.scancode == s_key_bind[PORT_ACT_AUTO] && g_game_mode == 4) {
+                    s_auto_active = !s_auto_active;
+                    s_dirty_present = 1;
+                } else if (ev.key.keysym.sym == SDLK_F11 ||
                     (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))
                     toggle_fullscreen();
                 else if (ev.key.keysym.sym == SDLK_F2) {
@@ -1182,6 +1435,27 @@ void pump_messages(void)
                 }
                 break;
             case SDL_CONTROLLERBUTTONDOWN:
+                if (debug_menu_is_capturing()) {
+                    debug_menu_capture_pad((int)ev.cbutton.button);
+                    s_dirty_present = 1;
+                    break;
+                }
+                if (ev.cbutton.button == SDL_CONTROLLER_BUTTON_START) {
+                    if (debug_menu_is_open()) {
+                        debug_menu_open_settings(); /* toggles closed */
+                    } else if (s_pad) {
+                        int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+                        int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+                        if (zl > 16000 && zr > 16000)
+                            debug_menu_toggle();
+                        else
+                            debug_menu_open_settings();
+                    } else {
+                        debug_menu_open_settings();
+                    }
+                    s_dirty_present = 1;
+                    break;
+                }
                 if (debug_menu_is_open()) {
                     switch (ev.cbutton.button) {
                     case SDL_CONTROLLER_BUTTON_DPAD_UP:       debug_menu_input(0); break;
@@ -1189,8 +1463,7 @@ void pump_messages(void)
                     case SDL_CONTROLLER_BUTTON_DPAD_LEFT:     debug_menu_input(2); break;
                     case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:    debug_menu_input(3); break;
                     case PAD_BTN_OK:                          debug_menu_input(4); break;
-                    case PAD_BTN_CANCEL:
-                    case SDL_CONTROLLER_BUTTON_START:         debug_menu_input(5); break;
+                    case PAD_BTN_CANCEL:                      debug_menu_input(5); break;
                     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  debug_menu_input(6); break;
                     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: debug_menu_input(7); break;
                     }
@@ -1200,6 +1473,9 @@ void pump_messages(void)
                 if (ev.cbutton.button == SDL_CONTROLLER_BUTTON_BACK) {
                     g_auto_skip = g_auto_skip ? 0 : 1;
                     cfg_save();
+                } else if ((int)ev.cbutton.button == s_pad_bind[PORT_ACT_AUTO] && g_game_mode == 4) {
+                    s_auto_active = !s_auto_active;
+                    s_dirty_present = 1;
                 }
                 break;
             case SDL_CONTROLLERDEVICEADDED:
@@ -1695,12 +1971,16 @@ int main(int argc, char **argv)
         load_test_script(arg_scr);
 
     init_buffers_and_globals();
+    if (s_scale_mode != 0)
+        apply_scale_mode();
 
     /* Initialize audio mixer */
     if (!s_headless) {
         if (s_has_disc)
             audio_use_disc(&s_disc);
         audio_init(g_game_dir);
+        audio_set_bgm_volume(s_bgm_vol);
+        audio_set_se_volume(s_se_vol);
     }
 
     /* Engine startup (mirrors src/win32.c game_init()) */

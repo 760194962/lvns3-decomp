@@ -29,11 +29,15 @@
 #endif
 
 #define RATE 44100
-#define LOOP_TRIM_FRAMES ((uint64_t)187 * RATE / 75)
+#define MP3_LOOP_TRIM_FRAMES ((uint64_t)150 * RATE / 75) /* 2.00s pregap trim for _inmm mp3s */
+#define LOOP_PAUSE_FRAMES    ((RATE * 800) / 1000)       /* 800ms pause matching g_cd_holdoff=10 * 80ms */
 
 static SDL_AudioDeviceID dev;
 static char music_dir[1024];
 static const Disc *disc;
+static volatile int bgm_vol = 256;
+static volatile int se_vol  = 256;
+static int loop_gap_left    = 0;
 
 typedef struct {
     int track;                          /* -1 = none */
@@ -106,7 +110,12 @@ static int src_open(Src *s, int track, int loop) {
         s->total = drmp3_get_pcm_frame_count(&s->mp3);
     }
     s->track = track; s->loop = loop; s->cut = loop;
-    s->loop_end = s->total > LOOP_TRIM_FRAMES * 2 ? s->total - LOOP_TRIM_FRAMES : s->total;
+    if (s->raw) {
+        /* Play full stored track up to next track's INDEX 00 without clipping the trailing reverb */
+        s->loop_end = (s->rstored > 0 && s->rstored <= s->total) ? s->rstored : s->total;
+    } else {
+        s->loop_end = s->total > MP3_LOOP_TRIM_FRAMES * 2 ? s->total - MP3_LOOP_TRIM_FRAMES : s->total;
+    }
     src_rewind(s);
     s->playing = 1;
     return 0;
@@ -151,25 +160,40 @@ static void mix(void *ud, Uint8 *stream, int bytes) {
 
     /* music */
     int done = 0;
+    int mvol = bgm_vol;
     if (!mu.playing && nx_ready && nx_delay > 0) { nx_delay -= frames; done = frames; }
     while (done < frames) {
         if (!mu.playing) {
-            if (nx_ready && !fade_total && nx_delay <= 0) { src_close(&mu); mu = nx; nx.track = -1; nx_ready = 0; continue; }
+            if (nx_ready && !fade_total && nx_delay <= 0) {
+                src_close(&mu); mu = nx; nx.track = -1; nx_ready = 0; loop_gap_left = 0; continue;
+            }
             break;
+        }
+        if (loop_gap_left > 0) {
+            int take = frames - done;
+            if (take > loop_gap_left) take = loop_gap_left;
+            done += take;
+            loop_gap_left -= take;
+            if (loop_gap_left == 0)
+                src_rewind(&mu);
+            continue;
         }
         int want = frames - done;
         if (want > 4096) want = 4096;
         int got = src_read(&mu, buf, want);
         if (got == 0) {
-            if (mu.loop && !fade_total) { src_rewind(&mu); continue; }
+            if (mu.loop && !fade_total) {
+                loop_gap_left = LOOP_PAUSE_FRAMES;
+                continue;
+            }
             mu.playing = 0;
             if (fade_total) { fade_total = fade_left = 0; }
             continue;
         }
         for (int i = 0; i < got; i++) {
-            int vol = 256;
+            int vol = mvol;
             if (fade_total) {
-                vol = fade_left * 256 / fade_total;
+                vol = (mvol * fade_left) / fade_total;
                 if (fade_left > 0) fade_left--;
             }
             out[(done + i) * 2]     = (int16_t)(buf[i * 2] * vol / 256);
@@ -178,17 +202,20 @@ static void mix(void *ud, Uint8 *stream, int bytes) {
         done += got;
         if (fade_total && fade_left <= 0) { mu.playing = 0; fade_total = 0; }
     }
-    if (!mu.playing && nx_ready && !fade_total && nx_delay <= 0) { src_close(&mu); mu = nx; nx.track = -1; nx_ready = 0; }
+    if (!mu.playing && nx_ready && !fade_total && nx_delay <= 0) {
+        src_close(&mu); mu = nx; nx.track = -1; nx_ready = 0; loop_gap_left = 0;
+    }
 
     /* sound effect: 22050 -> 44100, linear interpolation */
     if (se.playing && se.pcm && se.len) {
+        int svol = se_vol;
         for (int i = 0; i < frames && se.playing; i++) {
             size_t k = (size_t)se.pos;
             double f = se.pos - k;
             int a = se.pcm[k], b = k + 1 < se.len ? se.pcm[k + 1] : a;
             int v = (int)(a + (b - a) * f);
-            int vol = 256;
-            if (se.fadein_total && se.fadein_done < se.fadein_total) vol = se.fadein_done++ * 256 / se.fadein_total;
+            int vol = svol;
+            if (se.fadein_total && se.fadein_done < se.fadein_total) vol = (svol * se.fadein_done++) / se.fadein_total;
             if (se.fade_total) { vol = vol * se.fade_left / se.fade_total; if (se.fade_left > 0) se.fade_left--; else { se.playing = 0; break; } }
             v = v * vol / 256;
             for (int c = 0; c < 2; c++) {
@@ -230,7 +257,7 @@ int audio_music_play(int track, int loop) {
     if (src_open(&s, track, loop) != 0) return -1;
     SDL_LockAudioDevice(dev);
     src_close(&mu); src_close(&nx); nx_ready = 0;
-    fade_total = fade_left = 0;
+    fade_total = fade_left = 0; loop_gap_left = 0;
     mu = s;
     SDL_UnlockAudioDevice(dev);
     return 0;
@@ -253,7 +280,7 @@ int audio_music_fade_then_play(int ms, int track, int loop) {
 
 void audio_music_stop(void) {
     if (!dev) return;
-    SDL_LockAudioDevice(dev); src_close(&mu); src_close(&nx); nx_ready = 0; fade_total = fade_left = 0; SDL_UnlockAudioDevice(dev);
+    SDL_LockAudioDevice(dev); src_close(&mu); src_close(&nx); nx_ready = 0; fade_total = fade_left = 0; loop_gap_left = 0; SDL_UnlockAudioDevice(dev);
 }
 
 void audio_music_fadeout(int ms) {
@@ -268,7 +295,7 @@ void audio_music_set_loop(int loop) {
     if (!dev) return;
     SDL_LockAudioDevice(dev);
     if (mu.track >= 0) mu.loop = loop && mu.cut;
-    if (loop && mu.track >= 0 && !mu.playing && mu.cut && !nx_ready) { src_rewind(&mu); mu.playing = 1; }
+    if (loop && mu.track >= 0 && !mu.playing && mu.cut && !nx_ready) { src_rewind(&mu); loop_gap_left = 0; mu.playing = 1; }
     SDL_UnlockAudioDevice(dev);
 }
 
@@ -349,4 +376,16 @@ int audio_se_remaining_ms(void) {
     }
     SDL_UnlockAudioDevice(dev);
     return rem;
+}
+
+void audio_set_bgm_volume(int pct) {
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    bgm_vol = (pct * 256) / 100;
+}
+
+void audio_set_se_volume(int pct) {
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    se_vol = (pct * 256) / 100;
 }

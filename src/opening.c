@@ -6,6 +6,14 @@
 #include "lvns3.h"
 #ifdef LVNS3_PORT
 void lvns3_port_debug_dispatch(void);
+static int op_skip_check(void)
+{
+    if (g_input_flags & (INP_OK | INP_CANCEL | INP_SPACE)) {
+        input_clear();
+        return 1;
+    }
+    return 0;
+}
 #endif
 
 /* Leaf logo colour-cycle deltas (0x425B80, 5 phases x 3 signed 16-bit deltas) */
@@ -146,6 +154,10 @@ void leaf_logo(void)
     HGLOBAL lfg;
     DWORD len;
     int i, frame, k;
+#ifdef LVNS3_PORT
+    int skipped = 0;
+    input_clear();
+#endif
 
     pal_set_black();
     lfg = pak_load("LEAF.LFG", &len, 0);
@@ -160,12 +172,21 @@ void leaf_logo(void)
 
     cd_play(0, 0);
     pal_fade_to_white(2);
+#ifdef LVNS3_PORT
+    if (op_skip_check()) { skipped = 1; goto logo_done; }
+#endif
     wait_ticks(10);
+#ifdef LVNS3_PORT
+    if (op_skip_check()) { skipped = 1; goto logo_done; }
+#endif
 
     pal_copy_all(g_pal_cur, saved_pal);
     for (i = 5; i < 16; i++)
         g_pal_cur[i].peRed = g_pal_cur[i].peGreen = g_pal_cur[i].peBlue = 255;
     pal_fade_from_white(2);
+#ifdef LVNS3_PORT
+    if (op_skip_check()) { skipped = 1; goto logo_done; }
+#endif
 
     for (frame = 0; frame < 80; frame++) {
         DWORD t0 = tick();
@@ -178,6 +199,9 @@ void leaf_logo(void)
         }
         pal_restore();
         wait_since(t0, 5);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { skipped = 1; goto logo_done; }
+#endif
     }
 
     for (k = 0; k < 150; k += 6) {
@@ -191,9 +215,27 @@ void leaf_logo(void)
         }
         wait_since(t0, 1);
         blit_back_to_front(NULL);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { skipped = 1; goto logo_done; }
+#endif
     }
 
+#ifdef LVNS3_PORT
+    for (k = 0; k < 90; k++) {
+        wait_ticks(1);
+        if (op_skip_check()) { skipped = 1; goto logo_done; }
+    }
+logo_done:
+    if (skipped) {
+        cd_stop();
+        pal_set_black();
+        buf_clear_show(g_front_buffer);
+        input_clear();
+        return;
+    }
+#else
     wait_ticks(90);
+#endif
     pal_fade_to_black(2);
     buf_clear_show(g_front_buffer);
 }
@@ -234,7 +276,11 @@ int opening_wait_until(DWORD ms)
 {
     for (;;) {
         pump_messages();
+#ifdef LVNS3_PORT
+        if (g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE)) {
+#else
         if (g_input_flags & (INP_CANCEL | INP_OK)) {
+#endif
             input_clear();
             return 1;
         }
@@ -435,7 +481,11 @@ int opening_sky_scroll(int seconds)
             blit_back_to_front(NULL);
         }
         pump_messages();
+#ifdef LVNS3_PORT
+        if (g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE)) {
+#else
         if (g_input_flags & (INP_CANCEL | INP_OK)) {
+#endif
             if (saved_weather) {
                 g_weather_erase = 1;
                 g_weather = saved_weather;
@@ -495,16 +545,27 @@ int opening(void)
     aborted = opening_wait_until(g_op_t1[0]);
     if (!aborted) {
         trans_in(0);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) aborted = 1;
+#endif
+    }
+    if (!aborted) {
         bg_erase(0);
         aborted = opening_wait_until(g_op_t1[1]);
     }
     for (i = 1; i < 4 && !aborted; i++) {
         trans_in_dither();
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
         lf2_draw(g_back_buffer, op_img[i], 120, 90, PAL_CHR_BANK0);
         pal_restore();
         aborted = opening_wait_until(g_op_t1[i * 2]);
         if (aborted) break;
         trans_in_dither();
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
         if (i < 3) {
             bg_erase(0);
             aborted = opening_wait_until(g_op_t1[i * 2 + 1]);
@@ -513,7 +574,16 @@ int opening(void)
         }
     }
 
+#ifdef LVNS3_PORT
+    if (aborted) {
+        pal_set_black();
+        buf_clear_show(g_front_buffer);
+    } else {
+        trans_out(0);
+    }
+#else
     trans_out(0);
+#endif
     weather_stop();
     for (i = 0; i < 4; i++)
         handle_free(&op_img[i]);
@@ -590,22 +660,42 @@ int opening(void)
         bg_load((BYTE)g_op_heroines[i][0]);
         if ((aborted = opening_wait_until(g_op_t3[i][0])) != 0) break;
         trans_in(10);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
         chr_load(g_op_heroines[i][1], (WORD)g_op_heroines[i][2]);
         if ((aborted = opening_wait_until(g_op_t3[i][1])) != 0) break;
         chr_fade_a(3);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
         bg_erase(0);
         chr_load(g_op_heroines[i][3], (WORD)g_op_heroines[i][4]);
         if ((aborted = opening_wait_until(g_op_t3[i][2])) != 0) break;
         chr_fade_a(3);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
         bg_erase(0);
         chr_load(g_op_heroines[i][5], (WORD)g_op_heroines[i][6]);
         if ((aborted = opening_wait_until(g_op_t3[i][3])) != 0) break;
         chr_fade_a(3);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
         if ((aborted = opening_wait_until(g_op_t3[i][4])) != 0) break;
         trans_out(10);
+#ifdef LVNS3_PORT
+        if (op_skip_check()) { aborted = 1; break; }
+#endif
     }
     if (aborted) {
+#ifdef LVNS3_PORT
+        pal_set_black();
+        buf_clear_show(g_front_buffer);
+#else
         trans_out(0);
+#endif
         cd_fade_out();
         return title_shown;
     }
@@ -623,13 +713,25 @@ int opening(void)
             cg_load_v((BYTE)cg[i]);
             if ((aborted = opening_wait_until(g_op_t4[i][0])) != 0) break;
             trans_in(10);
+#ifdef LVNS3_PORT
+            if (op_skip_check()) { aborted = 1; break; }
+#endif
             if ((aborted = opening_wait_until(g_op_t4[i][1])) != 0) break;
-            if (i < 6)
+            if (i < 6) {
                 trans_out(10);
+#ifdef LVNS3_PORT
+                if (op_skip_check()) { aborted = 1; break; }
+#endif
+            }
         }
     }
     if (aborted) {
+#ifdef LVNS3_PORT
+        pal_set_black();
+        buf_clear_show(g_front_buffer);
+#else
         trans_out(0);
+#endif
         cd_fade_out();
         return title_shown;
     }

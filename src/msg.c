@@ -126,6 +126,10 @@ void    chr_load(WORD slot, WORD id);                                   /* 0x421
 void    chr_pal_lock(int lock);                                         /* 0x4218C0 */
 #ifdef LVNS3_PORT
 void    backlog_run(void);                                              /* 0x40E170 */
+int     port_auto_is_active(void);
+void    port_auto_set_active(int on);
+int     port_auto_speed_ms(void);
+int     debug_menu_is_open(void);
 #endif
 
 /* Internal forward declarations */
@@ -1509,6 +1513,10 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
     int need_redraw = 0;
     WORD blink = 0;
     short auto_timer = 0;
+#ifdef LVNS3_PORT
+    DWORD auto_t0 = GetTickCount();
+    int auto_was_on = port_auto_is_active();
+#endif
 
     if (g_skip == 1)
         return 0;
@@ -1555,13 +1563,19 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
                 g_input_flags = INP_OK;
         }
 
-        if (g_input_flags & INP_OK)
+        if (g_input_flags & INP_OK) {
+#ifdef LVNS3_PORT
+            if (allow_rclick && g_game_mode == 4)
+                port_auto_set_active(0);
+#endif
             break;
+        }
 
         if (g_input_flags & INP_CANCEL) {
             if (!allow_rclick || g_game_mode != 4)
                 break;
 #ifdef LVNS3_PORT
+            port_auto_set_active(0);
             g_port_in_dialogue = 0;
 #endif
             rclick_menu();
@@ -1573,6 +1587,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         if (g_input_flags & INP_BACKLOG) {
             input_clear();
             if (allow_rclick && g_game_mode == 4 && g_hist_count >= 2) {
+                port_auto_set_active(0);
                 g_port_in_dialogue = 0;
                 backlog_run();
                 g_msg_x = 16;
@@ -1584,6 +1599,10 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
 #endif
 
         if (g_input_flags & INP_SPACE) {
+#ifdef LVNS3_PORT
+            if (allow_rclick && g_game_mode == 4)
+                port_auto_set_active(0);
+#endif
             /* Hide text to view full CG, wait for click, then re-dim */
             buf_copy(g_front_buffer, g_back_buffer);
             if (!g_weather)
@@ -1594,6 +1613,18 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
             need_redraw = 1;
             break;
         }
+
+#ifdef LVNS3_PORT
+        {
+            int auto_now = (allow_rclick && g_game_mode == 4) ? port_auto_is_active() : 0;
+            if (debug_menu_is_open() || (auto_now && !auto_was_on))
+                auto_t0 = GetTickCount();
+            auto_was_on = auto_now;
+            if (auto_now && !debug_menu_is_open() &&
+                (int)(GetTickCount() - auto_t0) >= port_auto_speed_ms())
+                break;
+        }
+#endif
 
         blink = (WORD)((blink + 1) & 7);
         auto_timer++;

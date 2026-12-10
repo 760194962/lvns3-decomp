@@ -49,11 +49,20 @@ enum {
     DBG_ACT_STAFF_LYRICS
 };
 
-#define DBG_ITEM_COUNT 10
+enum {
+    DBG_VIEW_DEBUG = 0,
+    DBG_VIEW_SETTINGS,
+    DBG_VIEW_CONTROLS
+};
+
+#define DBG_ITEM_COUNT      10
+#define SET_ITEM_COUNT      6
+#define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
+static int  s_view           = DBG_VIEW_DEBUG;
 static int  s_cur            = 0;
-static int  s_force_skip     = 1; /* default ON: holding Ctrl / L / R always skips */
+static int  s_capturing      = 0;
 static int  s_auto_skip_all  = 0;
 static int  s_bookmark_sel   = 0;
 static WORD s_jump_scn       = 0x0001;
@@ -62,6 +71,21 @@ static int  s_trans_sel      = 21;
 static int  s_fx_sel         = 0;
 static int  s_pending_action = DBG_ACT_NONE;
 static char s_status_msg[64] = "";
+
+static const char *const s_scale_names[3] = {
+    "4:3 FIT (SMOOTH)",
+    "4:3 FIT (SHARP)",
+    "INTEGER (PIXEL)"
+};
+
+static const char *const s_act_names[PORT_ACT_COUNT] = {
+    "CONFIRM / OK",
+    "HIDE TEXT / BACK",
+    "GAME MENU",
+    "BACKLOG / LOG",
+    "AUTO-READ",
+    "HOLD TO SKIP"
+};
 
 typedef struct DbgBookmark {
     WORD        scn;
@@ -257,19 +281,47 @@ static WORD step_valid_scn(WORD cur, int delta)
     return cur;
 }
 
+static int current_item_count(void)
+{
+    if (s_view == DBG_VIEW_SETTINGS) return SET_ITEM_COUNT;
+    if (s_view == DBG_VIEW_CONTROLS) return CTRL_ITEM_COUNT;
+    return DBG_ITEM_COUNT;
+}
+
 int debug_menu_is_open(void)          { return s_open; }
-int debug_force_skip_enabled(void)    { return s_force_skip; }
+int debug_menu_is_capturing(void)     { return s_open && s_view == DBG_VIEW_CONTROLS && s_capturing; }
+int debug_force_skip_enabled(void)    { return port_get_force_skip(); }
 int debug_auto_skip_all_enabled(void) { return s_auto_skip_all; }
+
+void debug_menu_open_settings(void)
+{
+    if (s_open) {
+        s_open = 0;
+        s_capturing = 0;
+        return;
+    }
+    s_open = 1;
+    s_view = DBG_VIEW_SETTINGS;
+    s_cur = 0;
+    s_capturing = 0;
+    s_status_msg[0] = '\0';
+}
 
 void debug_menu_toggle(void)
 {
-    s_open = !s_open;
     if (s_open) {
-        if (g_script_num != 0xFFFF && g_script_num <= 0x0AFF && scn_exists_in_pak(g_script_num))
-            s_jump_scn = g_script_num;
-        s_weather_sel = g_weather < 10 ? g_weather : 0;
-        s_status_msg[0] = '\0';
+        s_open = 0;
+        s_capturing = 0;
+        return;
     }
+    s_open = 1;
+    s_view = DBG_VIEW_DEBUG;
+    s_cur = 0;
+    s_capturing = 0;
+    if (g_script_num != 0xFFFF && g_script_num <= 0x0AFF && scn_exists_in_pak(g_script_num))
+        s_jump_scn = g_script_num;
+    s_weather_sel = g_weather < 10 ? g_weather : 0;
+    s_status_msg[0] = '\0';
 }
 
 static void queue_ingame_action(int act, const char *label)
@@ -282,12 +334,122 @@ static void queue_ingame_action(int act, const char *label)
     g_script_stop = 2; /* cleanly unwinds msg_run / script_run to game_start_menu */
     g_skip = 0;
     s_open = 0;
+    s_capturing = 0;
     snprintf(s_status_msg, sizeof s_status_msg, "%s", label);
+}
+
+int debug_menu_capture_pad(int sdl_btn)
+{
+    if (!debug_menu_is_capturing())
+        return 0;
+    s_capturing = 0;
+    /* Keep menu/navigation buttons reserved so the user cannot lock themselves out */
+    if (sdl_btn < 0 || sdl_btn == 4 || sdl_btn == 6 ||
+        (sdl_btn >= 11 && sdl_btn <= 14)) { /* BACK, START, DPAD_* */
+        snprintf(s_status_msg, sizeof s_status_msg, "REBIND CANCELLED");
+        return 1;
+    }
+    if (s_cur >= 0 && s_cur < PORT_ACT_COUNT) {
+        port_set_pad_bind(s_cur, sdl_btn);
+        snprintf(s_status_msg, sizeof s_status_msg, "%s -> PAD:%s",
+                 s_act_names[s_cur], port_pad_btn_name(sdl_btn));
+    }
+    return 1;
+}
+
+int debug_menu_capture_key(int sdl_scancode)
+{
+    if (!debug_menu_is_capturing())
+        return 0;
+    s_capturing = 0;
+    if (sdl_scancode == 41 || sdl_scancode == 58 || sdl_scancode == 66 ||
+        (sdl_scancode >= 79 && sdl_scancode <= 82)) { /* ESC, F1, F9, arrows */
+        snprintf(s_status_msg, sizeof s_status_msg, "REBIND CANCELLED");
+        return 1;
+    }
+    if (s_cur >= 0 && s_cur < PORT_ACT_COUNT) {
+        port_set_key_bind(s_cur, sdl_scancode);
+        snprintf(s_status_msg, sizeof s_status_msg, "%s -> KEY:%s",
+                 s_act_names[s_cur], port_key_name(sdl_scancode));
+    }
+    return 1;
+}
+
+static void settings_input(int action)
+{
+    int n = current_item_count();
+    switch (action) {
+    case 0: s_cur = (s_cur + n - 1) % n; break;
+    case 1: s_cur = (s_cur + 1) % n; break;
+    case 2:
+    case 3:
+    case 6:
+    case 7: {
+        int step = (action == 2) ? -1 : (action == 3) ? 1 : (action == 6) ? -4 : 4;
+        if (s_view == DBG_VIEW_SETTINGS) {
+            if (s_cur == 0) {
+                port_set_bgm_vol(port_get_bgm_vol() + step * 5);
+            } else if (s_cur == 1) {
+                port_set_se_vol(port_get_se_vol() + step * 5);
+            } else if (s_cur == 2) {
+                int ms = port_auto_speed_ms() + ((action == 2 || action == 6) ? -500 : 500);
+                port_auto_set_speed_ms(ms);
+            } else if (s_cur == 3) {
+                port_set_force_skip(!port_get_force_skip());
+            } else if (s_cur == 4) {
+                int m = (port_get_scale_mode() + (step > 0 ? 1 : 2)) % 3;
+                port_set_scale_mode(m);
+            }
+        }
+        break;
+    }
+    case 4:
+        if (s_view == DBG_VIEW_SETTINGS) {
+            if (s_cur == 3) {
+                port_set_force_skip(!port_get_force_skip());
+            } else if (s_cur == 4) {
+                port_set_scale_mode((port_get_scale_mode() + 1) % 3);
+            } else if (s_cur == 5) {
+                s_view = DBG_VIEW_CONTROLS;
+                s_cur = 0;
+                s_capturing = 0;
+                s_status_msg[0] = '\0';
+            }
+        } else if (s_view == DBG_VIEW_CONTROLS) {
+            if (s_cur < PORT_ACT_COUNT) {
+                s_capturing = 1;
+                snprintf(s_status_msg, sizeof s_status_msg, "PRESS NEW BUTTON/KEY (+ OR ESC=CANCEL)");
+            } else if (s_cur == PORT_ACT_COUNT) {
+                port_reset_binds();
+                snprintf(s_status_msg, sizeof s_status_msg, "CONTROLS RESET TO DEFAULTS");
+            } else {
+                s_view = DBG_VIEW_SETTINGS;
+                s_cur = 5;
+                s_status_msg[0] = '\0';
+            }
+        }
+        break;
+    case 5:
+        if (s_view == DBG_VIEW_CONTROLS) {
+            s_capturing = 0;
+            s_view = DBG_VIEW_SETTINGS;
+            s_cur = 5;
+            s_status_msg[0] = '\0';
+        } else {
+            s_open = 0;
+        }
+        break;
+    }
 }
 
 void debug_menu_input(int action)
 {
     if (!s_open) return;
+
+    if (s_view != DBG_VIEW_DEBUG) {
+        settings_input(action);
+        return;
+    }
 
     switch (action) {
     case 0: /* up */
@@ -302,7 +464,7 @@ void debug_menu_input(int action)
     case 7: /* page +16 */ {
         int dir = (action == 2) ? -1 : (action == 3) ? 1 : (action == 6) ? -16 : 16;
         if (s_cur == 0) {
-            s_force_skip = !s_force_skip;
+            port_set_force_skip(!port_get_force_skip());
         } else if (s_cur == 1) {
             s_auto_skip_all = !s_auto_skip_all;
             g_auto_skip = s_auto_skip_all ? 1 : 0;
@@ -328,7 +490,7 @@ void debug_menu_input(int action)
     case 4: /* ok / execute */
         switch (s_cur) {
         case 0:
-            s_force_skip = !s_force_skip;
+            port_set_force_skip(!port_get_force_skip());
             break;
         case 1:
             s_auto_skip_all = !s_auto_skip_all;
@@ -478,12 +640,22 @@ static void draw_str_2x(uint32_t *argb, int w, int h, int x, int y, const char *
     }
 }
 
+void debug_menu_draw_auto_badge(uint32_t *argb, int w, int h)
+{
+    if (!argb || w < 80 || h < 32)
+        return;
+    draw_rect_blend(argb, w, h, w - 76, 8, w - 10, 28, 0x00101828u, 192);
+    draw_rect_blend(argb, w, h, w - 76, 8, w - 10, 9, 0x00FF88AAu, 220);
+    draw_rect_blend(argb, w, h, w - 76, 27, w - 10, 28, 0x00FF88AAu, 220);
+    draw_str_2x(argb, w, h, w - 67, 11, "AUTO", 0xFFFFB8D0u);
+}
+
 void debug_menu_draw(uint32_t *argb, int w, int h)
 {
     char hdr[80];
     char scn_desc[48];
     char lines[DBG_ITEM_COUNT][80];
-    int i;
+    int count, i;
 
     if (!s_open || !argb)
         return;
@@ -495,7 +667,79 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
     draw_rect_blend(argb, w, h, 24, 24, 26, h - 24, 0x0066CCFFu, 256);
     draw_rect_blend(argb, w, h, w - 26, 24, w - 24, h - 24, 0x0066CCFFu, 256);
 
-    draw_str_2x(argb, w, h, 40, 36, "LVNS3 DEBUG MENU (F9 / ZL+ZR)", 0xFF66DDFFu);
+    if (s_view == DBG_VIEW_SETTINGS) {
+        int ms = port_auto_speed_ms();
+        int sm = port_get_scale_mode();
+        if (sm < 0 || sm > 2) sm = 0;
+
+        draw_str_2x(argb, w, h, 40, 36, "PORT SETTINGS (+ / F1)", 0xFF66DDFFu);
+        snprintf(hdr, sizeof hdr, "BGM:%3d%%  SE:%3d%%  AUTO:%s (%d.%dS)",
+                 port_get_bgm_vol(), port_get_se_vol(),
+                 port_auto_is_active() ? "ON" : "OFF", ms / 1000, (ms % 1000) / 100);
+        draw_str_2x(argb, w, h, 40, 58, hdr, 0xFFCCCCCCu);
+
+        snprintf(lines[0], sizeof lines[0], "BGM VOLUME  : <%3d%%>", port_get_bgm_vol());
+        snprintf(lines[1], sizeof lines[1], "SE VOLUME   : <%3d%%>", port_get_se_vol());
+        snprintf(lines[2], sizeof lines[2], "AUTO SPEED  : <%d.%d SEC>", ms / 1000, (ms % 1000) / 100);
+        snprintf(lines[3], sizeof lines[3], "SKIP MODE   : <%s>", port_get_force_skip() ? "ALL (UNREAD OK)" : "SEEN ONLY");
+        snprintf(lines[4], sizeof lines[4], "SCALE MODE  : <%s>", s_scale_names[sm]);
+        snprintf(lines[5], sizeof lines[5], "CONTROLS    : [CONFIGURE]");
+        count = SET_ITEM_COUNT;
+
+        for (i = 0; i < count; i++) {
+            int y = 96 + i * 32;
+            if (i == s_cur) {
+                draw_rect_blend(argb, w, h, 34, y - 4, w - 34, y + 18, 0x00225588u, 220);
+                draw_str_2x(argb, w, h, 40, y, ">", 0xFFFFFF66u);
+            }
+            draw_str_2x(argb, w, h, 56, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
+        }
+        if (s_status_msg[0])
+            draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
+        draw_str_2x(argb, w, h, 40, h - 48, "UP/DN:SEL LT/RT:ADJ OK:GO B/+:CLOSE", 0xFF88AABBu);
+        return;
+    }
+
+    if (s_view == DBG_VIEW_CONTROLS) {
+        draw_str_2x(argb, w, h, 40, 36, "CONTROLS CONFIG", 0xFF66DDFFu);
+        draw_str_2x(argb, w, h, 40, 58,
+                    s_capturing ? "PRESS BUTTON OR KEY (+ / ESC=CANCEL)" : "PRESS A/ENTER TO REBIND SELECTED ACTION",
+                    s_capturing ? 0xFFFFDD66u : 0xFFCCCCCCu);
+
+        for (i = 0; i < PORT_ACT_COUNT; i++) {
+            if (s_capturing && i == s_cur) {
+                snprintf(lines[i], sizeof lines[i], "%-16s : [PRESS INPUT...]", s_act_names[i]);
+            } else {
+#ifdef __SWITCH__
+                snprintf(lines[i], sizeof lines[i], "%-16s : [PAD: %-4s]",
+                         s_act_names[i], port_pad_btn_name(port_get_pad_bind(i)));
+#else
+                snprintf(lines[i], sizeof lines[i], "%-16s : [%-6s / PAD:%-3s]",
+                         s_act_names[i], port_key_name(port_get_key_bind(i)),
+                         port_pad_btn_name(port_get_pad_bind(i)));
+#endif
+            }
+        }
+        snprintf(lines[6], sizeof lines[6], "RESET DEFAULTS   : [PRESS OK]");
+        snprintf(lines[7], sizeof lines[7], "BACK TO SETTINGS");
+        count = CTRL_ITEM_COUNT;
+
+        for (i = 0; i < count; i++) {
+            int y = 90 + i * 30;
+            if (i == s_cur) {
+                uint32_t bgcol = s_capturing ? 0x00663355u : 0x00225588u;
+                draw_rect_blend(argb, w, h, 34, y - 4, w - 34, y + 18, bgcol, 220);
+                draw_str_2x(argb, w, h, 40, y, ">", 0xFFFFFF66u);
+            }
+            draw_str_2x(argb, w, h, 56, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
+        }
+        if (s_status_msg[0])
+            draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
+        draw_str_2x(argb, w, h, 40, h - 48, "OK:REBIND  B:BACK  + OR F1:CLOSE", 0xFF88AABBu);
+        return;
+    }
+
+    draw_str_2x(argb, w, h, 40, 36, "LVNS3 DEBUG MENU (F9 / ZL+ZR++)", 0xFF66DDFFu);
 
     snprintf(hdr, sizeof hdr, "MODE:%u SCN:%04X POS:%04X BG:%02X BGM:%02X",
              (unsigned)g_game_mode, (unsigned)g_script_num, (unsigned)g_script_pos,
@@ -504,7 +748,7 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
 
     describe_scn(s_jump_scn, scn_desc, sizeof scn_desc);
 
-    snprintf(lines[0], sizeof lines[0], "CTRL/LR FORCE SKIP : %s", s_force_skip ? "ON (UNREAD OK)" : "OFF (SEEN ONLY)");
+    snprintf(lines[0], sizeof lines[0], "CTRL/R FORCE SKIP  : %s", port_get_force_skip() ? "ON (UNREAD OK)" : "OFF (SEEN ONLY)");
     snprintf(lines[1], sizeof lines[1], "AUTO-SKIP ALL TEXT : %s", s_auto_skip_all ? "ON" : "OFF");
     snprintf(lines[2], sizeof lines[2], "NINOMAE RCLICK+    : %s", port_get_ninomae() ? "ON" : "OFF");
     snprintf(lines[3], sizeof lines[3], "BOOKMARK : <%s>", s_bookmarks[s_bookmark_sel].label);

@@ -26,4 +26,7 @@ void audio_se_stop(void);
 void audio_se_fadeout(int ms);
 int  audio_se_remaining_ms(void);             /* -1 when endless or stopped */
 
+void audio_set_bgm_volume(int pct);           /* 0..100 */
+void audio_set_se_volume(int pct);            /* 0..100 */
+
 #endif
