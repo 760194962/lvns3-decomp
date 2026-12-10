@@ -93,6 +93,11 @@ static WORD         s_rng_state = 0x1357;
 static BYTE         s_key_prev = 0;
 static int          s_ctrl_held = 0;
 static int          s_pad_skip_held = 0;
+/* Original menu 40030 "skip to next choice": g_skip latched to 1 until the
+ * game itself clears it (choice, unread text, click). While latched, the
+ * hold-to-skip release logic must not clear g_skip. */
+static int          s_skip_latched = 0;
+static int          s_zr_prev = 0;
 static int          s_bgm_vol = 100;
 static int          s_se_vol = 100;
 static int          s_auto_active = 0;
@@ -1147,6 +1152,17 @@ static void win_to_game_xy(int wx, int wy, WORD *gx, WORD *gy)
     *gy = (WORD)y;
 }
 
+/* Menu 40030 (WndProc, src/win32.c): "skip seen text up to the next choice".
+ * Original: if (g_game_mode == 4 && g_can_skip == 1) g_skip = 1; */
+static void port_skip_to_choice(void)
+{
+    if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled())) {
+        g_skip = 1;
+        s_skip_latched = 1;
+        s_auto_active = 0;
+    }
+}
+
 static void poll_keys_and_pad(void)
 {
     BYTE cur = 0;
@@ -1201,6 +1217,15 @@ static void poll_keys_and_pad(void)
                 cur |= INP_BACKLOG;
             s_pad_skip_held = SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_SKIP]) ? 1 : 0;
 
+            /* ZR tap (without ZL, so ZL+ZR+Plus stays free) = skip to next choice */
+            {
+                int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+                int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
+                if (zr && !s_zr_prev && !zl)
+                    port_skip_to_choice();
+                s_zr_prev = zr;
+            }
+
             if ((abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
                 int nx = (int)g_mouse_x + (abs(lx) > 6000 ? lx / 4500 : 0);
                 int ny = (int)g_mouse_y + (abs(ly) > 6000 ? ly / 4500 : 0);
@@ -1219,11 +1244,13 @@ static void poll_keys_and_pad(void)
             g_auto_skip = 1;
             g_can_skip = 1;
         }
+        if (s_skip_latched && g_skip != 1)
+            s_skip_latched = 0;   /* game cleared it: choice / unread / click */
         skip_now = s_ctrl_held || s_pad_skip_held;
         if (skip_now) {
             if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled()))
                 g_skip = 1;
-        } else if (g_skip == 1 && !s_headless) {
+        } else if (g_skip == 1 && !s_headless && !s_skip_latched) {
             /* Release Ctrl/R skip cleanly when no longer held */
             g_skip = 0;
         }
@@ -1424,6 +1451,8 @@ void pump_messages(void)
                 } else if (ev.key.keysym.sym == SDLK_F11 ||
                     (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))
                     toggle_fullscreen();
+                else if (ev.key.keysym.sym == SDLK_TAB)
+                    port_skip_to_choice();
                 else if (ev.key.keysym.sym == SDLK_F2) {
                     g_auto_skip = g_auto_skip ? 0 : 1;
                     cfg_save();
