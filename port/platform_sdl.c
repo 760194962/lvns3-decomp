@@ -1160,10 +1160,15 @@ static void poll_keys_and_pad(void)
 
     if (!s_headless) {
         const Uint8 *ks = SDL_GetKeyboardState(NULL);
+        static int s_prev_in_dlg = 0;
         if (debug_menu_is_open()) {
             g_key_state = 0;
-            s_key_prev = 0;
+            s_key_prev = 0xFF;
             return;
+        }
+        if (g_port_in_dialogue != s_prev_in_dlg) {
+            s_prev_in_dlg = g_port_in_dialogue;
+            s_key_prev = 0xFF;
         }
         if (ks) {
             if (ks[SDL_SCANCODE_UP])     cur |= INP_UP;
