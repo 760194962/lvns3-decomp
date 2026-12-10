@@ -575,8 +575,6 @@ static void render_vram_to_argb(void)
 
     if (debug_menu_is_open())
         debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
-    else if (s_auto_active && g_game_mode == 4 && g_disp_state != DISP_NORMAL)
-        debug_menu_draw_auto_badge(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
 
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
@@ -762,8 +760,6 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
     }
     if (debug_menu_is_open())
         debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
-    else if (s_auto_active && g_game_mode == 4 && g_disp_state != DISP_NORMAL)
-        debug_menu_draw_auto_badge(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
 
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
