@@ -696,7 +696,7 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         }
         if (s_status_msg[0])
             draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
-        draw_str_2x(argb, w, h, 40, h - 48, "UP/DN:SEL LT/RT:ADJ OK:GO B/+:CLOSE", 0xFF88AABBu);
+        draw_str_2x(argb, w, h, 40, h - 48, "UP/DOWN:SEL LEFT/RIGHT:ADJ OK:GO B/+:CLOSE", 0xFF88AABBu);
         return;
     }
 
@@ -739,7 +739,7 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         return;
     }
 
-    draw_str_2x(argb, w, h, 40, 36, "LVNS3 DEBUG MENU (F9 / ZL+ZR++)", 0xFF66DDFFu);
+    draw_str_2x(argb, w, h, 40, 36, "LVNS3 DEBUG MENU (F9 / ZL+ZR+PLUS)", 0xFF66DDFFu);
 
     snprintf(hdr, sizeof hdr, "MODE:%u SCN:%04X POS:%04X BG:%02X BGM:%02X",
              (unsigned)g_game_mode, (unsigned)g_script_num, (unsigned)g_script_pos,
@@ -771,5 +771,5 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
     if (s_status_msg[0])
         draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
 
-    draw_str_2x(argb, w, h, 40, h - 48, "UP/DN:SEL LT/RT:VAL PGUP/DN:+-16 OK:GO", 0xFF88AABBu);
+    draw_str_2x(argb, w, h, 40, h - 48, "UP/DOWN:SEL LEFT/RIGHT:VAL L/R:+-16 OK:GO", 0xFF88AABBu);
 }
