@@ -66,9 +66,10 @@ sixth item positioned by its own B9/BA codes at (416, 252) that opens the
 music room (0x406C70). A timeout (-1) replays the opening.
 
 0x406490: choose a slot (0x414C30). A used slot offers 続きから/初めから
-(0x429150, a third item when every ending is seen); an empty one or
-初めから starts a new game: CD track 4 (music 2), background 11, petals 4,
-trans_in(0), 300 ms, dim, name entry, trans_out(0), script 0000.
+(0x429150, a third item when every ending is seen). An empty slot starts a
+new game with name entry: CD track 4 (music 2), background 11, petals 4,
+trans_in(0), 300 ms, dim, name entry, trans_out(0), script 0000. 初めから on a
+used slot keeps the bookmark's names and goes straight to script 0000.
 
 ## Name entry (0x41F840)
 

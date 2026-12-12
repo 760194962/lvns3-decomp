@@ -788,14 +788,12 @@ WORD game_start_menu(void)
                     mode = 1;
                     pick_done = 1;
                 } else {
+                    /* Restart from a used bookmark: the names it holds are
+                     * kept, so no name entry. */
                     save_inherit_flags();
-                    if (sel == 2) {
+                    if (sel == 2)
                         mode = 2;
-                        pick_done = 1;
-                    } else {
-                        do_names = 1;
-                        pick_done = 1;
-                    }
+                    pick_done = 1;
                 }
             } else {
                 if (ok == 1) {
