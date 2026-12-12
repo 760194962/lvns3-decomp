@@ -219,7 +219,7 @@ static void trans_tiles_random(int out)
     BYTE used[1200];
     BYTE *dst, *src;
     BYTE w;
-    int i, batch = 0;
+    int i;
     DWORD t0;
 
     memset(used, 0, sizeof used);
@@ -245,12 +245,11 @@ static void trans_tiles_random(int out)
         ty = idx / 40;
         copy_tile16(dst, src, tx, ty);
         rect_expand(&g_dirty_rect, tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16);
-        if (++batch >= 30) {
+        if (!(i & 31)) {
             blit_step(w, &g_dirty_rect);
-            wait_since(t0, 2);
+            wait_since(t0, 1);
             t0 = tick();
             rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
-            batch = 0;
         }
     }
     mem_unlock(g_front_buffer);
@@ -895,11 +894,13 @@ static void trans_random_lines(int out)
 void trans_out_18(void) { trans_random_lines(1); } /* 0x40AE30 */
 void trans_in_18(void)  { trans_random_lines(0); } /* 0x41BFC0 */
 
-/* 0x40B000: out 19: 640 1-px vertical columns accelerating downward off screen to black. */
+/* 0x40B000: out 19: 640 1-px vertical columns accelerating downward off screen to black.
+ * Each frame moves only 40 random columns out of every group of 80. */
 void trans_out_19(void)
 {
     WORD col_y[LVNS3_WIDTH];
     WORD col_vy[LVNS3_WIDTH];
+    BYTE moved[LVNS3_WIDTH];
     BYTE *front;
     int i, active;
 
@@ -908,23 +909,38 @@ void trans_out_19(void)
     front = DIB_PIX(g_front_buffer);
 
     do {
-        DWORD t0 = tick();
-        int x, y;
+        DWORD t0;
+        int group, k;
         active = 0;
         random_byte(1);
-        for (x = 0; x < LVNS3_WIDTH; x++) {
-            if (col_y[x] < LVNS3_HEIGHT) {
-                int step = col_vy[x] + ((random_byte(2) * 4) >> 8);
-                int ny = col_y[x] + step;
-                if (ny > LVNS3_HEIGHT) ny = LVNS3_HEIGHT;
-                for (y = LVNS3_HEIGHT - 1; y >= ny; y--)
-                    front[(LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH + x] =
-                        front[(LVNS3_HEIGHT - 1 - (y - step)) * LVNS3_WIDTH + x];
-                for (y = col_y[x]; y < ny; y++)
-                    front[(LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH + x] = PAL_TEXT_BLACK;
-                col_y[x] = (WORD)ny;
-                col_vy[x]++;
-                if (ny < LVNS3_HEIGHT) active = 1;
+        t0 = tick();
+        memset(moved, 0, sizeof moved);
+        for (group = 0; group < LVNS3_WIDTH; group += 80) {
+            for (k = 0; k < 40; k++) {
+                int r = (random_byte(2) * 80) >> 8;
+                int tries;
+                for (tries = 0; tries < 80; tries++, r = (r + 7) % 80) {
+                    int x = group + r;
+                    BYTE *col = front + x;
+                    int step, rem, row;
+
+                    if (moved[x] || col_y[x] >= LVNS3_HEIGHT)
+                        continue;
+                    moved[x] = 1;
+                    step = col_vy[x];
+                    col_y[x] = (WORD)(col_y[x] + step);
+                    col_vy[x] = (WORD)(col_vy[x] + ((random_byte(2) * 4) >> 8));
+                    rem = LVNS3_HEIGHT - col_y[x];
+                    /* bottom-up DIB: row 0 is the bottom scanline */
+                    for (row = 0; row < rem; row++)
+                        col[row * LVNS3_WIDTH] = col[(row + step) * LVNS3_WIDTH];
+                    if (rem < 0)
+                        row = 0;
+                    for (i = 0; i < step; i++, row++)
+                        col[row * LVNS3_WIDTH] = PAL_TEXT_BLACK;
+                    active = 1;
+                    break;
+                }
             }
         }
         blit_back_to_front(NULL);
