@@ -15,7 +15,7 @@ TARGET      := lvns3-nx
 BUILD       := build-switch
 INCLUDES    := port src
 APP_TITLE   := Ｔｏ Ｈｅａｒｔ
-APP_AUTHOR  := 760194962
+APP_AUTHOR  := Leaf
 APP_VERSION := 1.0.0
 
 GAME_CFILES := pak_img.c gfx.c trans.c text.c script.c msg.c save.c \
