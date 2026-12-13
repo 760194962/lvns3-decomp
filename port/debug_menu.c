@@ -677,7 +677,7 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         snprintf(lines[1], sizeof lines[1], "SE VOLUME   : <%3d%%>", port_get_se_vol());
         snprintf(lines[2], sizeof lines[2], "AUTO SPEED  : <%d.%d SEC>", ms / 1000, (ms % 1000) / 100);
         snprintf(lines[3], sizeof lines[3], "SKIP MODE   : <%s>", port_get_force_skip() ? "ALL (UNREAD OK)" : "SEEN ONLY");
-        snprintf(lines[4], sizeof lines[4], "AUTO SKIP   : <%s>", port_get_auto_skip() ? "READ TEXT" : "OFF");
+        snprintf(lines[4], sizeof lines[4], "SEEN TEXT   : <%s>", port_get_auto_skip() ? "FAST" : "NORMAL");
         snprintf(lines[5], sizeof lines[5], "SCALE MODE  : <%s>", s_scale_names[sm]);
         snprintf(lines[6], sizeof lines[6], "CONTROLS    : [CONFIGURE]");
         count = SET_ITEM_COUNT;
