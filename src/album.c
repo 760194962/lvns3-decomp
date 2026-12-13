@@ -631,8 +631,13 @@ int album_viewer(void)
                         if (album_info(&idx)) { shown = 0; stay_menu = 0; show_back(); }
                         break;
                     case 3:
+                    {
+                        /* a changed setting redraws the picture at once */
+                        BYTE was = g_album_date_hide;
                         album_date_setting();
+                        if (g_album_date_hide != was) { shown = 0; stay_menu = 0; }
                         break;
+                    }
                     case 4:
                         if (confirm_dialog(g_str_alb_del_q)) {
                             int k;
