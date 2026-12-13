@@ -1,6 +1,6 @@
 # lvns3-decomp
 
-A readable decompilation of **`LVNS3.EXE`**, the engine of **ToHeart** (Leaf, 1997,
+A readable decompilation of **`LVNS3.EXE`**, the engine of **To Heart** (Leaf, 1997,
 Windows 95, CD-ROM release), for people who want to understand, preserve or
 reimplement it.
 
