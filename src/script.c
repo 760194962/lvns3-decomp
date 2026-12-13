@@ -23,6 +23,10 @@ extern BYTE       g_4324f9;          /* 0x4324F9 cleared on scenario load with r
 extern DWORD      g_cd_state;        /* 0x434880 0 stopped, 1 playing, 2 finish           */
 extern DWORD      g_op21_clock;      /* 0x43DCA8 GetTickCount base for bytecode 21 08     */
 
+#ifdef LVNS3_PORT
+int port_get_force_skip(void);       /* port/platform_sdl.c */
+#endif
+
 /* Cross-module prototypes */
 void    cd_play(BYTE n, int loop);                                   /* 0x401230 */
 void    cd_stop(void);                                               /* 0x401490 */
@@ -142,6 +146,10 @@ void script_load(WORD script_num, int reset_pos)
         EnableMenuItem(GetMenu(g_hwnd), 40030, MF_BYCOMMAND | MF_GRAYED | MF_DISABLED);
         DrawMenuBar(g_hwnd);
         g_can_skip = 0;
+#ifdef LVNS3_PORT
+        /* with forced skip on, a running skip carries into unread scenes */
+        if (!port_get_force_skip())
+#endif
         g_skip = 0;
     } else {
         EnableMenuItem(GetMenu(g_hwnd), 40030, MF_BYCOMMAND | MF_ENABLED);

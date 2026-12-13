@@ -55,15 +55,14 @@ enum {
     DBG_VIEW_CONTROLS
 };
 
-#define DBG_ITEM_COUNT      10
-#define SET_ITEM_COUNT      6
+#define DBG_ITEM_COUNT      8
+#define SET_ITEM_COUNT      7
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
 static int  s_view           = DBG_VIEW_DEBUG;
 static int  s_cur            = 0;
 static int  s_capturing      = 0;
-static int  s_auto_skip_all  = 0;
 static int  s_bookmark_sel   = 0;
 static WORD s_jump_scn       = 0x0001;
 static int  s_weather_sel    = 0;
@@ -84,7 +83,7 @@ static const char *const s_act_names[PORT_ACT_COUNT] = {
     "GAME MENU",
     "BACKLOG / LOG",
     "AUTO-READ",
-    "HOLD TO SKIP"
+    "SKIP (ZR=HOLD)"
 };
 
 typedef struct DbgBookmark {
@@ -291,7 +290,6 @@ static int current_item_count(void)
 int debug_menu_is_open(void)          { return s_open; }
 int debug_menu_is_capturing(void)     { return s_open && s_view == DBG_VIEW_CONTROLS && s_capturing; }
 int debug_force_skip_enabled(void)    { return port_get_force_skip(); }
-int debug_auto_skip_all_enabled(void) { return s_auto_skip_all; }
 
 void debug_menu_open_settings(void)
 {
@@ -397,6 +395,8 @@ static void settings_input(int action)
             } else if (s_cur == 3) {
                 port_set_force_skip(!port_get_force_skip());
             } else if (s_cur == 4) {
+                port_set_auto_skip(!port_get_auto_skip());
+            } else if (s_cur == 5) {
                 int m = (port_get_scale_mode() + (step > 0 ? 1 : 2)) % 3;
                 port_set_scale_mode(m);
             }
@@ -408,8 +408,10 @@ static void settings_input(int action)
             if (s_cur == 3) {
                 port_set_force_skip(!port_get_force_skip());
             } else if (s_cur == 4) {
-                port_set_scale_mode((port_get_scale_mode() + 1) % 3);
+                port_set_auto_skip(!port_get_auto_skip());
             } else if (s_cur == 5) {
+                port_set_scale_mode((port_get_scale_mode() + 1) % 3);
+            } else if (s_cur == 6) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
                 s_capturing = 0;
@@ -424,7 +426,7 @@ static void settings_input(int action)
                 snprintf(s_status_msg, sizeof s_status_msg, "CONTROLS RESET TO DEFAULTS");
             } else {
                 s_view = DBG_VIEW_SETTINGS;
-                s_cur = 5;
+                s_cur = 6;
                 s_status_msg[0] = '\0';
             }
         }
@@ -433,7 +435,7 @@ static void settings_input(int action)
         if (s_view == DBG_VIEW_CONTROLS) {
             s_capturing = 0;
             s_view = DBG_VIEW_SETTINGS;
-            s_cur = 5;
+            s_cur = 6;
             s_status_msg[0] = '\0';
         } else {
             s_open = 0;
@@ -464,70 +466,56 @@ void debug_menu_input(int action)
     case 7: /* page +16 */ {
         int dir = (action == 2) ? -1 : (action == 3) ? 1 : (action == 6) ? -16 : 16;
         if (s_cur == 0) {
-            port_set_force_skip(!port_get_force_skip());
-        } else if (s_cur == 1) {
-            s_auto_skip_all = !s_auto_skip_all;
-            g_auto_skip = s_auto_skip_all ? 1 : 0;
-            if (s_auto_skip_all) g_can_skip = 1;
-        } else if (s_cur == 2) {
             int nv = !port_get_ninomae();
             port_set_ninomae(nv);
             g_ninomae = (BYTE)nv;
-        } else if (s_cur == 3) {
+        } else if (s_cur == 1) {
             s_bookmark_sel = (s_bookmark_sel + (dir > 0 ? 1 : DBG_BOOKMARK_COUNT - 1)) % DBG_BOOKMARK_COUNT;
             s_jump_scn = s_bookmarks[s_bookmark_sel].scn;
-        } else if (s_cur == 4) {
+        } else if (s_cur == 2) {
             s_jump_scn = step_valid_scn(s_jump_scn, dir);
-        } else if (s_cur == 5) {
+        } else if (s_cur == 3) {
             s_weather_sel = (s_weather_sel + (dir > 0 ? 1 : 9)) % 10;
-        } else if (s_cur == 6) {
+        } else if (s_cur == 4) {
             s_trans_sel = (s_trans_sel + (dir > 0 ? 1 : 31)) % 32;
-        } else if (s_cur == 7) {
+        } else if (s_cur == 5) {
             s_fx_sel = (s_fx_sel + (dir > 0 ? 1 : 4)) % 5;
         }
         break;
     }
     case 4: /* ok / execute */
         switch (s_cur) {
-        case 0:
-            port_set_force_skip(!port_get_force_skip());
-            break;
-        case 1:
-            s_auto_skip_all = !s_auto_skip_all;
-            g_auto_skip = s_auto_skip_all ? 1 : 0;
-            if (s_auto_skip_all) g_can_skip = 1;
-            break;
-        case 2: {
+        case 0: {
             int nv = !port_get_ninomae();
             port_set_ninomae(nv);
             g_ninomae = (BYTE)nv;
             break;
         }
-        case 3:
+        case 1:
             s_jump_scn = s_bookmarks[s_bookmark_sel].scn;
             queue_ingame_action(DBG_ACT_JUMP_SCN, "JUMPING BOOKMARK");
             break;
-        case 4:
+        case 2:
             if (!scn_exists_in_pak(s_jump_scn)) {
                 snprintf(s_status_msg, sizeof s_status_msg, "SCN %04X NOT IN PAK", (unsigned)s_jump_scn);
             } else {
                 queue_ingame_action(DBG_ACT_JUMP_SCN, "JUMPING SCENARIO");
             }
             break;
-        case 5:
+        case 3:
             weather_set((BYTE)s_weather_sel);
             snprintf(s_status_msg, sizeof s_status_msg, "WEATHER SET TO %s", s_weather_names[s_weather_sel]);
             break;
-        case 6:
+        case 4:
             queue_ingame_action(DBG_ACT_TRANS, "RUNNING TRANSITION");
             break;
-        case 7:
+        case 5:
             queue_ingame_action(DBG_ACT_FX, "RUNNING FX");
             break;
-        case 8:
+        case 6:
             queue_ingame_action(DBG_ACT_STAFF_CREDITS, "STAFF CREDITS");
             break;
-        case 9:
+        case 7:
             queue_ingame_action(DBG_ACT_STAFF_LYRICS, "STAFF LYRICS");
             break;
         }
@@ -689,8 +677,9 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         snprintf(lines[1], sizeof lines[1], "SE VOLUME   : <%3d%%>", port_get_se_vol());
         snprintf(lines[2], sizeof lines[2], "AUTO SPEED  : <%d.%d SEC>", ms / 1000, (ms % 1000) / 100);
         snprintf(lines[3], sizeof lines[3], "SKIP MODE   : <%s>", port_get_force_skip() ? "ALL (UNREAD OK)" : "SEEN ONLY");
-        snprintf(lines[4], sizeof lines[4], "SCALE MODE  : <%s>", s_scale_names[sm]);
-        snprintf(lines[5], sizeof lines[5], "CONTROLS    : [CONFIGURE]");
+        snprintf(lines[4], sizeof lines[4], "AUTO SKIP   : <%s>", port_get_auto_skip() ? "READ TEXT" : "OFF");
+        snprintf(lines[5], sizeof lines[5], "SCALE MODE  : <%s>", s_scale_names[sm]);
+        snprintf(lines[6], sizeof lines[6], "CONTROLS    : [CONFIGURE]");
         count = SET_ITEM_COUNT;
 
         for (i = 0; i < count; i++) {
@@ -755,16 +744,14 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
 
     describe_scn(s_jump_scn, scn_desc, sizeof scn_desc);
 
-    snprintf(lines[0], sizeof lines[0], "CTRL/R FORCE SKIP  : %s", port_get_force_skip() ? "ON (UNREAD OK)" : "OFF (SEEN ONLY)");
-    snprintf(lines[1], sizeof lines[1], "AUTO-SKIP ALL TEXT : %s", s_auto_skip_all ? "ON" : "OFF");
-    snprintf(lines[2], sizeof lines[2], "NINOMAE RCLICK+    : %s", port_get_ninomae() ? "ON" : "OFF");
-    snprintf(lines[3], sizeof lines[3], "BOOKMARK : <%s>", s_bookmarks[s_bookmark_sel].label);
-    snprintf(lines[4], sizeof lines[4], "JUMP SCN : <%04X> %s", (unsigned)s_jump_scn, scn_desc);
-    snprintf(lines[5], sizeof lines[5], "WEATHER  : <%s> [GO]", s_weather_names[s_weather_sel]);
-    snprintf(lines[6], sizeof lines[6], "TRANS FX : <FX %02d> [GO]", s_trans_sel);
-    snprintf(lines[7], sizeof lines[7], "SPEC FX  : <%s> [GO]", s_fx_names[s_fx_sel]);
-    snprintf(lines[8], sizeof lines[8], "STAFF    : CREDITS [GO]");
-    snprintf(lines[9], sizeof lines[9], "STAFF    : LYRICS  [GO]");
+    snprintf(lines[0], sizeof lines[0], "NINOMAE RCLICK+    : %s", port_get_ninomae() ? "ON" : "OFF");
+    snprintf(lines[1], sizeof lines[1], "BOOKMARK : <%s>", s_bookmarks[s_bookmark_sel].label);
+    snprintf(lines[2], sizeof lines[2], "JUMP SCN : <%04X> %s", (unsigned)s_jump_scn, scn_desc);
+    snprintf(lines[3], sizeof lines[3], "WEATHER  : <%s> [GO]", s_weather_names[s_weather_sel]);
+    snprintf(lines[4], sizeof lines[4], "TRANS FX : <FX %02d> [GO]", s_trans_sel);
+    snprintf(lines[5], sizeof lines[5], "SPEC FX  : <%s> [GO]", s_fx_names[s_fx_sel]);
+    snprintf(lines[6], sizeof lines[6], "STAFF    : CREDITS [GO]");
+    snprintf(lines[7], sizeof lines[7], "STAFF    : LYRICS  [GO]");
 
     for (i = 0; i < DBG_ITEM_COUNT; i++) {
         int y = 90 + i * 28;

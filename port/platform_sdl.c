@@ -97,12 +97,14 @@ static int          s_pad_skip_held = 0;
  * game itself clears it (choice, unread text, click). While latched, the
  * hold-to-skip release logic must not clear g_skip. */
 static int          s_skip_latched = 0;
-static int          s_zr_prev = 0;
+static int          s_skipbtn_prev = 0;
+static BYTE         s_skip_swallow = 0; /* A/B that stopped a skip, still held */
+static BYTE         s_skip_keys_prev = 0;
 static int          s_bgm_vol = 100;
 static int          s_se_vol = 100;
 static int          s_auto_active = 0;
 static int          s_auto_speed_ms = 2000;
-static int          s_force_skip = 1;
+static int          s_force_skip = 0;
 static int          s_scale_mode = 0; /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
 static int          s_pad_bind[PORT_ACT_COUNT];
 static int          s_key_bind[PORT_ACT_COUNT];
@@ -970,6 +972,14 @@ void port_auto_set_speed_ms(int ms)
     cfg_save();
 }
 
+int port_get_auto_skip(void) { return g_auto_skip != 0; }
+void port_set_auto_skip(int on)
+{
+    g_auto_skip = on ? 1 : 0;
+    s_dirty_present = 1;
+    cfg_save();
+}
+
 int port_get_force_skip(void) { return s_force_skip; }
 void port_set_force_skip(int on)
 {
@@ -1152,10 +1162,21 @@ static void win_to_game_xy(int wx, int wy, WORD *gx, WORD *gy)
     *gy = (WORD)y;
 }
 
-/* Menu 40030 (WndProc, src/win32.c): "skip seen text up to the next choice".
- * Original: if (g_game_mode == 4 && g_can_skip == 1) g_skip = 1; */
-static void port_skip_to_choice(void)
+static void port_skip_stop(void)
 {
+    g_skip = 0;
+    s_skip_latched = 0;
+}
+
+/* Skip toggle (R / Tab), built on menu 40030 (WndProc, src/win32.c) "skip to
+ * the next choice": if (g_game_mode == 4 && g_can_skip == 1) g_skip = 1;
+ * A second press stops it. */
+static void port_toggle_skip(void)
+{
+    if (s_skip_latched && g_skip == 1) {
+        port_skip_stop();
+        return;
+    }
     if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled())) {
         g_skip = 1;
         s_skip_latched = 1;
@@ -1215,15 +1236,20 @@ static void poll_keys_and_pad(void)
                 cur |= INP_CANCEL;
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_BACKLOG]))
                 cur |= INP_BACKLOG;
-            s_pad_skip_held = SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_SKIP]) ? 1 : 0;
 
-            /* ZR tap (without ZL, so ZL+ZR+Plus stays free) = skip to next choice */
+            /* the bound button (R) toggles skipping */
+            {
+                int btn = SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_SKIP]) ? 1 : 0;
+                if (btn && !s_skipbtn_prev)
+                    port_toggle_skip();
+                s_skipbtn_prev = btn;
+            }
+
+            /* ZR held skips (not with ZL, so ZL+ZR+Plus stays free) */
             {
                 int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
                 int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
-                if (zr && !s_zr_prev && !zl)
-                    port_skip_to_choice();
-                s_zr_prev = zr;
+                s_pad_skip_held = zr && !zl;
             }
 
             if ((abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
@@ -1240,18 +1266,27 @@ static void poll_keys_and_pad(void)
                 s_last_stick_ms = now;
             }
         }
-        if (debug_auto_skip_all_enabled()) {
-            g_auto_skip = 1;
-            g_can_skip = 1;
-        }
         if (s_skip_latched && g_skip != 1)
             s_skip_latched = 0;   /* game cleared it: choice / unread / click */
+        /* A or B stops a toggled skip and does nothing else */
+        {
+            BYTE keys = (BYTE)(cur & (INP_OK | INP_SPACE));
+            if (s_pad && SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE]))
+                keys |= INP_SPACE;
+            if (s_skip_latched && (keys & ~s_skip_keys_prev)) {
+                port_skip_stop();
+                s_skip_swallow = (BYTE)(cur & (INP_OK | INP_SPACE | INP_CANCEL));
+            }
+            s_skip_keys_prev = keys;
+            s_skip_swallow &= cur;
+            cur &= (BYTE)~s_skip_swallow;
+        }
         skip_now = s_ctrl_held || s_pad_skip_held;
         if (skip_now) {
             if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled()))
                 g_skip = 1;
         } else if (g_skip == 1 && !s_headless && !s_skip_latched) {
-            /* Release Ctrl/R skip cleanly when no longer held */
+            /* Release Ctrl/ZR skip cleanly when no longer held */
             g_skip = 0;
         }
     }
@@ -1310,6 +1345,8 @@ static void pump_test_script(void)
         case 9: g_skip = 1; break;
         case 10: g_skip = 0; break;
         case 11: debug_menu_test_jump(ev->x); break;
+        case 12: port_toggle_skip(); break;
+        case 13: debug_menu_open_settings(); break;
         }
     }
 }
@@ -1453,10 +1490,9 @@ void pump_messages(void)
                     (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))
                     toggle_fullscreen();
                 else if (ev.key.keysym.sym == SDLK_TAB)
-                    port_skip_to_choice();
+                    port_toggle_skip();
                 else if (ev.key.keysym.sym == SDLK_F2) {
-                    g_auto_skip = g_auto_skip ? 0 : 1;
-                    cfg_save();
+                    port_set_auto_skip(!port_get_auto_skip());
                 } else if (ev.key.keysym.sym == SDLK_F3) {
                     g_weather_enable = g_weather_enable ? 0 : 1;
                     cfg_save();
@@ -1501,10 +1537,7 @@ void pump_messages(void)
                     s_dirty_present = 1;
                     break;
                 }
-                if (ev.cbutton.button == SDL_CONTROLLER_BUTTON_BACK) {
-                    g_auto_skip = g_auto_skip ? 0 : 1;
-                    cfg_save();
-                } else if ((int)ev.cbutton.button == s_pad_bind[PORT_ACT_AUTO] && g_game_mode == 4) {
+                if ((int)ev.cbutton.button == s_pad_bind[PORT_ACT_AUTO] && g_game_mode == 4) {
                     s_auto_active = !s_auto_active;
                     s_dirty_present = 1;
                 }
@@ -1764,6 +1797,8 @@ static void load_test_script(const char *path)
         } else if (strcmp(cmd, "quit") == 0)   { ev->kind = 8; s_test_count++; }
         else if (strcmp(cmd, "skip_on") == 0)  { ev->kind = 9; s_test_count++; }
         else if (strcmp(cmd, "skip_off") == 0) { ev->kind = 10; s_test_count++; }
+        else if (strcmp(cmd, "tab") == 0)      { ev->kind = 12; s_test_count++; }
+        else if (strcmp(cmd, "menu") == 0)     { ev->kind = 13; s_test_count++; }
         else if (strcmp(cmd, "jump") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
             ev->kind = 11; ev->x = x; s_test_count++;
         }

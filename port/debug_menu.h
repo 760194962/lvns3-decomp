@@ -39,9 +39,8 @@ void debug_menu_draw(uint32_t *argb, int w, int h);
 /* Draw a compact translucent AUTO indicator badge at the top-right during dialogue. */
 void debug_menu_draw_auto_badge(uint32_t *argb, int w, int h);
 
-/* Force-skip & auto-skip-all queries used by poll_keys_and_pad(). */
+/* Force-skip query used by poll_keys_and_pad(). */
 int  debug_force_skip_enabled(void);
-int  debug_auto_skip_all_enabled(void);
 
 /* Called at the safe script boundary in game_start_menu() (src/opening.c)
  * whenever g_script_stop == 2 unwinds the script VM. */
@@ -64,6 +63,8 @@ void port_auto_set_speed_ms(int ms);
 
 int  port_get_force_skip(void);
 void port_set_force_skip(int on);
+int  port_get_auto_skip(void);
+void port_set_auto_skip(int on);
 
 int  port_get_scale_mode(void);
 void port_set_scale_mode(int mode);
