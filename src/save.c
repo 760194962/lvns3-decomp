@@ -840,6 +840,14 @@ WORD save_slot_menu(short mode)
     }
     blit_back_to_front(NULL);
 
+#ifdef LVNS3_PORT
+    /* Jump straight onto the default slot (see menu_run) */
+    if (g_auto_cursor) {
+        i = (sel == 0xFFFF) ? 0 : (short)sel;
+        cursor_set_pos((int)((rects[i].right - 16) * g_client_w) / g_fb_width,
+                       (int)((rects[i].top + 32) * g_client_h) / g_fb_height);
+    }
+#else
     /* Smoothly glide cursor to the default slot when auto-cursor is enabled */
     if (g_auto_cursor && GetFocus() == g_hwnd) {
         cur_x = g_mouse_x;
@@ -868,6 +876,7 @@ WORD save_slot_menu(short mode)
             cursor_set_pos((int)(target_x * g_client_w) / g_fb_width,
                            (int)(target_y * g_client_h) / g_fb_height);
     }
+#endif
 
     if (g_disp_state == DISP_BLACK)
         pal_fade_black_to_dim(1);
@@ -908,6 +917,13 @@ WORD save_slot_menu(short mode)
             sel = hover;
             if (sel != 0xFFFF)
                 break;
+#ifdef LVNS3_PORT
+            if (g_port_ok_from_pad) {   /* nothing highlighted: move there first */
+                i = (g_save_slot < 5) ? g_save_slot : 0;
+                cursor_set_pos((int)(g_client_w * (rects[i].right - 16)) / g_fb_width,
+                               (int)(g_client_h * (rects[i].top + 32)) / g_fb_height);
+            }
+#endif
         } else if (g_input_flags & INP_UP) {
             sel = ((short)hover <= 0) ? 4 : (WORD)(prev_sel - 1);
             cursor_set_pos((int)(g_client_w * (rects[sel].right - 16)) / g_fb_width,

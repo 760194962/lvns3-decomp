@@ -277,6 +277,9 @@ int name_input(WORD *name_io, int name_idx, int kana_only)
                            (int)(ty * g_client_h) / g_fb_height);
     }
 
+#ifdef LVNS3_PORT
+    g_port_free_cursor = 1;
+#endif
     last_key_tick = GetTickCount();
     for (;;) {
         int click = 0;
@@ -451,6 +454,9 @@ int name_input(WORD *name_io, int name_idx, int kana_only)
         }
     }
 
+#ifdef LVNS3_PORT
+    g_port_free_cursor = 0;
+#endif
     if (confirmed) {
         for (i = 0; i < 6; i++)
             name_io[i] = (buf[i] == 258) ? 0xFFFF : buf[i];

@@ -54,6 +54,8 @@ enum {
 #ifdef LVNS3_PORT
 #define INP_BACKLOG 0x80  /* direct backlog shortcut (Switch X / gamepad) */
 extern int g_port_in_dialogue;
+extern int g_port_ok_from_pad;   /* last INP_OK came from a button or key, not a pointer */
+extern int g_port_free_cursor;   /* the d-pad steers the pointer (name entry): keep it visible */
 #endif
 
 /* Tracked GlobalAlloc slot (g_mem_table @ 0x430750, 256 entries x 28 bytes) */

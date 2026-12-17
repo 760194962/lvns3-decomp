@@ -132,6 +132,20 @@ int confirm_dialog(const BYTE *question)
  * Parses leading 0xB9 (x = arg*8) and 0xBA (y = u16) positioning codes,
  * records each item's dirty bounding box for hit-testing, glides the mouse
  * cursor when g_auto_cursor && auto_move, and returns 0..count-1 or 0xFFFF. */
+#ifdef LVNS3_PORT
+/* Item to highlight when a menu has no default. Yes/no prompts start on いいえ, so
+ * pressing A twice never confirms something like wiping the album. */
+static int port_default_item(const BYTE **items, WORD count, const BYTE *enabled)
+{
+    int t = 0;
+    if (items == g_confirm_items)
+        return 1;
+    while (t < (short)count - 1 && !enabled[t])
+        t++;
+    return t;
+}
+#endif
+
 WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
               WORD init_cur, WORD allow_cancel, WORD in_choice, WORD auto_move)
 {
@@ -181,6 +195,23 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                 rect_union(&g_dirty_rect, &item_rc[i]);
             blit_back_to_front(&g_dirty_rect);
 
+#ifdef LVNS3_PORT
+            /* Jump straight onto the default item: a glide can be cut short by a drifting
+             * stick. Story choices keep the original spot left of the first item. */
+            if (g_auto_cursor && auto_move) {
+                int t = (short)cur, dx = 8;
+                if (t < 0) {
+                    if (in_choice) {
+                        t = 0;
+                        dx = -16;
+                    } else {
+                        t = port_default_item(items, count, enabled);
+                    }
+                }
+                cursor_set_pos((int)((item_rc[t].left + dx) * g_client_w) / g_fb_width,
+                               (int)(((item_rc[t].top + item_rc[t].bottom) / 2) * g_client_h) / g_fb_height);
+            }
+#else
             if (g_auto_cursor && auto_move && GetFocus() == g_hwnd) {
                 WORD tx, ty, sx = g_mouse_x, sy = g_mouse_y;
                 int step;
@@ -209,6 +240,7 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                     cursor_set_pos((int)(tx * g_client_w) / g_fb_width,
                                    (int)(ty * g_client_h) / g_fb_height);
             }
+#endif
             if (!g_disp_state)
                 pal_fade_black_to_dim(1);
             input_clear();
@@ -279,6 +311,14 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
             }
         } else if (g_input_flags & INP_OK) {
             input_clear();
+#ifdef LVNS3_PORT
+            /* A with nothing highlighted only moves there; a second press confirms */
+            if (cur == 0xFFFF && g_port_ok_from_pad) {
+                int t = port_default_item(items, count, enabled);
+                cursor_set_pos((int)(g_client_w * (item_rc[t].left + 8)) / g_fb_width,
+                               (int)(g_client_h * ((item_rc[t].top + item_rc[t].bottom) / 2)) / g_fb_height);
+            }
+#endif
             if (cur != 0xFFFF && enabled[cur]) {
                 g_skip = 0;
                 msg_run(item_x[cur], item_y[cur], items[cur],

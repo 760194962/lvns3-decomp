@@ -116,6 +116,8 @@ static DWORD        s_last_stick_ms = 0;
 static int          s_active_fingers = 0;
 static int          s_two_finger_tap = 0;
 int                 g_port_in_dialogue = 0;
+int                 g_port_ok_from_pad = 0;
+int                 g_port_free_cursor = 0;
 
 static jmp_buf      s_exit_jmp;
 static int          s_in_game = 0;
@@ -1228,6 +1230,20 @@ static void poll_keys_and_pad(void)
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) cur |= INP_RIGHT;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  cur |= INP_DOWN;
             if (SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  cur |= INP_LEFT;
+            {
+                /* The d-pad moves the highlight, so drop the pointer the stick brought up
+                 * (kept in name entry, where the d-pad steers it) */
+                static int s_dpad_prev = 0;
+                int dpad = SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_UP)
+                        || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)
+                        || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN)
+                        || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+                if (dpad && !s_dpad_prev && s_show_sw_cursor != g_port_free_cursor) {
+                    s_show_sw_cursor = g_port_free_cursor;
+                    s_dirty_present = 1;
+                }
+                s_dpad_prev = dpad;
+            }
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_OK]))
                 cur |= INP_OK;
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE]))
@@ -1295,6 +1311,8 @@ static void poll_keys_and_pad(void)
     edge = (BYTE)(~s_key_prev & cur);
     s_key_prev = cur;
     g_input_flags |= edge;
+    if (edge & INP_OK)
+        g_port_ok_from_pad = 1;
 }
 
 static void toggle_fullscreen(void)
@@ -1314,6 +1332,7 @@ static void pump_test_script(void)
             g_mouse_x = (WORD)ev->x;
             g_mouse_y = (WORD)ev->y;
             g_input_flags |= INP_OK;
+            g_port_ok_from_pad = 0;
             break;
         case 1: /* rclick */
             g_mouse_x = (WORD)ev->x;
@@ -1324,7 +1343,7 @@ static void pump_test_script(void)
             g_mouse_x = (WORD)ev->x;
             g_mouse_y = (WORD)ev->y;
             break;
-        case 3: g_input_flags |= INP_OK; break;
+        case 3: g_input_flags |= INP_OK; g_port_ok_from_pad = 1; break;
         case 4: g_input_flags |= INP_CANCEL; break;
         case 5: g_input_flags |= INP_DOWN; break;
         case 6: g_input_flags |= INP_UP; break;
@@ -1407,8 +1426,10 @@ void pump_messages(void)
                 }
                 win_to_game_xy(ev.button.x, ev.button.y, &g_mouse_x, &g_mouse_y);
                 if (ev.button.button == SDL_BUTTON_LEFT) {
-                    if (g_mouse_down & INP_OK)
+                    if (g_mouse_down & INP_OK) {
                         g_input_flags |= INP_OK;
+                        g_port_ok_from_pad = 0;
+                    }
                     g_mouse_down &= (WORD)~INP_OK;
                 } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                     if (g_mouse_down & INP_CANCEL)
@@ -1445,8 +1466,10 @@ void pump_messages(void)
                         s_two_finger_tap = 0;
                     }
                 } else {
-                    if (g_mouse_down & INP_OK)
+                    if (g_mouse_down & INP_OK) {
                         g_input_flags |= INP_OK;
+                        g_port_ok_from_pad = 0;
+                    }
                     g_mouse_down &= (WORD)~INP_OK;
                 }
                 break;
