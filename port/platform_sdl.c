@@ -911,7 +911,7 @@ static void cfg_load(void)
         else if (sscanf(line, "se=%u", &v) == 1)          g_se_enabled = (WORD)v;
         else if (sscanf(line, "auto_skip=%u", &v) == 1)   g_auto_skip = (WORD)v;
         else if (sscanf(line, "auto_cursor=%u", &v) == 1) g_auto_cursor = (WORD)v;
-        else if (sscanf(line, "weather=%u", &v) == 1)     g_weather_enable = (WORD)v;
+        /* "weather=" is ignored on purpose: weather is always on, an old 0 must not stick */
         else if (sscanf(line, "fast_dt=%u", &v) == 1)     g_fast_datetime = (WORD)v;
         else if (sscanf(line, "bgm_vol=%d", &iv) == 1 && iv >= 0 && iv <= 100) s_bgm_vol = iv;
         else if (sscanf(line, "se_vol=%d", &iv) == 1 && iv >= 0 && iv <= 100)  s_se_vol = iv;
@@ -979,28 +979,6 @@ void port_set_auto_skip(int on)
 {
     g_auto_skip = on ? 1 : 0;
     s_dirty_present = 1;
-    cfg_save();
-}
-
-/* Turning weather off first lets the game erase what is on screen: the erase runs
- * from the game's own redraw calls, so only the flag is switched here, once it is done. */
-extern WORD g_weather_erase;
-static int s_weather_off_pending = 0;
-
-int port_get_weather(void) { return g_weather_enable != 0; }
-void port_set_weather(int on)
-{
-    if (on) {
-        s_weather_off_pending = 0;
-        g_weather_enable = 1;
-    } else if (g_weather_enable && !g_in_transition) {
-        if (g_weather) {
-            g_weather_erase = 1;
-            s_weather_off_pending = 1;
-        } else {
-            g_weather_enable = 0;
-        }
-    }
     cfg_save();
 }
 
@@ -1404,12 +1382,6 @@ void pump_messages(void)
 {
     int had_event = 0;
     DWORD now;
-
-    if (s_weather_off_pending && !g_weather) {
-        s_weather_off_pending = 0;
-        g_weather_enable = 0;
-        cfg_save();
-    }
 
 #ifdef __SWITCH__
     if (!appletMainLoop())

@@ -66,8 +66,6 @@ void port_set_force_skip(int on);
 int  port_get_auto_skip(void);
 void port_set_auto_skip(int on);
 
-int  port_get_weather(void);
-void port_set_weather(int on);
 int  port_get_fast_datetime(void);
 void port_set_fast_datetime(int on);
 

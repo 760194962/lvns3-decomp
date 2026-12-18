@@ -56,7 +56,7 @@ enum {
 };
 
 #define DBG_ITEM_COUNT      8
-#define SET_ITEM_COUNT      9
+#define SET_ITEM_COUNT      8
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
@@ -397,10 +397,8 @@ static void settings_input(int action)
             } else if (s_cur == 4) {
                 port_set_auto_skip(!port_get_auto_skip());
             } else if (s_cur == 5) {
-                port_set_weather(!port_get_weather());
-            } else if (s_cur == 6) {
                 port_set_fast_datetime(!port_get_fast_datetime());
-            } else if (s_cur == 7) {
+            } else if (s_cur == 6) {
                 int m = (port_get_scale_mode() + (step > 0 ? 1 : 2)) % 3;
                 port_set_scale_mode(m);
             }
@@ -414,12 +412,10 @@ static void settings_input(int action)
             } else if (s_cur == 4) {
                 port_set_auto_skip(!port_get_auto_skip());
             } else if (s_cur == 5) {
-                port_set_weather(!port_get_weather());
-            } else if (s_cur == 6) {
                 port_set_fast_datetime(!port_get_fast_datetime());
-            } else if (s_cur == 7) {
+            } else if (s_cur == 6) {
                 port_set_scale_mode((port_get_scale_mode() + 1) % 3);
-            } else if (s_cur == 8) {
+            } else if (s_cur == 7) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
                 s_capturing = 0;
@@ -434,7 +430,7 @@ static void settings_input(int action)
                 snprintf(s_status_msg, sizeof s_status_msg, "CONTROLS RESET TO DEFAULTS");
             } else {
                 s_view = DBG_VIEW_SETTINGS;
-                s_cur = 8;
+                s_cur = 7;
                 s_status_msg[0] = '\0';
             }
         }
@@ -443,7 +439,7 @@ static void settings_input(int action)
         if (s_view == DBG_VIEW_CONTROLS) {
             s_capturing = 0;
             s_view = DBG_VIEW_SETTINGS;
-            s_cur = 8;
+            s_cur = 7;
             s_status_msg[0] = '\0';
         } else {
             s_open = 0;
@@ -657,7 +653,7 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
 {
     char hdr[80];
     char scn_desc[48];
-    char lines[SET_ITEM_COUNT > DBG_ITEM_COUNT ? SET_ITEM_COUNT : DBG_ITEM_COUNT][80];
+    char lines[DBG_ITEM_COUNT][80];
     int count, i;
 
     if (!s_open || !argb)
@@ -686,10 +682,9 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         snprintf(lines[2], sizeof lines[2], "AUTO SPEED  : <%d.%d SEC>", ms / 1000, (ms % 1000) / 100);
         snprintf(lines[3], sizeof lines[3], "SKIP MODE   : <%s>", port_get_force_skip() ? "ALL (UNREAD OK)" : "SEEN ONLY");
         snprintf(lines[4], sizeof lines[4], "SEEN TEXT   : <%s>", port_get_auto_skip() ? "FAST" : "NORMAL");
-        snprintf(lines[5], sizeof lines[5], "WEATHER     : <%s>", port_get_weather() ? "ON" : "OFF");
-        snprintf(lines[6], sizeof lines[6], "DATE/TIME   : <%s>", port_get_fast_datetime() ? "FAST" : "NORMAL");
-        snprintf(lines[7], sizeof lines[7], "SCALE MODE  : <%s>", s_scale_names[sm]);
-        snprintf(lines[8], sizeof lines[8], "CONTROLS    : [CONFIGURE]");
+        snprintf(lines[5], sizeof lines[5], "DATE/TIME   : <%s>", port_get_fast_datetime() ? "FAST" : "NORMAL");
+        snprintf(lines[6], sizeof lines[6], "SCALE MODE  : <%s>", s_scale_names[sm]);
+        snprintf(lines[7], sizeof lines[7], "CONTROLS    : [CONFIGURE]");
         count = SET_ITEM_COUNT;
 
         for (i = 0; i < count; i++) {
