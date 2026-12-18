@@ -982,6 +982,35 @@ void port_set_auto_skip(int on)
     cfg_save();
 }
 
+/* Turning weather off first lets the game erase what is on screen: the erase runs
+ * from the game's own redraw calls, so only the flag is switched here, once it is done. */
+extern WORD g_weather_erase;
+static int s_weather_off_pending = 0;
+
+int port_get_weather(void) { return g_weather_enable != 0; }
+void port_set_weather(int on)
+{
+    if (on) {
+        s_weather_off_pending = 0;
+        g_weather_enable = 1;
+    } else if (g_weather_enable && !g_in_transition) {
+        if (g_weather) {
+            g_weather_erase = 1;
+            s_weather_off_pending = 1;
+        } else {
+            g_weather_enable = 0;
+        }
+    }
+    cfg_save();
+}
+
+int port_get_fast_datetime(void) { return g_fast_datetime != 0; }
+void port_set_fast_datetime(int on)
+{
+    g_fast_datetime = on ? 1 : 0;
+    cfg_save();
+}
+
 int port_get_force_skip(void) { return s_force_skip; }
 void port_set_force_skip(int on)
 {
@@ -1366,6 +1395,7 @@ static void pump_test_script(void)
         case 11: debug_menu_test_jump(ev->x); break;
         case 12: port_toggle_skip(); break;
         case 13: debug_menu_open_settings(); break;
+        case 14: debug_menu_input(ev->x); break;   /* d-pad style key into the open menu */
         }
     }
 }
@@ -1374,6 +1404,12 @@ void pump_messages(void)
 {
     int had_event = 0;
     DWORD now;
+
+    if (s_weather_off_pending && !g_weather) {
+        s_weather_off_pending = 0;
+        g_weather_enable = 0;
+        cfg_save();
+    }
 
 #ifdef __SWITCH__
     if (!appletMainLoop())
@@ -1822,7 +1858,9 @@ static void load_test_script(const char *path)
         else if (strcmp(cmd, "skip_off") == 0) { ev->kind = 10; s_test_count++; }
         else if (strcmp(cmd, "tab") == 0)      { ev->kind = 12; s_test_count++; }
         else if (strcmp(cmd, "menu") == 0)     { ev->kind = 13; s_test_count++; }
-        else if (strcmp(cmd, "jump") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
+        else if (strcmp(cmd, "ui") == 0 && sscanf(line, "%u %*s %d", &t, &x) == 2) {
+            ev->kind = 14; ev->x = x; s_test_count++;
+        } else if (strcmp(cmd, "jump") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
             ev->kind = 11; ev->x = x; s_test_count++;
         }
     }
