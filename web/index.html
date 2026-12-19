@@ -128,13 +128,18 @@
 <body>
 <div class="wrap">
   <h1>Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」</h1>
-  <p class="sub">100% 浏览器本地处理，不上传任何文件。自动从你的 Redump 光盘镜像提取原版 1997 图标并注入 <code>lvns3-nx.nro</code>，生成 <code>lvns3-nx.zip</code>。</p>
+  <p class="sub">100% 浏览器本地处理，不上传任何文件。从 PC 版安装目录或光盘镜像提取原版 1997 图标并注入 <code>lvns3-nx.nro</code>，生成 <code>lvns3-nx.zip</code>。</p>
 
   <div class="card">
     <div id="dropzone" class="dropzone">
-      <strong>点击选择或拖入 Redump 光盘镜像（.bin / .cue）或原版 LVNS3.EXE</strong>
-      <span>支持多轨 Redump 镜像（选 Track 1 <code>.bin</code> 或全部 <code>.bin/.cue</code>）、单文件 BIN/CUE、ISO，或直接拖入 <code>LVNS3.EXE</code> / <code>LVNS3.org</code></span>
+      <strong>拖入 PC 版安装目录，或点击选择光盘镜像（.bin / .cue）</strong>
+      <span><b>安装目录</b>：把装好的游戏文件夹（里面有 <code>LVNS3.EXE</code>）拖进来，或点下面的按钮；只会打包运行必需的文件。<br>
+      <b>光盘镜像</b>：支持多轨 Redump 镜像（选 Track 1 <code>.bin</code> 或全部 <code>.bin/.cue</code>）、单文件 BIN/CUE、ISO，或直接拖入 <code>LVNS3.EXE</code></span>
       <input id="fileInput" type="file" multiple>
+    </div>
+    <div style="margin-top:10px;">
+      <button id="dirPickBtn" class="btn btn-sec">选择 PC 版安装目录…</button>
+      <input id="dirInput" type="file" webkitdirectory multiple>
     </div>
 
     <div style="margin-top:16px;" class="row">
@@ -144,17 +149,17 @@
       <div class="info">
         <div style="margin-bottom:8px;">
           <span id="nroPill" class="pill">NRO: 检查中...</span>
-          <span id="srcPill" class="pill">镜像: 未选择</span>
+          <span id="srcPill" class="pill">来源: 未选择</span>
           <span id="icoPill" class="pill">图标: 未提取</span>
         </div>
         <div id="statusText" style="font-size:0.9rem;color:var(--muted);">
-          拖入光盘镜像后将自动读取 ISO9660 中的 <code>LVNS3.EXE</code> 并提取原版图标。
+          选择安装目录或光盘镜像后，将读取其中的 <code>LVNS3.EXE</code> 并提取原版图标。
         </div>
-        <label class="opt">
+        <label class="opt" id="includeDiscRow">
           <input type="checkbox" id="includeDisc">
           <span>
             将拖入的镜像文件（.bin / .cue）一并打进 <code>lvns3-nx.zip</code>
-            <small>默认关闭（仅打包 ~7MB 的 <code>lvns3-nx.nro</code>，秒生成；解压后把镜像放到 SD 卡 <code>/switch/lvns3-nx/</code> 即可）。勾选后采用无压缩 STORE 打包，解压即玩。</small>
+            <small>默认关闭（仅打包 ~7MB 的 <code>lvns3-nx.nro</code>，秒生成；解压后把镜像放到 SD 卡 <code>/switch/lvns3-nx/</code> 即可）。勾选后采用无压缩 STORE 打包，解压即玩。选择安装目录时此项不适用：必需文件总是一并打包。</small>
           </span>
         </label>
         <div>
@@ -173,7 +178,8 @@
     <strong>Switch 安装说明</strong>
     <ul>
       <li>将下载的 <code>lvns3-nx.zip</code> 解压到 Switch SD 卡根目录，会得到 <code>/switch/lvns3-nx/lvns3-nx.nro</code>。</li>
-      <li>如果未勾选“一并打包镜像”，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/lvns3-nx/</code>。</li>
+      <li>用“安装目录”打包时，zip 里已经带上 <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code> / <code>LVNS3.EXE</code>（以及目录里有的 <code>music/</code> 和字体），解压即玩。</li>
+      <li>用光盘镜像且未勾选“一并打包镜像”时，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/lvns3-nx/</code>。</li>
       <li>按住 <code>R</code> 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu（完整内存），启动 <strong>Ｔｏ Ｈｅａｒｔ</strong>。</li>
       <li>键位：<code>A</code> 确认 · <code>B</code> 隐藏文字/取消 · <code>Y</code> 菜单 · <code>X</code> 履历 · <code>L</code> 自动播放 · <code>R</code> 开/关快进 · 按住 <code>ZR</code> 快进 · <code>+</code> 移植设置菜单 · <code>ZL+ZR++</code> Debug 跳转菜单。</li>
     </ul>
@@ -198,6 +204,7 @@
   let baseNroBytes = null;   // Uint8Array of base lvns3-port.nro
   let extractedJpeg = null;  // Uint8Array of 256x256 baseline JPEG
   let droppedFiles = [];     // File[]
+  let installPack = null;    // { entries: [{name, data: File}], note } when an install folder is used
 
   function log(msg) {
     logBox.textContent += msg + '\n';
@@ -614,6 +621,8 @@
   async function handleFiles(fileList) {
     droppedFiles = Array.from(fileList || []);
     if (droppedFiles.length === 0) return;
+    installPack = null;
+    $('includeDisc').disabled = false;
 
     extractedJpeg = null;
     updateReady();
@@ -625,7 +634,7 @@
       let srcDesc = '';
 
       // 1) Check if user directly dropped LVNS3.EXE / LVNS3.org
-      const directExe = droppedFiles.find(f => /^lvns3\.(exe|org|ex)$/i.test(f.name));
+      const directExe = droppedFiles.find(f => /^lvns3\.(exe|ex)$/i.test(f.name));
       if (directExe) {
         exeBytes = new Uint8Array(await directExe.arrayBuffer());
         srcDesc = directExe.name;
@@ -653,22 +662,14 @@
       }
 
       if (!exeBytes) {
-        setPill(srcPill, 'err', '镜像: 未找到 LVNS3.EXE');
+        setPill(srcPill, 'err', '来源: 未找到 LVNS3.EXE');
         setPill(icoPill, 'err', '图标: 提取失败');
         statusText.textContent = '未在所选文件中找到 ToHeart (1997) 的 ISO9660 数据轨或 LVNS3.EXE。请确认已拖入 Track 1 的 .bin 文件。';
         return;
       }
 
       setPill(srcPill, 'ok', `来源: ${srcDesc}`);
-      const dib = extractIconDibFromPe(exeBytes);
-      const res = await renderIconDibTo256Jpeg(dib);
-      extractedJpeg = res.jpg;
-
-      $('previewBox').innerHTML = `<img src="${res.url}" alt="Extracted Icon">`;
-      setPill(icoPill, 'ok', `图标: ${res.w}×${res.h} ${res.bpp}bpp -> 256×256 (${res.jpg.length} B)`);
-      statusText.innerHTML = '已成功提取原版 1997 图标！点击下方按钮即可生成 <code>lvns3-nx.zip</code>。';
-      log(`[图标] 提取成功：原始 ${res.w}×${res.h} ${res.bpp}bpp，8x 邻近放大为 256×256 JPEG (${res.jpg.length} bytes)`);
-      updateReady();
+      await useExe(exeBytes);
     } catch (err) {
       setPill(icoPill, 'err', '图标: 错误');
       statusText.textContent = '解析失败：' + err.message;
@@ -676,15 +677,134 @@
     }
   }
 
+  // Extract the icon from LVNS3.EXE bytes and show it
+  async function useExe(exeBytes) {
+    const dib = extractIconDibFromPe(exeBytes);
+    const res = await renderIconDibTo256Jpeg(dib);
+    extractedJpeg = res.jpg;
+
+    $('previewBox').innerHTML = `<img src="${res.url}" alt="Extracted Icon">`;
+    setPill(icoPill, 'ok', `图标: ${res.w}×${res.h} ${res.bpp}bpp -> 256×256 (${res.jpg.length} B)`);
+    statusText.innerHTML = '已成功提取原版 1997 图标！点击下方按钮即可生成 <code>lvns3-nx.zip</code>。';
+    log(`[图标] 提取成功：原始 ${res.w}×${res.h} ${res.bpp}bpp，8x 邻近放大为 256×256 JPEG (${res.jpg.length} bytes)`);
+    updateReady();
+  }
+
+  // ---- 6b. PC install folder: pick only the files the port needs ----
+  // items: [{ file: File, path: 'Folder/sub/name' }]
+  async function handleInstallDir(items) {
+    installPack = null;
+    droppedFiles = [];
+    extractedJpeg = null;
+    $('includeDisc').disabled = false;
+    updateReady();
+    logBox.textContent = '';
+    log(`[安装目录] 收到 ${items.length} 个文件`);
+
+    try {
+      // The folder root is where LVNS3.EXE sits (works if the parent folder was picked too)
+      const exes = items.filter(it => /(^|\/)lvns3\.exe$/i.test(it.path))
+                        .sort((a, b) => a.path.split('/').length - b.path.split('/').length);
+      if (!exes.length) {
+        setPill(srcPill, 'err', '安装目录: 未找到 LVNS3.EXE');
+        setPill(icoPill, 'err', '图标: 提取失败');
+        statusText.textContent = '所选文件夹里没有 LVNS3.EXE。请选择游戏的安装目录本身。';
+        return;
+      }
+      const exeItem = exes[0];
+      const root = exeItem.path.slice(0, exeItem.path.length - 'LVNS3.EXE'.length);
+      const entries = [];
+      const have = {};
+      let musicCount = 0, fontCount = 0, bytes = 0;
+      for (const it of items) {
+        if (!it.path.startsWith(root)) continue;
+        const rel = it.path.slice(root.length);
+        let m, name = null;
+        if (/^(LVNS3DAT\.PAK|LVNS3SCN\.PAK|LVNS3\.EXE)$/i.test(rel)) {
+          name = rel.toUpperCase();
+          have[name] = true;
+        } else if (/^LVNS3_\d\d\.KNJ$/i.test(rel)) {
+          name = rel.toUpperCase();
+          fontCount++;
+        } else if ((m = /^music\/(track\d+\.mp3)$/i.exec(rel))) {
+          name = 'music/Track' + m[1].slice(5).toLowerCase();
+          musicCount++;
+        }
+        if (name) {
+          entries.push({ name: 'switch/lvns3-nx/' + name, data: it.file });
+          bytes += it.file.size;
+        }
+      }
+      const missing = ['LVNS3DAT.PAK', 'LVNS3SCN.PAK'].filter(n => !have[n]);
+      if (missing.length) {
+        setPill(srcPill, 'err', '安装目录: 缺少 ' + missing.join(' / '));
+        setPill(icoPill, 'err', '图标: 未提取');
+        statusText.textContent = '安装目录里缺少 ' + missing.join('、') + '，请确认游戏已完整安装。';
+        return;
+      }
+
+      const mb = (bytes / 1048576).toFixed(1);
+      installPack = { entries, musicCount, fontCount };
+      $('includeDisc').disabled = true;
+      setPill(srcPill, 'ok', `安装目录: ${entries.length} 个文件 (${mb} MB)`);
+      log(`[安装目录] 将打包 ${entries.length} 个文件，共 ${mb} MB：游戏数据 + LVNS3.EXE` +
+          `，字体 ${fontCount} 个，music/ 音轨 ${musicCount} 个`);
+      if (!musicCount) {
+        log('[提示] 目录里没有 music/TrackNN.mp3，打包后游戏没有 BGM。可以自己加上 music 文件夹，或另放 .cue + .bin 镜像。');
+      }
+      await useExe(new Uint8Array(await exeItem.file.arrayBuffer()));
+      if (!musicCount) {
+        statusText.innerHTML += '<br>注意：没有找到 <code>music/</code> 音轨，打包后将没有 BGM。';
+      }
+    } catch (err) {
+      installPack = null;
+      setPill(icoPill, 'err', '图标: 错误');
+      statusText.textContent = '解析失败：' + err.message;
+      log('[错误] ' + err.stack);
+    }
+  }
+
+  // Read a dropped folder into [{file, path}] (path keeps the folder name as the first segment)
+  async function readDroppedDir(entry) {
+    const out = [];
+    async function walk(ent, prefix) {
+      if (ent.isFile) {
+        const file = await new Promise((res, rej) => ent.file(res, rej));
+        out.push({ file, path: prefix + ent.name });
+      } else if (ent.isDirectory) {
+        const reader = ent.createReader();
+        for (;;) {
+          const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+          if (!batch.length) break;
+          for (const c of batch) await walk(c, prefix + ent.name + '/');
+        }
+      }
+    }
+    await walk(entry, '');
+    return out;
+  }
+
   const dz = $('dropzone');
   dz.addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', e => handleFiles(e.target.files));
   dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
-  dz.addEventListener('drop', e => {
+  dz.addEventListener('drop', async e => {
     e.preventDefault();
     dz.classList.remove('dragover');
+    // A single dropped folder is an install directory
+    const first = e.dataTransfer.items && e.dataTransfer.items.length === 1 && e.dataTransfer.items[0].webkitGetAsEntry
+      ? e.dataTransfer.items[0].webkitGetAsEntry() : null;
+    if (first && first.isDirectory) {
+      handleInstallDir(await readDroppedDir(first));
+      return;
+    }
     handleFiles(e.dataTransfer.files);
+  });
+  $('dirPickBtn').addEventListener('click', () => $('dirInput').click());
+  $('dirInput').addEventListener('change', e => {
+    const items = Array.from(e.target.files).map(f => ({ file: f, path: f.webkitRelativePath || f.name }));
+    if (items.length) handleInstallDir(items);
   });
 
   // ---- 7. Build & download lvns3-nx.zip ----
@@ -698,11 +818,15 @@
       log(`[打包] 新 NRO 大小: ${patchedNro.length} bytes`);
 
       const includeDisc = $('includeDisc').checked;
+      const folderMode = !!installPack;
       const readmeTxt = [
         'Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」 - Nintendo Switch Port',
         '====================================================',
         '1. 将本压缩包解压到 Switch SD 卡根目录 (确保路径为 /switch/lvns3-nx/lvns3-nx.nro)',
-        includeDisc
+        folderMode
+          ? '2. 游戏数据 (LVNS3DAT.PAK / LVNS3SCN.PAK / LVNS3.EXE) 已一并打包在 /switch/lvns3-nx/ 目录内' +
+            (installPack.musicCount ? '，music/ 里是 BGM 音轨。' : '；没有 music/ 音轨，游戏将没有 BGM（可自行放入 music/TrackNN.mp3 或 .cue + .bin 镜像）。')
+          : includeDisc
           ? '2. 你选择的镜像/游戏文件已一并打包在 /switch/lvns3-nx/ 目录内。'
           : '2. 请将你的 Redump 光盘镜像 (.cue + 全部 .bin) 或解包后的游戏文件拷入 /switch/lvns3-nx/',
         '3. 按住 R 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu，再启动 Ｔｏ Ｈｅａｒｔ。',
@@ -726,7 +850,10 @@
         { name: 'switch/lvns3-nx/README.txt', data: new TextEncoder().encode(readmeTxt) }
       ];
 
-      if (includeDisc) {
+      if (folderMode) {
+        for (const ent of installPack.entries) entries.push(ent);
+        log(`[打包] 已加入 ${installPack.entries.length} 个游戏文件（STORE 无压缩流式打包）...`);
+      } else if (includeDisc) {
         for (const f of droppedFiles) {
           entries.push({ name: 'switch/lvns3-nx/' + f.name, data: f });
         }
