@@ -2024,9 +2024,9 @@ int main(int argc, char **argv)
 
     /* Initialize SDL video & controller */
     if (!s_headless) {
-#ifdef __SWITCH__
-        s_show_sw_cursor = 1;
-#endif
+        /* On Switch the software pointer stays hidden until the left stick
+         * is moved (or the screen is touched); showing it from the start drew
+         * a stray pointer at (0,0) before the first frame. */
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) != 0) {
             fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
             return 1;
