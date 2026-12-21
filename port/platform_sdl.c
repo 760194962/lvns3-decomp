@@ -1592,9 +1592,10 @@ void pump_messages(void)
     poll_keys_and_pad();
     cd_poll_loop();
 
-    /* 80 ms periodic weather tick (matches Win32 SetTimer(g_hwnd, 1, 80, NULL)) */
+    /* Weather tick. The original uses SetTimer(g_hwnd, 1, 80, NULL), but on its
+     * 15.6 ms system clock that fires every 94 ms (measured), so use 94 here. */
     now = lvns3_GetTickCount();
-    if (now - s_last_timer_ms >= 80) {
+    if (now - s_last_timer_ms >= 94) {
         s_last_timer_ms = now;
         if (g_weather && !g_in_transition)
             weather_redraw();
