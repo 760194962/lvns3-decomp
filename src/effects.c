@@ -39,15 +39,6 @@ extern DWORD       g_weather_frame;               /* 0x43CC30 weather step count
 extern DWORD       g_weather_tick;                /* 0x43CC34 last particle advance GetTickCount */
 extern DWORD       g_weather_anim;                /* 0x43CC38 particle animation phase counter */
 extern WORD        g_432500;                      /* 0x432500 weather dirty flag */
-
-/* The original asks for an 80 ms timer, but GetTickCount only moves every
- * 15.6 ms there, so a step really takes 93.8 ms (measured 94.0 on average).
- * The port's clock has 1 ms resolution, so use the real figure. */
-#ifdef LVNS3_PORT
-#define WEATHER_STEP_MS 93
-#else
-#define WEATHER_STEP_MS 80
-#endif
 extern const BYTE  g_petal_sprite_16[8][256];     /* 0x427AC0 8 frames of 16x16 sakura petal */
 extern const BYTE  g_petal_sprite_8[8][64];       /* 0x4282C0 8 frames of 8x8 sakura petal */
 
@@ -402,7 +393,7 @@ void weather_rain_step(void)
         g_weather_tick = GetTickCount();
     } else {
         DWORD now = GetTickCount();
-        if (now - g_weather_tick > WEATHER_STEP_MS) {
+        if (now - g_weather_tick > 80) {
             do_advance     = 1;
             g_weather_tick = now;
         }
@@ -531,7 +522,7 @@ void weather_petals_step(int light)
         g_weather_tick = GetTickCount();
     } else {
         DWORD now = GetTickCount();
-        if (now - g_weather_tick > WEATHER_STEP_MS) {
+        if (now - g_weather_tick > 80) {
             do_advance     = 1;
             g_weather_tick = now;
         }
