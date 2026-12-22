@@ -79,7 +79,13 @@ static uint32_t     s_argb[LVNS3_WIDTH * LVNS3_HEIGHT];
 static BYTE         s_vram_idx[LVNS3_WIDTH * LVNS3_HEIGHT]; /* last blitted 8-bit screen (top-down, post-pal_idx) */
 static PALETTEENTRY s_hw_pal[256];
 static int          s_dirty_present = 1;
+static int          s_cursor_count = 0;   /* Win32 ShowCursor() counter */
+#ifdef __SWITCH__
+static int          s_cursor_visible = 0;
+#else
 static int          s_cursor_visible = 1;
+#endif
+static SDL_Cursor  *s_cursor = NULL;      /* the game's own pointer (PC) */
 static int          s_show_sw_cursor = 0; /* drawn on Switch or when stick moves */
 static int          s_fullscreen = 0;
 
@@ -534,7 +540,8 @@ static void update_dst_rect(void)
     s_dst_rect.y = (wh - dh) / 2;
 }
 
-/* Crisp 12x16 arrow cursor drawn onto s_argb for Switch / gamepad mode */
+/* Pointer drawn onto s_argb for Switch / gamepad mode: the game's own quill
+ * from the EXE, or a 12x16 arrow if the EXE has none */
 static void draw_sw_cursor(int cx, int cy)
 {
     static const char *const glyph[16] = {
@@ -556,6 +563,21 @@ static void draw_sw_cursor(int cx, int cy)
         "     XXXX   "
     };
     int r, c;
+    if (g_exe_cursor.valid) {
+        for (r = 0; r < 32; r++) {
+            int y = cy - g_exe_cursor.hot_y + r;
+            if (y < 0 || y >= LVNS3_HEIGHT) continue;
+            for (c = 0; c < 32; c++) {
+                int x   = cx - g_exe_cursor.hot_x + c;
+                int bit = 0x80 >> (c & 7);
+                if (x < 0 || x >= LVNS3_WIDTH) continue;
+                if (g_exe_cursor.and_bits[r * 4 + c / 8] & bit) continue;
+                s_argb[y * LVNS3_WIDTH + x] =
+                    (g_exe_cursor.xor_bits[r * 4 + c / 8] & bit) ? 0xFFFFFFFFu : 0xFF000000u;
+            }
+        }
+        return;
+    }
     for (r = 0; r < 16; r++) {
         int y = cy + r;
         if (y < 0 || y >= LVNS3_HEIGHT) continue;
@@ -834,12 +856,44 @@ void lvns3_GetLocalTime(LPSYSTEMTIME st)
     st->wSecond    = (WORD)t->tm_sec;
 }
 
+/* The game only ever nests ShowCursor(TRUE) / ShowCursor(FALSE) around menus.
+ * In a window the pointer therefore always shows; full screen (0x9C40 in
+ * WndProc) takes one off the counter, so there it shows in menus only. */
+static void update_cursor_visible(void)
+{
+#ifdef __SWITCH__
+    int fullscreen = 1;
+#else
+    int fullscreen = s_fullscreen;
+#endif
+    s_cursor_visible = s_cursor_count - fullscreen >= 0;
+    if (!s_headless)
+        SDL_ShowCursor(s_cursor_visible ? SDL_ENABLE : SDL_DISABLE);
+    if (s_show_sw_cursor)
+        s_dirty_present = 1;
+}
+
 int lvns3_ShowCursor(BOOL bShow)
 {
-    s_cursor_visible = bShow ? 1 : 0;
-    if (!s_headless)
-        SDL_ShowCursor(bShow ? SDL_ENABLE : SDL_DISABLE);
-    return bShow ? 0 : -1;
+    s_cursor_count += bShow ? 1 : -1;
+    update_cursor_visible();
+    return s_cursor_count;
+}
+
+/* PC: use the game's own pointer in the window */
+static void set_game_cursor(void)
+{
+    uint8_t data[32 * 4], mask[32 * 4];
+    int i;
+    if (s_headless || !g_exe_cursor.valid) return;
+    for (i = 0; i < 32 * 4; i++) {
+        uint8_t a = g_exe_cursor.and_bits[i], x = g_exe_cursor.xor_bits[i];
+        mask[i] = (uint8_t)~a;
+        data[i] = (uint8_t)(~(a ^ x));      /* SDL: 1 = black where opaque, inverted elsewhere */
+    }
+    s_cursor = SDL_CreateCursor(data, mask, 32, 32, g_exe_cursor.hot_x, g_exe_cursor.hot_y);
+    if (s_cursor)
+        SDL_SetCursor(s_cursor);
 }
 
 HWND  lvns3_GetFocus(void) { return g_hwnd; }
@@ -1207,6 +1261,9 @@ static void poll_keys_and_pad(void)
     if (!s_headless) {
         const Uint8 *ks = SDL_GetKeyboardState(NULL);
         static int s_prev_in_dlg = 0;
+        static int s_hide_prev = 0;     /* pad HIDE button held at the last poll */
+        static int s_alt_enter = 0;     /* Enter went down with Alt (full screen) */
+        int        hide_now = 0;
         if (debug_menu_is_open()) {
             g_key_state = 0;
             s_key_prev = 0xFF;
@@ -1214,7 +1271,11 @@ static void poll_keys_and_pad(void)
         }
         if (g_port_in_dialogue != s_prev_in_dlg) {
             s_prev_in_dlg = g_port_in_dialogue;
-            s_key_prev = 0xFF;
+            /* The pad's HIDE button changes meaning here: while it stays held it
+             * must not count as a new press. Other keys keep their real state,
+             * so one pressed right now is not lost. */
+            if (s_hide_prev)
+                s_key_prev |= INP_SPACE | INP_CANCEL;
         }
         if (ks) {
             if (ks[SDL_SCANCODE_UP])     cur |= INP_UP;
@@ -1222,7 +1283,11 @@ static void poll_keys_and_pad(void)
             if (ks[SDL_SCANCODE_DOWN])   cur |= INP_DOWN;
             if (ks[SDL_SCANCODE_LEFT])   cur |= INP_LEFT;
             if (ks[s_key_bind[PORT_ACT_HIDE]])    cur |= INP_SPACE;
-            if (ks[SDL_SCANCODE_RETURN] || ks[s_key_bind[PORT_ACT_OK]]) cur |= INP_OK;
+            if (!ks[SDL_SCANCODE_RETURN])
+                s_alt_enter = 0;
+            else if (SDL_GetModState() & KMOD_ALT)
+                s_alt_enter = 1;
+            if ((ks[SDL_SCANCODE_RETURN] && !s_alt_enter) || ks[s_key_bind[PORT_ACT_OK]]) cur |= INP_OK;
             if (ks[SDL_SCANCODE_ESCAPE] || ks[SDL_SCANCODE_HOME] || ks[s_key_bind[PORT_ACT_MENU]])
                 cur |= INP_CANCEL;
             if (ks[s_key_bind[PORT_ACT_BACKLOG]]) cur |= INP_BACKLOG;
@@ -1253,8 +1318,10 @@ static void poll_keys_and_pad(void)
             }
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_OK]))
                 cur |= INP_OK;
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE]))
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE])) {
                 cur |= g_port_in_dialogue ? INP_SPACE : INP_CANCEL;
+                hide_now = 1;
+            }
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_MENU]))
                 cur |= INP_CANCEL;
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_BACKLOG]))
@@ -1289,6 +1356,7 @@ static void poll_keys_and_pad(void)
                 s_last_stick_ms = now;
             }
         }
+        s_hide_prev = hide_now;
         if (s_skip_latched && g_skip != 1)
             s_skip_latched = 0;   /* game cleared it: choice / unread / click */
         /* A or B stops a toggled skip and does nothing else */
@@ -1327,6 +1395,7 @@ static void toggle_fullscreen(void)
     if (!s_win || s_headless) return;
     s_fullscreen = !s_fullscreen;
     SDL_SetWindowFullscreen(s_win, s_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    update_cursor_visible();
     s_dirty_present = 1;
 }
 
@@ -1524,9 +1593,6 @@ void pump_messages(void)
                     port_toggle_skip();
                 else if (ev.key.keysym.sym == SDLK_F2) {
                     port_set_auto_skip(!port_get_auto_skip());
-                } else if (ev.key.keysym.sym == SDLK_F3) {
-                    g_weather_enable = g_weather_enable ? 0 : 1;
-                    cfg_save();
                 } else if (ev.key.keysym.sym == SDLK_F4) {
                     g_fast_datetime = g_fast_datetime ? 0 : 1;
                     cfg_save();
@@ -1864,7 +1930,7 @@ static void init_buffers_and_globals(void)
     g_se_enabled     = 1;
     g_auto_cursor    = 1;
     g_weather_enable = 1;
-    g_fast_datetime  = 1;
+    g_fast_datetime  = 0;   /* 0x406FA0: normal unless the setting says otherwise */
     g_auto_skip      = 0;
     g_force_fade     = 0;
 
@@ -2069,6 +2135,8 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
+    set_game_cursor();
+
     if (arg_scr)
         load_test_script(arg_scr);
 
@@ -2126,6 +2194,7 @@ cleanup:
         disc_close(&s_disc);
     mem_free_all();
     if (s_pad) SDL_GameControllerClose(s_pad);
+    if (s_cursor) SDL_FreeCursor(s_cursor);
     if (s_tex) SDL_DestroyTexture(s_tex);
     if (s_ren) SDL_DestroyRenderer(s_ren);
     if (s_win) SDL_DestroyWindow(s_win);

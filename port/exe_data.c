@@ -518,6 +518,71 @@ static void cp_cptrs(const char **dst, DWORD va, int n)
 }
 
 /* =========================================================================
+ * Mouse pointer from the EXE's resource section
+ * ========================================================================= */
+ExeCursor g_exe_cursor;
+
+static uint32_t le_at(const uint8_t *exe, size_t len, size_t off, int n)
+{
+    uint32_t v = 0;
+    if (off > len || len - off < (size_t)n) return 0;
+    while (n--) v = (v << 8) | exe[off + (size_t)n];
+    return v;
+}
+
+/* First entry of the resource directory at `dir` (or the one with numeric id
+ * `want`): returns its target offset inside the section, 0 if there is none. */
+static uint32_t rsrc_entry(const uint8_t *exe, size_t len, size_t rsrc, uint32_t dir, uint32_t want)
+{
+    uint32_t n = le_at(exe, len, rsrc + dir + 12, 2) + le_at(exe, len, rsrc + dir + 14, 2);
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        size_t e = rsrc + dir + 16 + (size_t)i * 8;
+        if (!want || le_at(exe, len, e, 4) == want)
+            return le_at(exe, len, e + 4, 4) & 0x7FFFFFFFu;
+    }
+    return 0;
+}
+
+/* The EXE has one RT_CURSOR: hotspot (2 words), BITMAPINFOHEADER, 2 colours,
+ * then the XOR and AND masks, both bottom-up. */
+static void load_cursor(const uint8_t *exe, size_t len)
+{
+    size_t   pe   = le_at(exe, len, 0x3C, 4);
+    uint32_t nsec = le_at(exe, len, pe + 6, 2);
+    size_t   sec  = pe + 24 + le_at(exe, len, pe + 20, 2);
+    uint32_t rva  = le_at(exe, len, pe + 24 + 96 + 16, 4);
+    uint32_t type, name, data, i;
+    size_t   rsrc = 0, p;
+    int      y;
+
+    memset(&g_exe_cursor, 0, sizeof g_exe_cursor);
+    for (i = 0; i < nsec && rva; i++) {
+        if (le_at(exe, len, sec + i * 40 + 12, 4) == rva)
+            rsrc = le_at(exe, len, sec + i * 40 + 20, 4);
+    }
+    if (!rsrc) return;
+    type = rsrc_entry(exe, len, rsrc, 0, 1 /* RT_CURSOR */);
+    name = type ? rsrc_entry(exe, len, rsrc, type, 0) : 0;
+    data = name ? rsrc_entry(exe, len, rsrc, name, 0) : 0;
+    if (!data) return;
+
+    p = rsrc + (size_t)le_at(exe, len, rsrc + data, 4) - rva;
+    if (p > len || len - p < 4 + 40 + 8 + 256) return;
+    if (le_at(exe, len, p + 4, 4) != 40 || le_at(exe, len, p + 8, 4) != 32 ||
+        le_at(exe, len, p + 12, 4) != 64 || le_at(exe, len, p + 18, 2) != 1)
+        return;
+    g_exe_cursor.hot_x = (int)le_at(exe, len, p, 2);
+    g_exe_cursor.hot_y = (int)le_at(exe, len, p + 2, 2);
+    p += 4 + 40 + 8;
+    for (y = 0; y < 32; y++) {
+        memcpy(g_exe_cursor.xor_bits + y * 4, exe + p + (size_t)(31 - y) * 4, 4);
+        memcpy(g_exe_cursor.and_bits + y * 4, exe + p + 128 + (size_t)(31 - y) * 4, 4);
+    }
+    g_exe_cursor.valid = 1;
+}
+
+/* =========================================================================
  * 5. exe_data_load: verify LVNS3.EXE & populate every .data symbol
  * ========================================================================= */
 
@@ -547,6 +612,7 @@ int exe_data_load(const uint8_t *exe, size_t len, char *errbuf, size_t errlen)
     }
 
     memcpy(g_exe_data, exe + EXE_DATA_RAW, EXE_DATA_SIZE);
+    load_cursor(exe, len);
 
     /* Wave text state */
     g_wave_v_phase = rd_i16(0x4250F0u);
