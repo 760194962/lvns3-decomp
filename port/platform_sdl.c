@@ -1668,6 +1668,12 @@ void pump_messages(void)
 
     if (s_dirty_present && (!s_headless && now - s_last_present_ms >= 14))
         present_front();
+#ifdef __SWITCH__
+    /* Docking switches the display without any event from SDL, and the TV stays
+     * black until a new frame arrives: show the last one again while idle. */
+    else if (!s_headless && now - s_last_present_ms >= 100)
+        present_argb();
+#endif
 
     if (!s_headless && !had_event)
         SDL_Delay(1);
