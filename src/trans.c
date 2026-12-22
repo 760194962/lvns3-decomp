@@ -11,7 +11,8 @@
 #include "lvns3.h"
 
 extern const WORD  g_dither4x4[16];          /* 0x429FA0 byte offsets inside 4x4 cell */
-extern const BYTE  g_tile_path[60][2];       /* 0x4274E8 16x16 spiral corner vertices (trans 1) */
+extern const BYTE  g_tile_path[60][2];       /* 0x4274E8 16x16 spiral corner vertices (out 1) */
+extern const signed char g_tile_path_in[60][2]; /* 0x429FD8 same for in 1, walked from the end */
 extern const int   g_melt_curve[20];         /* 0x4275B0..0x4275FC wavy curtain table (out 21) */
 extern DWORD       g_chr_pal_slot[2];        /* 0x43BE28 */
 extern WORD        g_weather_erase;          /* 0x43B652 */
@@ -165,7 +166,10 @@ static void copy_tile16(BYTE *dst, const BYTE *src, int tx, int ty)
     }
 }
 
-/* 0x409180 (out=1) / 0x41A390 (out=0): 16x16 tiles along 60-vertex spiral path g_tile_path (0x4274E8). */
+/* 0x409180 (out=1) / 0x41A390 (out=0): 16x16 tiles along a 60-vertex spiral.
+ * Out walks 0x4274E8 inward from the top-left corner. In walks 0x429FD8 from its last vertex,
+ * so it opens outward from the centre and stops at (-1,0) once (0,0) is drawn. Each leg stops
+ * short of its end vertex; both walks still cover all 1200 tiles. */
 static void trans_tiles_path(int out)
 {
     BYTE *dst, *src;
@@ -179,18 +183,20 @@ static void trans_tiles_path(int out)
     dst = DIB_PIX(g_front_buffer);
     src = out ? NULL : DIB_PIX(g_back_buffer);
 
-    cx = g_tile_path[0][0];
-    cy = g_tile_path[0][1];
+    cx = out ? g_tile_path[0][0] : g_tile_path_in[59][0];
+    cy = out ? g_tile_path[0][1] : g_tile_path_in[59][1];
     t0 = tick();
     rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
     for (i = 1; i < 60; i++) {
-        int tx = g_tile_path[i][0], ty = g_tile_path[i][1];
+        int tx = out ? g_tile_path[i][0] : g_tile_path_in[59 - i][0];
+        int ty = out ? g_tile_path[i][1] : g_tile_path_in[59 - i][1];
         while (cx != tx || cy != ty) {
             copy_tile16(dst, src, cx, cy);
             rect_expand(&g_dirty_rect, cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16);
             if (!(++batch & 7)) {
+                if (!out) wait_since(t0, 2);
                 blit_step(w, &g_dirty_rect);
-                wait_since(t0, 2);
+                if (out) wait_since(t0, 2);
                 t0 = tick();
                 rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
             }
@@ -200,7 +206,6 @@ static void trans_tiles_path(int out)
             else if (cy > ty) cy--;
         }
     }
-    copy_tile16(dst, src, cx, cy);
     blit_back_to_front(NULL);
     mem_unlock(g_front_buffer);
     if (!out) mem_unlock(g_back_buffer);
@@ -246,12 +251,14 @@ static void trans_tiles_random(int out)
         copy_tile16(dst, src, tx, ty);
         rect_expand(&g_dirty_rect, tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16);
         if (!(i & 31)) {
+            if (!out) wait_since(t0, 1);
             blit_step(w, &g_dirty_rect);
-            wait_since(t0, 1);
+            if (out) wait_since(t0, 1);
             t0 = tick();
             rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
         }
     }
+    blit_back_to_front(NULL);
     mem_unlock(g_front_buffer);
     if (!out) mem_unlock(g_back_buffer);
     else      fill_buffer(g_back_buffer);
@@ -547,7 +554,6 @@ void trans_out_9(void)
     }
     mem_unlock(g_front_buffer);
     mem_unlock(g_back_buffer);
-    fill_buffer(g_back_buffer);
     weather_resume(w);
     g_in_transition = 0;
     trans_out_clear_chrs();
@@ -563,7 +569,7 @@ static void trans_col16(int out)
 
     g_in_transition = 1;
     w = weather_suspend();
-    if (!out) pal_restore();
+    pal_restore();
     dst = DIB_PIX(g_front_buffer);
     src = out ? NULL : DIB_PIX(g_back_buffer);
     for (k = 0; k < 16; k++) {
@@ -724,7 +730,7 @@ void trans_out_scroll(int dir, int units)
                 blit_step(w, NULL);
             }
         } else {
-            d = (int)(el * LVNS3_WIDTH / dur);
+            d = (int)(el * LVNS3_WIDTH / dur) & ~3; /* moves in whole dwords */
             if (d > 0) {
                 for (y = 0; y < LVNS3_HEIGHT; y++) {
                     BYTE *fr = front + y * LVNS3_WIDTH;
@@ -744,8 +750,7 @@ void trans_out_scroll(int dir, int units)
     fill_buffer(g_back_buffer);
     DrawMenuBar(g_hwnd);
     weather_resume(w);
-    g_in_transition = 0;
-    trans_out_clear_chrs();
+    g_in_transition = 0; /* unlike the other outs, character slots are kept */
 }
 
 /* 0x41BC40: in 14-17: slide g_back_buffer over g_front_buffer from 4 directions (units x 500 ms). */
@@ -775,7 +780,7 @@ void trans_in_slide(int dir, int units)
                 blit_step(w, NULL);
             }
         } else {
-            d = (int)(el * LVNS3_WIDTH / dur);
+            d = (int)(el * LVNS3_WIDTH / dur) & ~3; /* moves in whole dwords */
             if (d > 0) {
                 for (y = 0; y < LVNS3_HEIGHT; y++) {
                     BYTE *fr = front + y * LVNS3_WIDTH;
@@ -829,7 +834,7 @@ void trans_in_push(int dir, int units)
                 blit_step(w, NULL);
             }
         } else {
-            d = (int)(el * LVNS3_WIDTH / dur);
+            d = (int)(el * LVNS3_WIDTH / dur) & ~3; /* moves in whole dwords */
             if (d > 0) {
                 for (y = 0; y < LVNS3_HEIGHT; y++) {
                     BYTE *fr = front + y * LVNS3_WIDTH;
@@ -850,7 +855,6 @@ void trans_in_push(int dir, int units)
     handle_free(&old_dib);
     DrawMenuBar(g_hwnd);
     weather_resume(w);
-    blit_back_to_front(NULL);
     g_in_transition = 0;
 }
 

@@ -574,16 +574,7 @@ int opening(void)
         }
     }
 
-#ifdef LVNS3_PORT
-    if (aborted) {
-        pal_set_black();
-        buf_clear_show(g_front_buffer);
-    } else {
-        trans_out(0);
-    }
-#else
     trans_out(0);
-#endif
     weather_stop();
     for (i = 0; i < 4; i++)
         handle_free(&op_img[i]);
@@ -690,12 +681,7 @@ int opening(void)
 #endif
     }
     if (aborted) {
-#ifdef LVNS3_PORT
-        pal_set_black();
-        buf_clear_show(g_front_buffer);
-#else
         trans_out(0);
-#endif
         cd_fade_out();
         return title_shown;
     }
@@ -726,12 +712,7 @@ int opening(void)
         }
     }
     if (aborted) {
-#ifdef LVNS3_PORT
-        pal_set_black();
-        buf_clear_show(g_front_buffer);
-#else
         trans_out(0);
-#endif
         cd_fade_out();
         return title_shown;
     }

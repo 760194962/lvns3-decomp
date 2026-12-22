@@ -229,6 +229,7 @@ BYTE         g_blood_mask_0[1824];
 BYTE         g_blood_mask_1[1456];
 BYTE         g_blood_mask_2[2048];
 BYTE         g_tile_path[60][2];
+signed char  g_tile_path_in[60][2];
 int          g_blood_curve[20];
 int          g_melt_curve[20];
 
@@ -598,6 +599,7 @@ int exe_data_load(const uint8_t *exe, size_t len, char *errbuf, size_t errlen)
     cp_bytes(g_blood_mask_1,       0x426728u, sizeof g_blood_mask_1);
     cp_bytes(g_blood_mask_2,       0x426CD8u, sizeof g_blood_mask_2);
     cp_bytes(g_tile_path,          0x4274E8u, sizeof g_tile_path);
+    cp_bytes(g_tile_path_in,       0x429FD8u, sizeof g_tile_path_in);
     cp_i32(g_blood_curve,          0x427560u, 20);
     cp_i32(g_melt_curve,           0x4275B0u, 20);
 
