@@ -8,7 +8,7 @@ B8 is in force, set again by every visual code), `v2` = per-character wait.
 |---|---|---|
 | 25 | 0 | wait for a click (0x404040) |
 | 3C 3D 3E 3F 40 41 42 43 | 1 1 0 1 1 1 1 3 | background, erase characters, free background, fill, out effect, H CG, V CG, character |
-| 44 a b | 2 | show: 0 0 at once, 0 n one column, 2 0 dissolve all, 2 n dissolve a column (0x4193A0 / 0x419820) |
+| 44 a b | 2 | show: 0 0 at once, 0 n one column, 1 0 / 1 n line wipe all / a column (0x418D40 / 0x418F50), 2 0 / 2 n dissolve all / a column (0x4193A0 / 0x419820), 3 0 / 3 n blinds all / a column (0x419D10 / 0x419F30) |
 | 45 | 1 | in effect |
 | 46 / 48 n | 1 | colour filter n shown at once / logical (0x406160: 1 sepia, 2-4 mono R/G/B, 5 negative, 6 darker) |
 | 47 n | 1 | filter for the next background or CG (0x434DEE) |

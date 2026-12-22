@@ -43,7 +43,7 @@ No game files are included. You need your own copy of the 1997 CD.
 | File | Address range(s) | Contents |
 |---|---|---|
 | `src/lvns3.h` | — | Shared constants, structs, palette layout, input flags, global externs |
-| `src/win32.c` | `0x402E90`–`0x4042C0`, `0x406E50`–`0x407210`, `0x416FD0`–`0x4172F0`, `0x41CB60`–`0x41CE70` | `WinMain`, `WndProc`, init/shutdown, registry config, input/timing, tracked `GlobalAlloc` allocator |
+| `src/win32.c` | `0x402E90`–`0x4042C0`, `0x406E50`–`0x407210`, `0x408260`, `0x416FD0`–`0x4172F0`, `0x41CB60`–`0x41CE70` | `WinMain`, `WndProc`, init/shutdown, registry config, input/timing, tracked `GlobalAlloc` allocator |
 | `src/cd.c` | `0x401000`–`0x401610` | MCI CD-DA playback, loop polling, aux fade-out (`docs/cd-music.md`) |
 | `src/se.c` | `0x4016B0`–`0x401D20` | WaveOut 22050 Hz 16-bit mono PCM sound effects (`TH_VDnn.P16`) & volume fades |
 | `src/pak_img.c` | `0x403A70`–`0x404190`, `0x40BC90`–`0x40C6B0`, `0x41C9E0`–`0x41CB00`, `0x41D690`–`0x41E280`, `0x41EE10` | File I/O, `LEAFPACK` PAK archives, LZSS, `LF2`/`LFG` decoders, DIB blitters, Q15 trig, `str_format` |

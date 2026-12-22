@@ -1,4 +1,4 @@
-/* save_read_info @ 0x404F40 -- read and decrypt LVNS3_%02d.SAV header into 22-byte bookmark summary struct (name, timestamp, furthest day) for save_slot_menu */
+/* save_read_info @ 0x404F40 -- read and decrypt LVNS3_%02d.SAV header into 22-byte bookmark summary struct (name, timestamp, clear count) for save_slot_menu */
 typedef struct st_404f40_1 {
     unsigned short field_0;
     char field_2;

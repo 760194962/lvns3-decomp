@@ -41,7 +41,7 @@
 #define GS_VARS_SAVE_SIZE    210    /* 52 dwords + 1 word (0x00..0xD1)       */
 #define GS_OFF_SYS_MARK      0x1AF  /* BYTE: set to 1 in LVNS3_99.SAV        */
 #define GS_OFF_TIMESTAMP     0x1B2  /* u16 year, u8 mon,day,hr,min,sec       */
-#define GS_OFF_FURTHEST      0x1B9  /* BYTE: furthest day reached            */
+#define GS_OFF_CLEAR_COUNT   0x1B9  /* BYTE: clear count (opcode 94 adds 1)  */
 #define GS_OFF_NOT_BOOKMARK  0x1BA  /* BYTE: non-zero = not a bookmark slot  */
 #define GS_OFF_SEEN_FLAGS    0x1FE  /* BYTE[512]: 4096-bit seen/event flags  */
 #define GS_OFF_HIST_COUNT    0x3FE  /* WORD: backlog entry count (0..2000)   */
@@ -62,7 +62,7 @@ typedef struct SaveInfo {
     BYTE hour;       /* +0x10: save hour  (from save +0x1B6)      */
     BYTE minute;     /* +0x11: save min   (from save +0x1B7)      */
     BYTE second;     /* +0x12: save sec   (from save +0x1B8)      */
-    BYTE furthest;   /* +0x13: furthest day reached (+0x1B9)      */
+    BYTE clears;     /* +0x13: clear count (+0x1B9)               */
     BYTE valid;      /* +0x14: 1 if valid bookmark, 0 if empty    */
     BYTE pad;        /* +0x15: pad to 22 bytes                    */
 } SaveInfo;
@@ -136,7 +136,7 @@ void save_slot_draw(short slot, const SaveInfo *info, WORD color, WORD shadow);
  * ============================================================================ */
 
 /* 0x404F40: read and decrypt LVNS3_%02d.SAV header into 22-byte bookmark
- * summary (name, timestamp, furthest day) for save_slot_menu. */
+ * summary (name, timestamp, clear count) for save_slot_menu. */
 void save_read_info(short slot, SaveInfo *info)
 {
     char    filename[64];
@@ -160,7 +160,7 @@ void save_read_info(short slot, SaveInfo *info)
         info->hour     = buf[GS_OFF_TIMESTAMP + 4];
         info->minute   = buf[GS_OFF_TIMESTAMP + 5];
         info->second   = buf[GS_OFF_TIMESTAMP + 6];
-        info->furthest = buf[GS_OFF_FURTHEST];
+        info->clears   = buf[GS_OFF_CLEAR_COUNT];
         info->valid    = 1;
     }
     handle_free(&h);
@@ -302,12 +302,12 @@ void save_inherit_flags(void)
 }
 
 /* 0x405430: merge LVNS3_99.SAV cleared vars (0x50..0x8B), 512-byte seen flags,
- * and maximum furthest day (+0x1B9) into g_gs_now, g_gs_prev, and g_gs_save. */
+ * and maximum clear count (+0x1B9) into g_gs_now, g_gs_prev, and g_gs_save. */
 void sys_load_merge(void)
 {
     HGLOBAL h_now, h_prev, h_save;
     BYTE   *now_tmp, *prev_tmp, *save_tmp;
-    BYTE    max_day;
+    BYTE    max_clears;
     int     i;
 
     h_now  = mem_alloc(SAVE_SIZE, "load99 nowp");
@@ -334,17 +334,17 @@ void sys_load_merge(void)
             prev_tmp[GS_OFF_SEEN_FLAGS + i] |= v;
             save_tmp[GS_OFF_SEEN_FLAGS + i] |= v;
         }
-        max_day = now_tmp[GS_OFF_FURTHEST];
-        if (max_day < prev_tmp[GS_OFF_FURTHEST])
-            max_day = prev_tmp[GS_OFF_FURTHEST];
-        if (max_day < save_tmp[GS_OFF_FURTHEST])
-            max_day = save_tmp[GS_OFF_FURTHEST];
-        if (max_day < g_gs_save[GS_OFF_FURTHEST])
-            max_day = g_gs_save[GS_OFF_FURTHEST];
-        now_tmp[GS_OFF_FURTHEST]   = max_day;
-        prev_tmp[GS_OFF_FURTHEST]  = max_day;
-        save_tmp[GS_OFF_FURTHEST]  = max_day;
-        g_gs_save[GS_OFF_FURTHEST] = max_day;
+        max_clears = now_tmp[GS_OFF_CLEAR_COUNT];
+        if (max_clears < prev_tmp[GS_OFF_CLEAR_COUNT])
+            max_clears = prev_tmp[GS_OFF_CLEAR_COUNT];
+        if (max_clears < save_tmp[GS_OFF_CLEAR_COUNT])
+            max_clears = save_tmp[GS_OFF_CLEAR_COUNT];
+        if (max_clears < g_gs_save[GS_OFF_CLEAR_COUNT])
+            max_clears = g_gs_save[GS_OFF_CLEAR_COUNT];
+        now_tmp[GS_OFF_CLEAR_COUNT]   = max_clears;
+        prev_tmp[GS_OFF_CLEAR_COUNT]  = max_clears;
+        save_tmp[GS_OFF_CLEAR_COUNT]  = max_clears;
+        g_gs_save[GS_OFF_CLEAR_COUNT] = max_clears;
     }
 
     memcpy(g_gs_now,  now_tmp,  SAVE_SIZE);
@@ -357,13 +357,13 @@ void sys_load_merge(void)
 }
 
 /* 0x405630: merge current cleared vars (0x50..0x8B), 512-byte seen flags, and
- * maximum furthest day (+0x1B9) into LVNS3_99.SAV and write it back. */
+ * maximum clear count (+0x1B9) into LVNS3_99.SAV and write it back. */
 void sys_save_merge(void)
 {
     HGLOBAL h_now, h_prev, h_save;
     BYTE   *now_tmp, *prev_tmp, *save_tmp;
     BYTE    saved_have_prev;
-    BYTE    max_day;
+    BYTE    max_clears;
     int     i;
 
     saved_have_prev = g_have_prev;
@@ -386,17 +386,17 @@ void sys_save_merge(void)
         g_gs_save[GS_OFF_SYS_MARK]     = 1;
         g_gs_save[GS_OFF_NOT_BOOKMARK] = 1;
 
-        max_day = now_tmp[GS_OFF_FURTHEST];
-        if (max_day < prev_tmp[GS_OFF_FURTHEST])
-            max_day = prev_tmp[GS_OFF_FURTHEST];
-        if (max_day < save_tmp[GS_OFF_FURTHEST])
-            max_day = save_tmp[GS_OFF_FURTHEST];
-        if (max_day < g_gs_save[GS_OFF_FURTHEST])
-            max_day = g_gs_save[GS_OFF_FURTHEST];
-        now_tmp[GS_OFF_FURTHEST]   = max_day;
-        prev_tmp[GS_OFF_FURTHEST]  = max_day;
-        save_tmp[GS_OFF_FURTHEST]  = max_day;
-        g_gs_save[GS_OFF_FURTHEST] = max_day;
+        max_clears = now_tmp[GS_OFF_CLEAR_COUNT];
+        if (max_clears < prev_tmp[GS_OFF_CLEAR_COUNT])
+            max_clears = prev_tmp[GS_OFF_CLEAR_COUNT];
+        if (max_clears < save_tmp[GS_OFF_CLEAR_COUNT])
+            max_clears = save_tmp[GS_OFF_CLEAR_COUNT];
+        if (max_clears < g_gs_save[GS_OFF_CLEAR_COUNT])
+            max_clears = g_gs_save[GS_OFF_CLEAR_COUNT];
+        now_tmp[GS_OFF_CLEAR_COUNT]   = max_clears;
+        prev_tmp[GS_OFF_CLEAR_COUNT]  = max_clears;
+        save_tmp[GS_OFF_CLEAR_COUNT]  = max_clears;
+        g_gs_save[GS_OFF_CLEAR_COUNT] = max_clears;
 
         save_write_slot(SAVE_SLOT_SYS);
     }

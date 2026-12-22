@@ -64,7 +64,7 @@ address,name,notes
 0x404650,date_set,"bytecode 32: date (var 0xAB)"
 0x404BB0,date_draw_flip_frame,"composite calendar page-flip frame a1 onto front buffer replacing mask 0xD1/0xD3 with cur/next day pages from back buffer"
 0x404C80,date_render_page,"render calendar page (month, digits, weekday, holiday/weekend palette shift) for day a0 into back buffer slot a1*242"
-0x404F40,save_read_info,"read and decrypt LVNS3_%02d.SAV header into 22-byte bookmark summary struct (name, timestamp, furthest day) for save_slot_menu"
+0x404F40,save_read_info,"read and decrypt LVNS3_%02d.SAV header into 22-byte bookmark summary struct (name, timestamp, clear count) for save_slot_menu"
 0x405060,save_read_slot,"read LVNS3_nn.SAV into the game state; 0 if missing"
 0x405220,save_write_slot,"copy 9028-byte save buffer (*g_gs_save), stamp GetLocalTime at +0x1B2, save_encode, write LVNS3_%02d.SAV"
 0x405300,save_encode,"encrypt 9028-byte save block in place (179-byte random key, byte-sum checksum at +0x11C, add key[k%179]+k)"
