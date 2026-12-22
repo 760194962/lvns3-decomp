@@ -813,6 +813,15 @@ void save_slot_draw(short slot, const SaveInfo *info, WORD color, WORD shadow)
     msg_run(272, (WORD)((slot + 1) * 86), buf, color, shadow, 0, 0);
 }
 
+/* The original steps from the slot drawn last (prev_sel). If the pointer moved
+ * in the same poll as UP/DOWN that is not the slot under it, and the result can
+ * be -2, -1 or 5: an out-of-bounds read. The port steps from the pointer. */
+#ifdef LVNS3_PORT
+#define SLOT_STEP_FROM hover
+#else
+#define SLOT_STEP_FROM prev_sel
+#endif
+
 /* 0x414C30: interactive 5-slot bookmark selection menu.
  * mode selects the header prompt string (g_slot_menu_titles[mode]).
  * Returns selected slot 0..4 (updating g_save_slot) or 0xFFFF on cancel. */
@@ -925,13 +934,7 @@ WORD save_slot_menu(short mode)
             }
 #endif
         } else if (g_input_flags & INP_UP) {
-#ifdef LVNS3_PORT
-            /* The pointer came in from outside in this same poll: the original
-             * goes to slot -2 here and reads out of bounds */
-            if (prev_sel == 0xFFFF)
-                prev_sel = hover;
-#endif
-            sel = ((short)hover <= 0) ? 4 : (WORD)(prev_sel - 1);
+            sel = ((short)hover <= 0) ? 4 : (WORD)(SLOT_STEP_FROM - 1);
             cursor_set_pos((int)(g_client_w * (rects[sel].right - 16)) / g_fb_width,
                            (int)(g_client_h * (rects[sel].top + 32)) / g_fb_height);
             pump_messages();
@@ -939,7 +942,7 @@ WORD save_slot_menu(short mode)
         } else {
             sel = hover;
             if (g_input_flags & INP_DOWN) {
-                sel = ((short)hover < 4) ? (WORD)(prev_sel + 1) : 0;
+                sel = ((short)hover < 4) ? (WORD)(SLOT_STEP_FROM + 1) : 0;
                 cursor_set_pos((int)(g_client_w * (rects[sel].right - 16)) / g_fb_width,
                                (int)(g_client_h * (rects[sel].top + 32)) / g_fb_height);
             }
