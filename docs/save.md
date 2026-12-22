@@ -23,7 +23,7 @@ from "now" when a message begins, 0x40FCB0).
 | 0x120 | script variables (256 bytes; 0x8C queued music, 0x8E next filter, 0x90 choice, 0xAB day, 0xAE time, 0xB0 place, 0xC9 next weather, 0xD2-0xDB message position and colours) |
 | 0x1B2 | save time: u16 year, month, day, hour, minute, second |
 | 0x1B9 / 0x1BA | furthest day / not a bookmark |
-| 0x1FE | flags, 128 bytes |
+| 0x1FE | flags, 512 bytes |
 | 0x3FE.. | history: u16, u16, then 2000 × (u16, u16) |
 
 Loading (0x40FD10): music stopped, buffers cleared, variables and flags

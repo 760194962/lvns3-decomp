@@ -151,6 +151,18 @@ static int is_kinsoku(const BYTE *table, WORD glyph)
     return 0;
 }
 
+/* Overlay variant (0x41D2B7): the original compares only the low byte of each
+ * entry with the whole glyph, so the entries 0x100 and 0x101 never match. */
+static int is_ov_kinsoku(WORD glyph)
+{
+    int i;
+    for (i = 0; i < 37; i++) {
+        if (g_ov_kinsoku[i * 2 + 1] == glyph)
+            return 1;
+    }
+    return 0;
+}
+
 /* Shared helper: map hero-name control code (0xD1..0xF2) to g_hero_names glyph.
  * Returns 1 if code is a hero-name slot (with *out_glyph set, possibly 0xFFFF). */
 static int lookup_hero_name(BYTE code, WORD *out_glyph)
@@ -1238,6 +1250,7 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
             if (g_msg_x >= 592) {
                 int hang = (g_msg_x < 616) && is_kinsoku(g_kinsoku, glyph);
                 if (!hang) {
+                    wrapped = 1;
                     g_msg_y = (WORD)(g_msg_y + 30);
                     g_msg_x = margin_x;
                 }
@@ -1272,7 +1285,7 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
         }
     }
 
-    if ((g_skip || !typing || (g_auto_skip && g_can_skip)) && allow_typing)
+    if (g_skip && allow_typing)
         blit_back_to_front(&g_dirty_rect);
     return p;
 }
@@ -1374,6 +1387,7 @@ void msg_redraw(const BYTE *end)
             if (g_msg_x >= 592) {
                 int hang = (g_msg_x < 616) && is_kinsoku(g_kinsoku, glyph);
                 if (!hang) {
+                    wrapped = 1;
                     g_msg_y = (WORD)(g_msg_y + 30);
                     g_msg_x = g_msg_page_x;
                 }
@@ -1483,6 +1497,7 @@ void backlog_draw_msg(WORD margin_x, WORD start_y, const BYTE *src, WORD col, WO
             if (x >= 592) {
                 int hang = (x < 616) && is_kinsoku(g_kinsoku, glyph);
                 if (!hang) {
+                    wrapped = 1;
                     y = (WORD)(y + 30);
                     x = margin_x;
                 }
@@ -1802,8 +1817,9 @@ void msg_overlay_step(void)
         if (is_glyph) {
             g_ov_wrapped = 0;
             if (g_ov_x >= 592) {
-                int hang = (g_ov_x < 616) && is_kinsoku(g_ov_kinsoku, glyph);
+                int hang = (g_ov_x < 616) && is_ov_kinsoku(glyph);
                 if (!hang) {
+                    g_ov_wrapped = 1;
                     g_ov_y = (WORD)(g_ov_y + 30);
                     g_ov_x = g_ov_margin_x;
                 }
