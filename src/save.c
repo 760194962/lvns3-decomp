@@ -925,6 +925,12 @@ WORD save_slot_menu(short mode)
             }
 #endif
         } else if (g_input_flags & INP_UP) {
+#ifdef LVNS3_PORT
+            /* The pointer came in from outside in this same poll: the original
+             * goes to slot -2 here and reads out of bounds */
+            if (prev_sel == 0xFFFF)
+                prev_sel = hover;
+#endif
             sel = ((short)hover <= 0) ? 4 : (WORD)(prev_sel - 1);
             cursor_set_pos((int)(g_client_w * (rects[sel].right - 16)) / g_fb_width,
                            (int)(g_client_h * (rects[sel].top + 32)) / g_fb_height);
