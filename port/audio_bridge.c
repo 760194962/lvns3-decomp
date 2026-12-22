@@ -14,6 +14,9 @@ HGLOBAL pak_load(const char *name, DWORD *len, int pak);
 void    str_format(char *dst, const char *fmt, ...);
 
 static WORD s_cd_loop = 1;
+static int  s_loop_off;    /* cd_mark_finish() turned the mixer's looping off */
+
+void cd_stop(void);
 
 void cd_open(int quiet)
 {
@@ -30,13 +33,16 @@ void cd_close(void)
     g_cd_current = 0xFF;
 }
 
+/* The mixer restarts a looping track by itself. What is left of 0x401190 is the
+ * case where a script takes a "finish" back (opcode 0x87 with the current music
+ * sets g_cd_state from 2 to 1): the track loops again, or restarts if it has
+ * already ended. A track that ends by itself leaves state and number alone. */
 void cd_poll_loop(void)
 {
-    if (g_cd_state != 0 && g_cd_present && g_cd_current != 0xFF) {
-        if (audio_music_track() < 0) {
-            g_cd_state   = 0;
-            g_cd_current = 0xFF;
-        }
+    if (s_loop_off && g_cd_present && g_cd_current != 0xFF &&
+        s_cd_loop == 1 && g_cd_state == 1) {
+        s_loop_off = 0;
+        audio_music_set_loop(1);
     }
     if (g_se_state != 0 && g_se_enabled && g_se_loops > 0) {
         if (audio_se_remaining_ms() <= 0)
@@ -59,11 +65,16 @@ void cd_play(BYTE n, int loop)
         return;
     }
 
+    if (g_cd_state == 1)
+        cd_stop();
     g_cd_current = n;
     s_cd_loop    = (WORD)loop;
+    s_loop_off   = 0;
     track = (n < sizeof(g_music_to_track)) ? ((int)g_music_to_track[n] + 2) : ((int)n + 2);
-    audio_music_play(track, loop ? 1 : 0);
-    g_cd_state = 1;
+    if (audio_music_play(track, loop ? 1 : 0) == 0)
+        g_cd_state = 1;
+    else
+        audio_music_stop();
 }
 
 void cd_stop(void)
@@ -76,19 +87,20 @@ void cd_stop(void)
     g_cd_current = 0xFF;
 }
 
+/* Unconditional, as at 0x401510: with nothing playing, state 2 is what makes the
+ * next scene change start the queued music. */
 void cd_mark_finish(void)
 {
-    if (g_cd_state == 1) {
-        g_cd_state = 2;
-        audio_music_set_loop(0);
-    }
+    g_cd_state = 2;
+    s_loop_off = 1;
+    audio_music_set_loop(0);
 }
 
 void cd_fade_out(void)
 {
     if (!g_cd_state)
         return;
-    if (g_cd_present && g_cd_current != 0xFF && audio_music_track() >= 0) {
+    if (g_cd_present && g_cd_current != 0xFF) {
         if (g_skip != 1) {
             audio_music_fadeout(960);
             wait_ticks(96);
