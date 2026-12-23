@@ -270,7 +270,7 @@ int opening_wait_until(DWORD ms)
     return r;
 }
 
-CTX(0, 1, opening)
+CTX(0, 7, opening)
 
 // FUNCTION 0x4073D0
 int opening(void)
@@ -373,10 +373,10 @@ int opening(void)
         g_op_name_buf = mem_alloc(g_op_name_hdr.w * g_op_name_hdr.h, name);
         buf_grab_rect(g_op_name_buf, g_back_buffer, g_op_name_hdr.x, g_op_name_hdr.y, g_op_name_hdr.w, g_op_name_hdr.h);
         g_op_credit_step = -1;
-        if (!r) {
-            bg_load(19);
-            r = opening_wait_until(g_op_t2_start);
-        }
+    }
+    if (!r) {
+        bg_load(19);
+        r = opening_wait_until(g_op_t2_start);
     }
     if (!r) {
         pal_save();
@@ -402,11 +402,11 @@ int opening(void)
         r = opening_wait_until(g_op_t2_end);
         if (r)
             pal_dim();
-        if (!r) {
-            ret = 0;
-            trans_out(0);
-            weather_stop();
-        }
+    }
+    if (!r) {
+        ret = 0;
+        trans_out(0);
+        weather_stop();
     }
     if (!r) {
         for (i = 0; i < 8; i++) {
@@ -445,7 +445,8 @@ int opening(void)
         int cg[7];
 
         random_byte(1);
-        memcpy(cg, g_op_event_cgs, sizeof(cg));
+        for (j = 0; j < 7; j++)
+            cg[j] = g_op_event_cgs[j];
         for (i = 0; i < 7; i++) {
             j = random_byte(2) * 7 / 256;
             t = cg[i];
@@ -453,16 +454,17 @@ int opening(void)
             cg[j] = t;
         }
         cg[6] = g_op_event_cgs[7];
-        for (i = 0; i < 7; i++) {
-            cg_load_v((BYTE)cg[i]);
-            r = opening_wait_until(g_op_t4[i][0]);
+        for (j = 0; j < 7; j++) {
+            cg_load_v((BYTE)cg[j]);
+            t = g_op_t4[j][0];
+            r = opening_wait_until(t);
             if (r)
                 break;
             trans_in(10);
-            r = opening_wait_until(g_op_t4[i][1]);
+            r = opening_wait_until(g_op_t4[j][1]);
             if (r)
                 break;
-            if (i == 6)
+            if (j == 6)
                 break;
             trans_out(10);
         }
@@ -487,6 +489,8 @@ int opening(void)
     return ret;
 }
 
+
+CTX(0, 6, opening_sky_scroll)
 
 // FUNCTION 0x407BE0
 int opening_sky_scroll(int seconds)

@@ -1580,36 +1580,37 @@ void blood_drip(int keep_red)
     CLEAR_CHARACTERS()
 }
 
-CTX(4, 2, trans_out_21)
-
-
+CTX(7, 5, trans_out_21)
 
 // FUNCTION 0x40B5C0
 void trans_out_21(void)
 {
-    int n;
-    int y;
-    BYTE *src;
-    short pos[17];
-    int active;
-    int x;
-    DWORD t0;
-    int top;
-    int h;
-    short speed[17];
-    BYTE *dst;
-    short edge[33];
-    int i;
-    int off;
     int g;
+    BYTE *src;
+    WORD unused;
+    int i;
+    int x;
+    short speed[17];
+    short pos[17];
+    int n;
+    short edge[33];
+    int top;
+    int y;
     WORD column[640];
+    DWORD t0;
+    int active;
+    int off;
     int j;
+    int k;
+    short *unused2;
+    int h;
+    BYTE *dst;
 
     g_in_transition = 1;
     dst = (BYTE *)mem_lock(g_front_buffer);
     src = (BYTE *)mem_lock(g_back_buffer);
     off = 479 * 640 + DIB_PIXELS;
-    dst += off;
+    dst = dst + off;
     src += off;
     for (i = 0; i < 17; i++)
         speed[i] = 1;
@@ -1624,20 +1625,21 @@ void trans_out_21(void)
             n = random_byte(2) * 17 / 256;
             speed[n]++;
         }
-        for (i = 0; i < 17; i++) {
-            y = pos[i];
-            if (top > y)
-                top = y;
-            y += speed[i];
-            edge[i * 2] = y;
-            pos[i] = y;
+        for (j = 0, k = 0; k < 17; k++) {
+            i = pos[k];
+            if (i < top)
+                top = i;
+            i += speed[k];
+            edge[j] = i;
+            j += 2;
+            pos[k] = i;
         }
         for (i = 0; i < 16; i++)
-            edge[i * 2 + 1] = (edge[i * 2 + 2] + edge[i * 2]) / 2;
+            edge[i * 2 + 1] = (edge[i * 2] + edge[i * 2 + 2]) / 2;
         x = 0;
         for (i = 0; i < 32; i++) {
-            for (j = 0; j < 20; j++) {
-                h = ((edge[i] - edge[i + 1]) * g_melt_curve[19 - j] >> 16) + edge[i + 1];
+            for (y = 0; y < 20; y++) {
+                h = ((edge[i] - edge[i + 1]) * g_melt_curve[19 - y] >> 16) + edge[i + 1];
                 if (h < 480)
                     active = 1;
                 else
@@ -1645,8 +1647,8 @@ void trans_out_21(void)
                 column[x++] = h;
             }
             i++;
-            for (j = 0; j < 20; j++) {
-                g = ((edge[i + 1] - edge[i]) * g_melt_curve[j] >> 16) + edge[i];
+            for (y = 0; y < 20; y++) {
+                g = ((edge[i + 1] - edge[i]) * g_melt_curve[y] >> 16) + edge[i];
                 if (g < 480)
                     active = 1;
                 else
@@ -1669,7 +1671,7 @@ void trans_out_21(void)
             dec ebx
             push esi
             push edi
-            movzx ecx, word ptr column[ebx * 2]
+            movzx ecx, word ptr column[2 * ebx]
             mov edx, ecx
             sub ecx, top
             inc ecx

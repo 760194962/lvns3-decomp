@@ -120,6 +120,10 @@ Notes
 - Stack slots show which variables are separate: two values that never share a slot, or a
   value that shares the slot of a variable that is dead only there, tell how the cases of a
   `switch` reuse their temporaries. Case 0x96 of `script_run` counts into two variables.
+- Which counter a loop uses reaches far: in `opening`, copying the event table with a
+  counter other than `i` changed the instruction order in a loop two hundred lines earlier.
+- A jump that lands on a test whose outcome is already known is retargeted one step, once.
+  Where a jump goes therefore tells nested `if (!r)` blocks from ones written in a row.
 - Random rewrites can change the meaning and still score higher: swapping the sides of
   `a / b <= c` as if it were `b <= c`, or using one variable where the listing has two
   stack slots. Read every change before keeping it.
