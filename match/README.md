@@ -18,8 +18,12 @@ literals resolve to the same addresses or contents as in the original.
 Notes
 
 - The compiler's register choice depends on what it has seen earlier in the
-  file. The unused `extern int ctx_...` lines only reproduce that state. They
-  should become unnecessary once the neighbouring functions are written.
+  file. The unused declarations made by `CTX(...)` and `CTX_TYPES(...)` only
+  reproduce that state. They should become unnecessary once the neighbouring
+  functions are written.
 - `memset(p, 1, n)` on small arrays is what the original uses, not an
   initialiser.
-- `album_rate` does not match yet: same logic, different registers.
+- `auto.txt` lists files in `src/auto/` that already match as they are;
+  `match.py` checks them too when no files are named.
+- A function that does not match yet has the same logic but different registers
+  or instruction order. `match.py` marks it `diff`.

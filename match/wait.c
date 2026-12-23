@@ -19,26 +19,7 @@ DWORD tick(void)
     return GetTickCount();
 }
 
-extern int ctx_wait_since_0;
-extern int ctx_wait_since_1;
-extern int ctx_wait_since_2;
-extern int ctx_wait_since_3;
-extern int ctx_wait_since_4;
-extern int ctx_wait_since_5;
-extern int ctx_wait_since_6;
-extern int ctx_wait_since_7;
-extern int ctx_wait_since_8;
-extern int ctx_wait_since_9;
-extern int ctx_wait_since_10;
-extern int ctx_wait_since_11;
-extern int ctx_wait_since_12;
-extern int ctx_wait_since_13;
-extern int ctx_wait_since_14;
-extern int ctx_wait_since_15;
-extern int ctx_wait_since_16;
-extern int ctx_wait_since_17;
-extern int ctx_wait_since_18;
-extern int ctx_wait_since_19;
+CTX(2, 0, wait_since)
 
 // FUNCTION 0x404000
 void wait_since(DWORD t0, short n)

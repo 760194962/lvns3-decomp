@@ -156,19 +156,7 @@ int album_draw_stamp(AlbumEntry *e)
     return 1;
 }
 
-extern int ctx_album_render_0;
-extern int ctx_album_render_1;
-extern int ctx_album_render_2;
-extern int ctx_album_render_3;
-extern int ctx_album_render_4;
-extern int ctx_album_render_5;
-extern int ctx_album_render_6;
-extern int ctx_album_render_7;
-extern int ctx_album_render_8;
-extern int ctx_album_render_9;
-extern int ctx_album_render_10;
-extern int ctx_album_render_11;
-extern int ctx_album_render_12;
+CTX(1, 3, album_render)
 
 // FUNCTION 0x411350
 int album_render(AlbumEntry *e)

@@ -4,7 +4,8 @@
   py match/match.py --vc <MSVC420 dir> --exe <LVNS3.EXE> [--flags "/O2 /G5"] [-d NAME] [files...]
 
 A function is marked in the source with a line  // FUNCTION 0x403A70
-right above it. A match means every byte is equal, and every relocated field
+right above it. Files in src/auto need no mark; match/auto.txt lists the ones that
+match as they are. A match means every byte is equal, and every relocated field
 (calls, globals, jump tables) points at the same address as in the original.
 Names resolve through symbols/*.csv, src/auto file names and // SYMBOL lines.
 """
@@ -123,17 +124,20 @@ def run(files, vc, exe, flags, diff=None, quiet=False):
             symbols[n] = int(a, 16)
         want = [(int(a, 16), n) for a, n in
                 re.findall(r"// FUNCTION (0x[0-9A-F]+)[^\n]*\n[^\n(]*?(\w+)\(", text)]
+        m = re.match(r"([0-9A-F]{6})_(\w+)\.c$", os.path.basename(path))
+        if m:
+            want = [(int(m[1], 16), m[2])]
         for a, n in want:
             symbols[n] = a
         with tempfile.TemporaryDirectory() as td:
             obj = os.path.join(td, "o.obj")
-            r = subprocess.run([os.path.join(vc, "bin", "CL.EXE"), "/nologo", "/c", "/W3",
-                                *flags.split(), "/Fo" + obj, path],
-                               env=env, capture_output=True, text=True, errors="replace")
+            r = subprocess.run([os.path.join(vc, "bin", "CL.EXE"), "/nologo", "/c", "/W3" if not quiet else "/w",
+                                *flags.split(), "/Fo" + obj, os.path.abspath(path)],
+                               cwd=td, env=env, capture_output=True, text=True, errors="replace")
             if r.returncode:
                 print(r.stdout + r.stderr)
                 continue
-            if not quiet and "warning" in r.stdout:
+            if not quiet and "warning" in r.stdout and "src" + os.sep + "auto" not in path:
                 print(r.stdout)
             syms, secs = parse_obj(open(obj, "rb").read())
         for va, name in want:
@@ -174,6 +178,9 @@ def run(files, vc, exe, flags, diff=None, quiet=False):
                     tgt = exe.imports.get(nm)
                 else:
                     tgt = symbols.get(nm)
+                    m = re.fullmatch(r"g_([0-9a-f]{6})", nm)
+                    if tgt is None and m:
+                        tgt = int(m[1], 16)
                     if tgt is None and nm in exe.imports:
                         tgt = None
                 if tgt is None:
@@ -216,6 +223,9 @@ if __name__ == "__main__":
     if not a.vc or not a.exe:
         ap.error("need --vc and --exe (or MSVC420 / LVNS3_EXE)")
     files = a.files or sorted(glob.glob(os.path.join(ROOT, "match", "*.c")))
+    if not a.files:
+        for n in open(os.path.join(ROOT, "match", "auto.txt")).read().split():
+            files.append(os.path.join(ROOT, "src", "auto", n + ".c"))
     g, t, n = run(files, a.vc, Exe(a.exe), a.flags, a.diff)
     print("%d of %d functions match, %d bytes" % (len(g), t, n))
     sys.exit(len(g) != t)
