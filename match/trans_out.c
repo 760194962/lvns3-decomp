@@ -1,21 +1,40 @@
 #include "match.h"
-#include "state.h"
-extern signed char  g_tile_path[120];
-extern signed char  g_tile_path_in[120];
-extern WORD g_dither4x4[16];
-extern WORD g_random_flag;
-extern DWORD g_chr_pal_slot[2];
-extern WORD g_game_mode;
-extern PALETTEENTRY g_pal_saved[];
-extern PALETTEENTRY g_pal_cur[];
 extern WORD g_bpp;
-extern WORD g_in_transition;
-extern WORD g_weather_erase;
-extern WORD g_weather_draw_only;
+extern BYTE *g_front_pixels;
+extern WORD g_fb_width;
+extern short g_frame_h;
 extern WORD g_can_skip;
+#include "state.h"
+extern WORD g_weather_draw_only;
+extern WORD g_client_w;
+extern HWND g_hwnd;
+extern signed char  g_tile_path[120];
+extern WORD g_window_mode;
+extern BITMAPINFO *g_front_bmi;
+extern WORD g_random_flag;
 extern WORD g_auto_skip;
+extern short g_caption_h;
+extern HPALETTE g_hpal;
+extern signed char  g_tile_path_in[120];
+extern WORD g_pal_steps;
+extern WORD g_dither4x4[16];
+extern PALETTEENTRY g_pal_disp[];
+extern WORD g_col_x_wipe[3];
+extern PALETTEENTRY g_pal_cur[];
+extern DWORD g_chr_pal_slot[2];
+extern WORD g_in_transition;
+extern int g_drip_curve[20];
+extern WORD g_weather_erase;
+extern WORD g_col_x_show[3];
+extern WORD g_client_h;
+extern short g_frame_w;
 extern WORD g_force_fade;
+extern WORD g_col_x_blinds[3];
 extern BYTE g_disp_state;
+extern int g_melt_curve[20];
+extern PALETTEENTRY g_pal_saved[];
+extern WORD g_fb_height;
+extern WORD g_game_mode;
 
 /* Transitions out, to black. */
 
@@ -23,6 +42,18 @@ extern BYTE g_disp_state;
 // SYMBOL 0x429FD8 g_tile_path_in
 // SYMBOL 0x429FA0 g_dither4x4
 // SYMBOL 0x43235C g_random_flag
+// SYMBOL 0x427560 g_drip_curve
+// SYMBOL 0x4275B0 g_melt_curve
+// SYMBOL 0x429F90 g_col_x_show
+// SYMBOL 0x429F98 g_col_x_wipe
+// SYMBOL 0x429FD0 g_col_x_blinds
+// SYMBOL 0x43C650 g_pal_disp
+// SYMBOL 0x43C62C g_front_bmi
+// SYMBOL 0x4324FC g_front_pixels
+// SYMBOL 0x43B642 g_frame_w
+// SYMBOL 0x43B640 g_frame_h
+// SYMBOL 0x43BE90 g_caption_h
+// SYMBOL 0x43BA30 g_window_mode
 // SYMBOL 0x43BE28 g_chr_pal_slot
 // SYMBOL 0x43BE84 g_game_mode
 // SYMBOL 0x43BA40 g_pal_saved
@@ -30,6 +61,15 @@ extern BYTE g_disp_state;
 // SYMBOL 0x434C40 g_state
 
 
+short sin_half_deg(WORD angle);
+short cos_half_deg(WORD angle);
+void  buf_fill_rect(HGLOBAL h, short x0, short y0, short x1, short y1, WORD colour);
+void  pal_set_entry(PALETTEENTRY *p, BYTE r, BYTE g, BYTE b);
+void  pal_scale_all(short scale, short white);
+void  screen_fill(WORD colour);
+void  show_back_col(BYTE slot);
+HGLOBAL mem_alloc(DWORD size, char *tag);
+void  handle_free(HGLOBAL *h);
 DWORD tick(void);
 void  wait_since(DWORD t0, short n);
 WORD  random_byte(short n);
@@ -249,8 +289,6 @@ void trans_out(short n)
     g_state.cg_h = 0xFF;
 }
 
-CTX(5, 0, trans_out_fade)
-
 
 // FUNCTION 0x409110
 void trans_out_fade(void)
@@ -270,17 +308,10 @@ void trans_out_fade(void)
 // FUNCTION 0x409180
 void trans_out_1(void)
 {
-    int n;
-    short count;
     BYTE *dst;
-    short y;
-    short i;
-    int off;
+    int w, off, n;
     DWORD t0;
-    short ty;
-    short x;
-    short tx;
-    int w;
+    short x, y, tx, ty, i, count;
 
     g_in_transition = 1;
     w = g_state.weather;
@@ -423,6 +454,8 @@ void trans_out_1(void)
     g_in_transition = 0;
     CLEAR_CHARACTERS()
 }
+
+CTX(5, 0, trans_out_2)
 
 
 // FUNCTION 0x409690
@@ -646,19 +679,17 @@ void trans_out_3(void)
     CLEAR_CHARACTERS()
 }
 
-CTX(4, 5, trans_out_4)
-
 
 // FUNCTION 0x409BD0
 void trans_out_4(void)
 {
-    int n;
     BYTE *dst;
-    DWORD t0;
     int i;
+    int n;
     int dist;
-    int w;
+    DWORD t0;
     BYTE *p;
+    int w;
     int j;
 
     g_in_transition = 1;
@@ -909,7 +940,7 @@ void trans_out_8(void)
     CLEAR_CHARACTERS()
 }
 
-CTX(9, 4, trans_out_9)
+CTX(0, 4, trans_out_9)
 
 
 // FUNCTION 0x40A280
@@ -1049,6 +1080,789 @@ void trans_out_11(void)
 
     buf_clear_show(g_front_buffer);
     fill_buffer(g_back_buffer);
+    CLEAR_CHARACTERS()
+}
+
+CTX(6, 4, trans_out_13)
+
+CTX(3, 0, trans_out_13)
+
+
+// FUNCTION 0x40A670
+void trans_out_13(void)
+{
+    DWORD x0;
+    DWORD top;
+    DWORD t;
+    DWORD last;
+    int n;
+    DWORD y;
+    DWORD x;
+    int draw;
+    DWORD start;
+    int w;
+    int i;
+    DWORD r;
+    DWORD y0;
+    int first;
+
+    g_in_transition = 1;
+    w = g_state.weather;
+    if (w)
+        WEATHER_ERASE()
+    mem_lock(g_front_buffer);
+    rect_set(&g_dirty_rect, 0, 0, 639, 479);
+    last = 384;
+    start = GetTickCount();
+    for (;;) {
+        t = GetTickCount() - start;
+        if (t >= 700)
+            break;
+        r = 384 - t * 384 / 700;
+        if (last == r)
+            continue;
+        last = r;
+        x0 = sin_half_deg(0) * r >> 15;
+        if (x0 >= 320)
+            x0 = 320;
+        y0 = cos_half_deg(0) * r >> 15;
+        top = y0;
+        if (y0 >= 240)
+            y0 = 240;
+        first = 1;
+        for (i = 1; i < 181; i++) {
+            y = cos_half_deg(i) * r >> 15;
+            if (y > 240)
+                y = 240;
+            x = sin_half_deg(i) * r >> 15;
+            if (x > 320)
+                x = 320;
+            if (y == y0)
+                x0 = x;
+            draw = 0;
+            if ((y < y0 && x0 < x && x0 != 0 && y0 != 0) || (i == 180 && y < y0 && x0 != 0 && y0 != 0))
+                draw = 1;
+            if (draw) {
+                if (first == 1) {
+                    if (y0 <= 239) {
+                        buf_fill_rect(g_front_buffer, 0, 0, 639, 240 - y0, 0xE4);
+                        buf_fill_rect(g_front_buffer, 0, 239 + y0, 639, 479, 0xE4);
+                    }
+                    first = 0;
+                }
+                if (x0 <= 320) {
+                    buf_fill_rect(g_front_buffer, 0, 240 - y0, 320 - x0, 240 - y, 0xE4);
+                    buf_fill_rect(g_front_buffer, 0, 239 + y, 320 - x0, 239 + y0, 0xE4);
+                    buf_fill_rect(g_front_buffer, 319 + x0, 240 - y0, 639, 240 - y, 0xE4);
+                    buf_fill_rect(g_front_buffer, 319 + x0, 240 + y, 639, 239 + y0, 0xE4);
+                }
+                x0 = x;
+                y0 = y;
+            }
+        }
+        if (w) {
+            WEATHER_DRAW(w)
+            blit_back_to_front(NULL);
+            WEATHER_ERASE_AGAIN(w)
+        } else {
+            blit_back_to_front(&g_dirty_rect);
+            rect_set(&g_dirty_rect, 320 - top, 240 - top, 320 + top, 240 + top);
+        }
+    }
+    mem_unlock(g_front_buffer);
+    buf_clear_show(g_front_buffer);
+    fill_buffer(g_back_buffer);
+    if (w)
+        WEATHER_DRAW(w)
+    g_in_transition = 0;
+    CLEAR_CHARACTERS()
+}
+
+
+// FUNCTION 0x40AA40
+void trans_out_scroll(int dir, int units)
+{
+    BYTE *dst, *src;
+    int w;
+    DWORD total, start, t, n, part, off;
+
+    pal_restore();
+    g_in_transition = 1;
+    w = g_state.weather;
+    if (w)
+        WEATHER_ERASE()
+    dst = (BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS;
+    src = (BYTE *)mem_lock(g_back_buffer) + DIB_PIXELS;
+    switch (dir) {
+    case 0:
+        total = units * 500;
+        start = GetTickCount();
+        for (;;) {
+            t = GetTickCount() - start;
+            if (t >= total)
+                break;
+            n = t * 480 / total;
+            if (n != 0) {
+                part = n * 640;
+                off = 640 * 480 - part;
+                part /= 4;
+                __asm {
+                    pushfd
+                    pushad
+                    cld
+                    mov edi, dst
+                    mov ecx, part
+                    mov eax, 0E4E4E4E4h
+                    rep stosd
+                    mov esi, src
+                    mov ecx, 640 * 480 / 4
+                    mov eax, part
+                    sub ecx, eax
+                    rep movsd
+                    popad
+                    popfd
+                }
+                if (w)
+                    WEATHER_DRAW(w)
+                blit_back_to_front(NULL);
+            }
+            pump_messages();
+        }
+        break;
+    case 1:
+        total = units * 500;
+        start = GetTickCount();
+        for (;;) {
+            t = GetTickCount() - start;
+            if (t >= total)
+                break;
+            n = t * 640 / total / 4;
+            if (n != 0) {
+                part = n;
+                off = n * 4;
+                __asm {
+                    pushfd
+                    pushad
+                    cld
+                    mov edi, dst
+                    mov edx, 480
+                    mov ebx, part
+                    mov eax, 0E4E4E4E4h
+                rowa:
+                    push edi
+                    mov ecx, ebx
+                    rep stosd
+                    pop edi
+                    add edi, 640
+                    dec edx
+                    jnz rowa
+                    mov edi, dst
+                    add edi, off
+                    mov esi, src
+                    mov edx, 480
+                    mov ebx, 160
+                    sub ebx, part
+                rowb:
+                    push edi
+                    push esi
+                    mov ecx, ebx
+                    rep movsd
+                    pop esi
+                    pop edi
+                    add esi, 640
+                    add edi, 640
+                    dec edx
+                    jnz rowb
+                    popad
+                    popfd
+                }
+                if (w)
+                    WEATHER_DRAW(w)
+                blit_back_to_front(NULL);
+            }
+            pump_messages();
+        }
+        break;
+    case 2:
+        total = units * 500;
+        start = GetTickCount();
+        for (;;) {
+            t = GetTickCount() - start;
+            if (t >= total)
+                break;
+            n = t * 480 / total;
+            if (n != 0) {
+                part = n * 640;
+                off = part;
+                part /= 4;
+                __asm {
+                    pushfd
+                    pushad
+                    cld
+                    mov esi, src
+                    add esi, off
+                    mov edi, dst
+                    mov ecx, 640 * 480 / 4
+                    mov eax, part
+                    sub ecx, eax
+                    rep movsd
+                    mov ecx, part
+                    mov eax, 0E4E4E4E4h
+                    rep stosd
+                    popad
+                    popfd
+                }
+                if (w)
+                    WEATHER_DRAW(w)
+                blit_back_to_front(NULL);
+            }
+            pump_messages();
+        }
+        break;
+    case 3:
+        total = units * 500;
+        start = GetTickCount();
+        for (;;) {
+            t = GetTickCount() - start;
+            if (t >= total)
+                break;
+            n = t * 640 / total / 4;
+            if (n != 0) {
+                part = n;
+                off = n * 4;
+                __asm {
+                    pushfd
+                    pushad
+                    cld
+                    mov edi, dst
+                    mov esi, src
+                    add esi, off
+                    mov edx, 480
+                    mov ebx, 160
+                    sub ebx, part
+                rowc:
+                    push edi
+                    push esi
+                    mov ecx, ebx
+                    rep movsd
+                    pop esi
+                    pop edi
+                    add esi, 640
+                    add edi, 640
+                    dec edx
+                    jnz rowc
+                    mov edi, dst
+                    add edi, 640
+                    sub edi, off
+                    mov edx, 480
+                    mov ebx, part
+                    mov eax, 0E4E4E4E4h
+                rowd:
+                    push edi
+                    mov ecx, ebx
+                    rep stosd
+                    pop edi
+                    add edi, 640
+                    dec edx
+                    jnz rowd
+                    popad
+                    popfd
+                }
+                if (w)
+                    WEATHER_DRAW(w)
+                blit_back_to_front(NULL);
+            }
+            pump_messages();
+        }
+        break;
+    }
+    mem_unlock(g_back_buffer);
+    mem_unlock(g_front_buffer);
+    buf_clear_show(g_front_buffer);
+    fill_buffer(g_back_buffer);
+    DrawMenuBar(g_hwnd);
+    if (w)
+        WEATHER_DRAW(w)
+    g_in_transition = 0;
+}
+
+CTX(3, 2, trans_out_18)
+
+
+// FUNCTION 0x40AE30
+void trans_out_18(void)
+{
+    BYTE used[480];
+    int i;
+    int j;
+    BYTE *dst;
+    int w;
+    int n;
+    int off;
+    int k;
+    DWORD t0;
+
+    g_in_transition = 1;
+    w = g_state.weather;
+    if (w)
+        WEATHER_ERASE()
+    memset(used, 0, sizeof(used));
+    fill_buffer(g_back_buffer);
+    dst = (BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS;
+    for (i = 0; i < 30; i++) {
+        t0 = tick();
+        for (j = 0; j < 480; j += 30) {
+            n = random_byte(2) * 30 / 256;
+            for (;;) {
+                k = j + n;
+                if (used[k] == 0)
+                    break;
+                n = (n + 1) % 30;
+            }
+            used[k] = 1;
+            if (k >= 0 && k < 480) {
+                off = k * 640;
+                __asm {
+                    pushfd
+                    pushad
+                    cld
+                    mov edi, dst
+                    add edi, off
+                    mov ecx, 160
+                    mov eax, 0E4E4E4E4h
+                    rep stosd
+                    popad
+                    popfd
+                }
+            }
+        }
+        SHOW_FRONT_THEN_WAIT(w, NULL, t0, 4)
+    }
+    mem_unlock(g_front_buffer);
+    if (w)
+        WEATHER_DRAW(w)
+    g_in_transition = 0;
+    CLEAR_CHARACTERS()
+}
+
+CTX(2, 9, trans_out_19)
+
+CTX(9, 4, trans_out_19)
+
+CTX(3, 2, trans_out_19)
+
+
+// FUNCTION 0x40B000
+void trans_out_19(void)
+{
+    struct { short y, speed; } column[640];
+    BYTE used[640];
+    BYTE *dst;
+    int i, j, k, n, x, found, active, step, rows, off, pos;
+    DWORD t0;
+
+    g_in_transition = 1;
+    for (i = 0; i < 640; i++) {
+        column[i].y = 0;
+        column[i].speed = 1;
+    }
+    dst = (BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS;
+    do {
+        random_byte(1);
+        t0 = tick();
+        active = 0;
+        memset(used, 0, sizeof(used));
+        for (j = 0; j < 640; j += 80) {
+            for (i = 0; i < 40; i++) {
+                n = random_byte(2) * 80 / 256;
+                found = 0;
+                for (k = 0; k < 80; k++) {
+                    x = j + n;
+                    if (used[x] == 0 && column[x].y < 480) {
+                        found = 1;
+                        used[x] = 1;
+                        step = column[x].speed;
+                        column[x].y += step;
+                        column[x].speed += random_byte(2) * 4 / 256;
+                        rows = 480 - column[x].y;
+                        off = step * 640 + x;
+                        pos = x;
+                        break;
+                    }
+                    n = (n + 7) % 80;
+                }
+                if (found == 1) {
+                    active = 1;
+                    if (rows > 0) {
+                        __asm {
+                            pushfd
+                            pushad
+                            cld
+                            mov esi, dst
+                            mov edi, dst
+                            add esi, off
+                            add edi, pos
+                            mov ecx, rows
+                        move:
+                            movsb
+                            add esi, 639
+                            add edi, 639
+                            loop move
+                            mov al, 0E4h
+                            mov ecx, step
+                        black1:
+                            stosb
+                            add edi, 639
+                            loop black1
+                            popad
+                            popfd
+                        }
+                    } else {
+                        __asm {
+                            pushfd
+                            pushad
+                            cld
+                            mov edi, dst
+                            add edi, pos
+                            mov al, 0E4h
+                            mov ecx, step
+                        black2:
+                            stosb
+                            add edi, 639
+                            loop black2
+                            popad
+                            popfd
+                        }
+                    }
+                }
+            }
+        }
+        blit_back_to_front(NULL);
+        wait_since(t0, 2);
+    } while (active);
+    mem_unlock(g_front_buffer);
+    fill_buffer(g_back_buffer);
+    g_in_transition = 0;
+    CLEAR_CHARACTERS()
+}
+
+CTX(9, 1, blood_drip)
+
+CTX(10, 1, blood_drip)
+
+
+// FUNCTION 0x40B230
+void blood_drip(int keep_red)
+{
+    int n;
+    int off;
+    int top;
+    int y;
+    int w;
+    BYTE *dst;
+    DWORD t0;
+    int j;
+    short edge[33];
+    int x;
+    int bottom;
+    short pos[17];
+    int active;
+    int i;
+    short speed[17];
+
+    g_in_transition = 1;
+    w = g_state.weather;
+    if (w)
+        WEATHER_ERASE()
+    pal_set_entry(&g_pal_cur[0xDC], 255, 0, 0);
+    pal_restore();
+    dst = (BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS;
+    for (i = 0; i < 17; i++)
+        speed[i] = 1;
+    for (i = 0; i < 17; i++)
+        pos[i] = 0;
+    do {
+        t0 = tick();
+        random_byte(1);
+        active = 0;
+        bottom = 0;
+        top = 480;
+        for (i = 0; i < 4; i++)
+            speed[random_byte(2) * 17 / 256]++;
+        for (i = 0; i < 17; i++) {
+            y = pos[i];
+            if (top > y)
+                top = y;
+            y += speed[i];
+            if (bottom < y)
+                bottom = y;
+            edge[i * 2] = y;
+            pos[i] = y;
+        }
+        for (i = 0; i < 16; i++)
+            edge[i * 2 + 1] = (pos[i] + pos[i + 1]) / 2;
+        for (i = 0; i < 32; i++) {
+            for (j = 0; j < 20; j++) {
+                x = i * 20 + j;
+                if (i & 1)
+                    y = ((edge[i + 1] - edge[i]) * g_drip_curve[j] >> 16) + edge[i];
+                else
+                    y = ((edge[i] - edge[i + 1]) * g_drip_curve[19 - j] >> 16) + edge[i + 1];
+                if (y < 480)
+                    active = 1;
+                else
+                    y = 479;
+                off = (479 - top) * 640 + x;
+                __asm {
+                    pushfd
+                    pushad
+                    cld
+                    mov edi, dst
+                    add edi, off
+                    mov ecx, y
+                    sub ecx, top
+                    inc ecx
+                    mov al, 0DCh
+                next:
+                    stosb
+                    sub edi, 641
+                    loop next
+                    popad
+                    popfd
+                }
+            }
+        }
+        if (w) {
+            WEATHER_DRAW(w)
+            blit_back_to_front(NULL);
+            WEATHER_ERASE_AGAIN(w)
+            wait_since(t0, 2);
+        } else {
+            rect_set(&g_dirty_rect, 0, top, 639, bottom);
+            blit_back_to_front(&g_dirty_rect);
+            wait_since(t0, 2);
+        }
+    } while (active);
+    mem_unlock(g_front_buffer);
+    if (w)
+        WEATHER_DRAW(w)
+    g_in_transition = 0;
+    if (keep_red == 0) {
+        fill_buffer(g_back_buffer);
+        pal_fade_to_black(1);
+        buf_clear_show(g_front_buffer);
+    } else {
+        pal_set_entry(&g_pal_cur[0], 255, 0, 0);
+        pal_restore();
+        screen_fill(0);
+        buf_copy(g_back_buffer, g_front_buffer);
+        g_state.bg_shown = 0xFD;
+        g_state.cg_v = 0xFF;
+        g_state.cg_h = 0xFF;
+    }
+    CLEAR_CHARACTERS()
+}
+
+CTX(7, 3, trans_out_21)
+
+CTX(5, 2, trans_out_21)
+
+CTX(5, 1, trans_out_21)
+
+
+// FUNCTION 0x40B5C0
+void trans_out_21(void)
+{
+    int y;
+    short speed[17];
+    WORD column[640];
+    int n;
+    short edge[33];
+    BYTE *src;
+    int j;
+    int off;
+    DWORD t0;
+    int h, g;
+    int top;
+    BYTE *dst;
+    int i;
+    int active;
+    short pos[17];
+    int x;
+
+    g_in_transition = 1;
+    dst = (BYTE *)mem_lock(g_front_buffer);
+    src = (BYTE *)mem_lock(g_back_buffer);
+    off = 479 * 640 + DIB_PIXELS;
+    dst += off;
+    src += off;
+    for (i = 0; i < 17; i++)
+        speed[i] = 1;
+    for (i = 0; i < 17; i++)
+        pos[i] = 0;
+    do {
+        t0 = tick();
+        random_byte(1);
+        active = 0;
+        top = 479;
+        for (i = 0; i < 16; i++) {
+            n = random_byte(2) * 17 / 256;
+            speed[n]++;
+        }
+        for (i = 0; i < 17; i++) {
+            y = pos[i];
+            if (top > y)
+                top = y;
+            y += speed[i];
+            edge[i * 2] = y;
+            pos[i] = y;
+        }
+        for (i = 0; i < 16; i++)
+            edge[i * 2 + 1] = (edge[i * 2 + 2] + edge[i * 2]) / 2;
+        x = 0;
+        for (i = 0; i < 32; i++) {
+            for (j = 0; j < 20; j++) {
+                h = ((edge[i] - edge[i + 1]) * g_melt_curve[19 - j] >> 16) + edge[i + 1];
+                if (h < 480)
+                    active = 1;
+                else
+                    h = 479;
+                column[x++] = h;
+            }
+            i++;
+            for (j = 0; j < 20; j++) {
+                g = ((edge[i + 1] - edge[i]) * g_melt_curve[j] >> 16) + edge[i];
+                if (g < 480)
+                    active = 1;
+                else
+                    g = 479;
+                column[x++] = g;
+            }
+        }
+        off = top * 640;
+        __asm {
+            pushfd
+            pushad
+            cld
+            mov edi, dst
+            sub edi, off
+            add edi, 639
+            mov esi, src
+            add esi, 639
+            mov ebx, 640
+        next:
+            dec ebx
+            push esi
+            push edi
+            movzx ecx, word ptr column[ebx * 2]
+            mov edx, ecx
+            sub ecx, top
+            inc ecx
+            mov al, 0E4h
+        black:
+            stosb
+            sub edi, 641
+            loop black
+            mov ecx, 479
+            sub ecx, edx
+            jle full
+        copy:
+            movsb
+            sub edi, 641
+            sub esi, 641
+            loop copy
+        full:
+            pop edi
+            pop esi
+            dec edi
+            dec esi
+            or ebx, ebx
+            jz done
+            jmp next
+        done:
+            popad
+            popfd
+        }
+        rect_set(&g_dirty_rect, 0, top, 639, 479);
+        blit_back_to_front(&g_dirty_rect);
+        wait_since(t0, 2);
+    } while (active);
+    mem_unlock(g_front_buffer);
+    fill_buffer(g_back_buffer);
+    buf_clear_show(g_front_buffer);
+    g_in_transition = 0;
+    CLEAR_CHARACTERS()
+}
+
+
+// FUNCTION 0x40B8A0
+void trans_out_30(void)
+{
+    int w, run, x, y, level, start, t, i, n;
+    DWORD t0;
+    HDC dc;
+
+    g_in_transition = 1;
+    w = g_state.weather;
+    if (w)
+        WEATHER_ERASE()
+    if (g_window_mode == 40000)
+        dc = GetWindowDC(g_hwnd);
+    else
+        dc = GetDC(g_hwnd);
+    SelectPalette(dc, g_hpal, FALSE);
+    RealizePalette(dc);
+    g_front_bmi = (BITMAPINFO *)mem_lock(g_front_buffer);
+    g_front_pixels = (BYTE *)g_front_bmi + DIB_PIXELS;
+    run = 1;
+    start = GetTickCount();
+    while (run) {
+        t = GetTickCount();
+        t0 = tick();
+        t -= start;
+        if (t > 1200) {
+            run = 0;
+            t = 1200;
+        }
+        x = t * 320 / 1200;
+        y = t * 240 / 1200;
+        level = (1200 - t) * g_pal_steps / 1200;
+        if (g_bpp <= 8) {
+            pal_scale_all(level, 0);
+        } else {
+            for (i = 0; i < 228; i++) {
+                g_pal_disp[i].peRed = g_pal_cur[i].peRed * level / g_pal_steps;
+                g_pal_disp[i].peGreen = g_pal_cur[i].peGreen * level / g_pal_steps;
+                g_pal_disp[i].peBlue = g_pal_cur[i].peBlue * level / g_pal_steps;
+            }
+            for (; i < 236; i++) {
+                g_pal_disp[i].peRed = g_pal_cur[i].peRed;
+                g_pal_disp[i].peGreen = g_pal_cur[i].peGreen;
+                g_pal_disp[i].peBlue = g_pal_cur[i].peBlue;
+            }
+            AnimatePalette(g_hpal, 0, 236, g_pal_disp);
+            SetPaletteEntries(g_hpal, 0, 236, g_pal_disp);
+        }
+        if (w)
+            WEATHER_DRAW(w)
+        if (g_window_mode == 40000)
+            StretchDIBits(dc, g_frame_w, g_frame_h + g_caption_h, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
+                          g_front_pixels, g_front_bmi, DIB_PAL_COLORS, SRCCOPY);
+        else
+            StretchDIBits(dc, 0, 0, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
+                          g_front_pixels, g_front_bmi, DIB_PAL_COLORS, SRCCOPY);
+        wait_since(t0, 2);
+        if (w)
+            WEATHER_ERASE_AGAIN(w)
+    }
+    mem_unlock(g_front_buffer);
+    ReleaseDC(g_hwnd, dc);
+    buf_clear_show(g_front_buffer);
+    fill_buffer(g_back_buffer);
+    DrawMenuBar(g_hwnd);
+    if (w)
+        WEATHER_DRAW(w)
+    g_in_transition = 0;
     CLEAR_CHARACTERS()
 }
 
