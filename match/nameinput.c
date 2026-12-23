@@ -41,13 +41,6 @@ void    name_stroke_page(int sel, int page);
 
 CTX(13, 9, name_input)
 
-CTX(2, 4, name_input)
-
-CTX(8, 9, name_input)
-
-CTX(8, 1, name_input)
-
-
 // FUNCTION 0x41FC60
 int name_input(WORD *name, int which, int kana_only)
 {

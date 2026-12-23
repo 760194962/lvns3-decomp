@@ -109,14 +109,7 @@ void    sys_save_merge(void);
 void    staff_roll_credits(WORD kind);
 void    staff_roll_lyrics(WORD kind);
 
-CTX(11, 7, script_run)
-
-CTX(5, 8, script_run)
-
-CTX(4, 5, script_run)
-
-CTX(10, 7, script_run)
-
+CTX(11, 8, script_run)
 
 // FUNCTION 0x40CA90
 void script_run(void)

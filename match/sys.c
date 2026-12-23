@@ -2,88 +2,88 @@
 #include "match.h"
 #include <commctrl.h>
 extern WORD g_mouse_down;
-#include "state.h"
-extern short g_frame_w;
-extern WORD g_instance_found;
-extern PALETTEENTRY g_pal_default[236];
-extern WORD g_force_fade;
-extern WORD g_fast_datetime;
-extern WORD g_text_speed;
-extern char g_game_dir[];
-extern WORD g_unk_43C250;
-extern int g_unk_43B658;
-extern GameState g_state_save;
-extern char * g_reg_size;
-extern WORD g_game_mode;
-extern WORD g_enum_matches;
-extern WORD g_screen_h;
-extern WORD g_can_skip;
-extern DWORD g_wnd_style;
-extern int g_unk_43B664;
-extern WORD g_client_h;
-extern BYTE g_key_prev;
-extern char * g_reg_key;
-extern HANDLE g_weather_sem;
-extern short g_caption_h;
-extern char * g_reg_dir;
-extern short g_frame_h;
-extern WORD g_screen_w;
-extern HINSTANCE g_hinst;
-extern HGLOBAL g_se_buf;
-extern HGLOBAL g_bg_buf;
-extern short g_menu_height;
-extern WORD g_window_mode;
-extern int g_cd_drive;
 extern WORD g_se_enabled;
-extern BYTE g_have_prev;
-extern WNDENUMPROC g_enum_proc;
-extern WORD g_timer_ticks;
+extern PALETTEENTRY g_pal_default[236];
+extern short g_menu_height;
+#include "state.h"
+extern HINSTANCE g_hinst;
+extern WORD g_game_mode;
 extern HPALETTE g_hpal;
+extern DWORD g_chr_pal_locked[2];
+extern BYTE g_unk_43C636;
+extern BYTE g_key_state;
+extern BYTE g_key_prev;
+extern WORD g_force_fade;
+extern WORD g_cd_present;
+extern WORD g_timer_ticks;
+extern HGLOBAL g_bg_buf;
+extern WORD g_fb_height;
+extern HGLOBAL g_event_data;
+extern char g_game_dir[];
+extern WORD g_screen_h;
+extern DWORD g_key_suppress;
+extern WORD g_enum_matches;
+extern DWORD g_wnd_style;
+extern char * g_reg_key;
+extern HGLOBAL g_script_scn;
+extern short g_frame_h;
+extern char g_chr_pal_name[];
+extern WORD g_window_mode;
+extern GameState g_state_save;
+extern BYTE g_have_prev;
+extern WORD g_fast_datetime;
+extern int g_unk_43BA34;
+extern WORD g_text_speed;
 extern WORD g_enum_count;
+extern int g_unk_43B658;
 extern HGLOBAL g_weather_buf;
+extern WORD g_timer_cd1;
+extern BYTE g_disp_state;
+extern int g_cd_drive;
 extern char * g_window_title;
 extern PALETTEENTRY g_pal_bg[236];
 extern PALETTEENTRY g_pal_backup[236];
+extern int g_unk_43B654;
+extern WNDENUMPROC g_enum_proc;
+extern char * g_reg_size;
+extern short g_caption_h;
 extern BYTE g_key_edge;
-extern char g_chr_pal_name[];
-extern WORD g_timer_cd2;
 extern int g_unk_43B64C;
 extern char * g_reg_font;
-extern int g_cd_unk;
-extern WORD g_in_transition;
-extern DWORD g_chr_pal_slot[2];
-extern HGLOBAL g_msg_data;
-extern PALETTEENTRY g_pal_cur[236];
-extern WORD g_cd_present;
-extern DWORD g_key_suppress;
-extern int g_unk_43B654;
-extern WORD g_auto_skip;
-extern HGLOBAL g_dat_pak_index;
-extern WORD g_script_stop;
-extern WORD g_fb_height;
-extern int g_modal_active;
-extern HGLOBAL g_script_scn;
-extern HWND g_hwnd;
-extern HGLOBAL g_chr_pal;
-extern HGLOBAL g_event_data;
-extern WORD g_fb_width;
-extern WORD g_weather_enable;
-extern WORD g_audio_lock;
-extern int g_font_choice;
-extern char g_font_name[];
+extern short g_frame_w;
 extern HGLOBAL g_font;
-extern BYTE g_key_state;
-extern BYTE g_font_present[7];
+extern HGLOBAL g_msg_data;
+extern WORD g_in_transition;
+extern PALETTEENTRY g_pal_cur[236];
+extern WORD g_instance_found;
+extern int g_cd_unk;
 extern char g_class_name[];
-extern BYTE g_disp_state;
+extern WORD g_weather_enable;
+extern WORD g_auto_skip;
+extern BYTE g_font_present[7];
+extern HANDLE g_weather_sem;
+extern HGLOBAL g_dat_pak_index;
+extern char * g_reg_dir;
+extern WORD g_screen_w;
+extern WORD g_client_h;
+extern WORD g_script_stop;
+extern char g_font_name[];
+extern DWORD g_chr_pal_slot[2];
+extern HGLOBAL g_se_buf;
+extern WORD g_fb_width;
+extern WORD g_audio_lock;
+extern HWND g_hwnd;
+extern WORD g_unk_43C250;
+extern int g_modal_active;
 extern char * g_default_names[];
-extern int g_unk_43BA34;
-extern char g_enum_title[80];
-extern WORD g_timer_cd1;
-extern BYTE g_unk_43C636;
 extern char g_font_default[];
 extern WORD g_client_w;
-extern DWORD g_chr_pal_locked[2];
+extern HGLOBAL g_chr_pal;
+extern int g_font_choice;
+extern int g_unk_43B664;
+extern WORD g_can_skip;
+extern WORD g_timer_cd2;
+extern char g_enum_title[80];
 extern WORD g_auto_cursor;
 extern HWND g_existing_hwnd;
 
@@ -159,7 +159,6 @@ LRESULT CALLBACK WndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp);
 
 CTX(2, 9, game_init)
 
-
 // FUNCTION 0x402E90
 int game_init(void)
 {
@@ -217,6 +216,7 @@ int game_init(void)
     return 1;
 }
 
+CTX(0, 7, game_shutdown)
 
 // FUNCTION 0x403150
 void game_shutdown(void)
@@ -236,10 +236,7 @@ void game_shutdown(void)
     mem_free_all();
 }
 
-CTX(3, 1, game_init_globals)
-
-CTX(2, 5, game_init_globals)
-
+CTX(7, 5, game_init_globals)
 
 // FUNCTION 0x4031F0
 void game_init_globals(void)
@@ -410,6 +407,7 @@ void font_select(void)
     }
 }
 
+CTX(3, 2, font_next)
 
 // FUNCTION 0x4148F0
 void font_next(void)
@@ -444,10 +442,7 @@ void font_scan(void)
     }
 }
 
-CTX(6, 6, enum_find_instance)
-
-CTX(11, 1, enum_find_instance)
-
+CTX(11, 9, enum_find_instance)
 
 // FUNCTION 0x416FD0
 BOOL CALLBACK enum_find_instance(HWND w, LPARAM lp)
@@ -457,8 +452,8 @@ BOOL CALLBACK enum_find_instance(HWND w, LPARAM lp)
 
     GetWindowText(w, g_enum_title, 80);
     g_enum_title[GetWindowTextLength(w)] = 0;
-    g_enum_count++;
     same = 1;
+    g_enum_count++;
     for (i = 0; sjis_strlen(g_window_title) > i; i++) {
         if (g_window_title[i] != g_enum_title[i]) {
             same = 0;
@@ -472,10 +467,6 @@ BOOL CALLBACK enum_find_instance(HWND w, LPARAM lp)
     }
     return g_instance_found == 0;
 }
-
-CTX(13, 5, WinMain)
-
-CTX(6, 7, WinMain)
 
 
 // FUNCTION 0x417070
@@ -558,7 +549,6 @@ void name_load_default(WORD *name, int which)
 }
 
 CTX(13, 7, name_draw)
-
 
 // FUNCTION 0x420ED0
 void name_draw(WORD *name, int cur)

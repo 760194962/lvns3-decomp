@@ -171,7 +171,6 @@ void  trans_in_push(int dir, int units);
 
 CTX(1, 5, show_back)
 
-
 // FUNCTION 0x418BB0
 void show_back(void)
 {
@@ -295,7 +294,6 @@ void chr_wipe_all(void)
 
 CTX(5, 0, chr_wipe_col)
 
-
 // FUNCTION 0x418F50
 void chr_wipe_col(BYTE slot)
 {
@@ -415,12 +413,7 @@ void trans_in_dither(void)
     g_in_transition = 0;
 }
 
-CTX(5, 4, chr_blinds_all)
-
 CTX(11, 9, chr_blinds_all)
-
-CTX(4, 5, chr_blinds_all)
-
 
 // FUNCTION 0x419D10
 void chr_blinds_all(void)
@@ -493,11 +486,6 @@ void chr_blinds_all(void)
 }
 
 CTX(1, 8, chr_blinds_col)
-
-CTX(0, 6, chr_blinds_col)
-
-CTX(1, 4, chr_blinds_col)
-
 
 // FUNCTION 0x419F30
 void chr_blinds_col(BYTE slot)
@@ -1436,7 +1424,6 @@ void trans_in_8(void)
 
 CTX(9, 4, trans_in_9)
 
-
 // FUNCTION 0x41B550
 void trans_in_9(void)
 {
@@ -1581,9 +1568,6 @@ void trans_in_12(void)
 }
 
 CTX(7, 4, trans_in_13)
-
-CTX(3, 3, trans_in_13)
-
 
 // FUNCTION 0x41B8E0
 void trans_in_13(void)
@@ -1921,7 +1905,6 @@ void trans_in_slide(int dir, int units)
 
 CTX(3, 4, trans_in_18)
 
-
 // FUNCTION 0x41BFC0
 void trans_in_18(void)
 {
@@ -2227,7 +2210,6 @@ void trans_in_push(int dir, int units)
 }
 
 CTX(1, 7, trans_in_30)
-
 
 // FUNCTION 0x41C640
 void trans_in_30(void)

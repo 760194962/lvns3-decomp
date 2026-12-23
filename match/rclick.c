@@ -89,7 +89,6 @@ void    affection_check(void);
 
 CTX(11, 8, rclick_menu)
 
-
 // FUNCTION 0x415110
 void rclick_menu(void)
 {

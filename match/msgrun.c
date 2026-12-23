@@ -106,7 +106,6 @@ void    text_draw_glyph(short x, short y, short g, short fg, short shadow);
 
 CTX(8, 3, msg_run)
 
-
 // FUNCTION 0x4121A0
 BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int scenario)
 {

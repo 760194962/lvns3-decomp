@@ -78,7 +78,6 @@ int     mem_free(HGLOBAL h);
 
 CTX(2, 5, staff_roll_credits)
 
-
 // FUNCTION 0x41E4F0
 void staff_roll_credits(void)
 {

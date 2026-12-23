@@ -1,40 +1,40 @@
 #include "match.h"
-extern WORD g_in_transition;
-extern WORD g_force_fade;
-extern WORD g_can_skip;
-extern WORD g_col_x_show[3];
-extern int g_melt_curve[20];
-extern WORD g_fb_height;
-extern WORD g_dither4x4[16];
-extern PALETTEENTRY g_pal_saved[];
-extern PALETTEENTRY g_pal_cur[];
-extern WORD g_col_x_wipe[3];
-extern WORD g_client_w;
-extern BITMAPINFO *g_front_bmi;
-extern HWND g_hwnd;
-extern BYTE *g_front_pixels;
-extern WORD g_client_h;
-extern WORD g_pal_steps;
-extern WORD g_col_x_blinds[3];
-extern WORD g_weather_erase;
-extern short g_frame_w;
-extern HPALETTE g_hpal;
-extern WORD g_window_mode;
-extern signed char  g_tile_path[120];
 extern WORD g_bpp;
+extern signed char  g_tile_path[120];
 extern WORD g_game_mode;
-extern int g_drip_curve[20];
-extern WORD g_fb_width;
+extern PALETTEENTRY g_pal_saved[];
 extern WORD g_random_flag;
-extern BYTE g_disp_state;
 extern WORD g_auto_skip;
-extern short g_caption_h;
-extern short g_frame_h;
-#include "state.h"
-extern DWORD g_chr_pal_slot[2];
+extern WORD g_fb_height;
+extern WORD g_force_fade;
+extern WORD g_pal_steps;
+extern int g_melt_curve[20];
+extern WORD g_dither4x4[16];
+extern WORD g_can_skip;
+extern WORD g_weather_erase;
+extern WORD g_client_w;
+extern WORD g_client_h;
+extern WORD g_in_transition;
+extern WORD g_col_x_blinds[3];
+extern HPALETTE g_hpal;
 extern WORD g_weather_draw_only;
+extern DWORD g_chr_pal_slot[2];
+extern WORD g_window_mode;
 extern PALETTEENTRY g_pal_disp[];
+extern BYTE g_disp_state;
+extern short g_caption_h;
+#include "state.h"
+extern short g_frame_w;
+extern WORD g_col_x_show[3];
+extern BITMAPINFO *g_front_bmi;
+extern int g_drip_curve[20];
+extern HWND g_hwnd;
+extern short g_frame_h;
 extern signed char  g_tile_path_in[120];
+extern PALETTEENTRY g_pal_cur[];
+extern BYTE *g_front_pixels;
+extern WORD g_col_x_wipe[3];
+extern WORD g_fb_width;
 
 /* Transitions out, to black. */
 
@@ -291,7 +291,6 @@ void trans_out(short n)
 
 CTX(3, 6, trans_out_fade)
 
-
 // FUNCTION 0x409110
 void trans_out_fade(void)
 {
@@ -458,7 +457,6 @@ void trans_out_1(void)
 }
 
 CTX(5, 0, trans_out_2)
-
 
 // FUNCTION 0x409690
 void trans_out_2(void)
@@ -944,10 +942,7 @@ void trans_out_8(void)
     CLEAR_CHARACTERS()
 }
 
-CTX(0, 4, trans_out_9)
-
-CTX(6, 0, trans_out_9)
-
+CTX(6, 4, trans_out_9)
 
 // FUNCTION 0x40A280
 void trans_out_9(void)
@@ -1089,38 +1084,25 @@ void trans_out_11(void)
     CLEAR_CHARACTERS()
 }
 
-CTX(6, 4, trans_out_13)
-
-CTX(3, 0, trans_out_13)
-
-CTX(9, 6, trans_out_13)
-
-CTX(3, 2, trans_out_13)
-
-CTX(6, 0, trans_out_13)
-
 CTX(12, 8, trans_out_13)
-
-CTX(0, 4, trans_out_13)
-
 
 // FUNCTION 0x40A670
 void trans_out_13(void)
 {
-    DWORD r;
-    int first;
-    int draw;
     DWORD x;
-    DWORD top;
-    int n;
-    DWORD t;
-    DWORD last;
-    DWORD x0;
     int i;
+    DWORD top;
     DWORD start;
-    DWORD y0;
+    DWORD last;
     DWORD y;
+    DWORD t;
     int w;
+    int draw;
+    DWORD x0;
+    int first;
+    DWORD r;
+    int n;
+    DWORD y0;
 
     g_in_transition = 1;
     w = g_state.weather;
@@ -1404,7 +1386,6 @@ void trans_out_scroll(int dir, int units)
 
 CTX(3, 2, trans_out_18)
 
-
 // FUNCTION 0x40AE30
 void trans_out_18(void)
 {
@@ -1461,22 +1442,7 @@ void trans_out_18(void)
     CLEAR_CHARACTERS()
 }
 
-CTX(2, 9, trans_out_19)
-
-CTX(9, 4, trans_out_19)
-
-CTX(3, 2, trans_out_19)
-
-CTX(2, 9, trans_out_19)
-
-CTX(8, 0, trans_out_19)
-
-CTX(3, 0, trans_out_19)
-
-CTX(7, 1, trans_out_19)
-
-CTX(0, 5, trans_out_19)
-
+CTX(9, 9, trans_out_19)
 
 // FUNCTION 0x40B000
 void trans_out_19(void)
@@ -1572,17 +1538,7 @@ void trans_out_19(void)
     CLEAR_CHARACTERS()
 }
 
-CTX(9, 1, blood_drip)
-
-CTX(10, 1, blood_drip)
-
-CTX(3, 4, blood_drip)
-
-CTX(9, 3, blood_drip)
-
-CTX(4, 1, blood_drip)
-
-CTX(0, 9, blood_drip)
+CTX(10, 9, blood_drip)
 
 // FUNCTION 0x40B230
 void blood_drip(int keep_red)
@@ -1822,7 +1778,6 @@ void trans_out_21(void)
 }
 
 CTX(1, 8, trans_out_30)
-
 
 // FUNCTION 0x40B8A0
 void trans_out_30(void)

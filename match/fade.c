@@ -142,7 +142,6 @@ void chr_fade_a(int delay)
 
 CTX(5, 3, chr_fade_b)
 
-
 // FUNCTION 0x419820
 void chr_fade_b(BYTE slot, int delay)
 {

@@ -74,12 +74,7 @@ void    msg_overlay_wait_icon(void);
     g_front_index = g_front_bmi + 0x28; \
     g_front_pixels = g_front_index + 0x400;
 
-CTX(2, 4, wait_icon_draw)
-
-CTX(1, 8, wait_icon_draw)
-
-CTX(5, 1, wait_icon_draw)
-
+CTX(5, 8, wait_icon_draw)
 
 // FUNCTION 0x414270
 int wait_icon_draw(int x, int y, WORD glyph, WORD col, WORD shadow, int allow)
@@ -156,10 +151,7 @@ int wait_icon_draw(int x, int y, WORD glyph, WORD col, WORD shadow, int allow)
     return ret;
 }
 
-CTX(3, 7, text_draw_glyph)
-
 CTX(5, 9, text_draw_glyph)
-
 
 // FUNCTION 0x414540
 void text_draw_glyph(short x, short y, short g, short fg, short shadow)
@@ -385,12 +377,7 @@ void text_draw_glyph(short x, short y, short g, short fg, short shadow)
     mem_unlock(g_font);
 }
 
-CTX(7, 6, msg_overlay_init)
-
-CTX(4, 9, msg_overlay_init)
-
-CTX(3, 7, msg_overlay_init)
-
+CTX(7, 9, msg_overlay_init)
 
 // FUNCTION 0x41CEE0
 void msg_overlay_init(WORD x, WORD y, BYTE *src, WORD col, WORD shadow)
@@ -404,16 +391,15 @@ void msg_overlay_init(WORD x, WORD y, BYTE *src, WORD col, WORD shadow)
     g_ov_delay = 0;
     g_ov_wrapped = 0;
     g_ov_waiting = 0;
-    g_overlay_step = msg_overlay_step;
-    g_msg_overlay_active = 1;
     g_ov_wait_glyph = 0;
     g_ov_icon_on = 0;
     g_ov_blink = 0;
+    g_overlay_step = msg_overlay_step;
+    g_msg_overlay_active = 1;
     input_clear();
 }
 
 CTX(5, 6, msg_overlay_step)
-
 
 // FUNCTION 0x41CF80
 void msg_overlay_step(void)

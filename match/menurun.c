@@ -41,9 +41,6 @@ void    msg_redraw(BYTE *msg);
 
 CTX(11, 9, menu_run)
 
-CTX(0, 1, menu_run)
-
-
 // FUNCTION 0x4157D0
 short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, short game, short jump)
 {

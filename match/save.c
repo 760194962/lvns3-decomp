@@ -246,7 +246,6 @@ void save_write_slot(short slot)
 
 CTX(1, 6, sys_load_merge)
 
-
 // FUNCTION 0x405430
 void sys_load_merge(void)
 {
@@ -302,7 +301,6 @@ void sys_load_merge(void)
 }
 
 CTX(12, 4, sys_save_merge)
-
 
 // FUNCTION 0x405630
 void sys_save_merge(void)
@@ -364,7 +362,6 @@ void sys_save_merge(void)
 
 CTX(5, 9, bookmark_clear)
 
-
 // FUNCTION 0x406A40
 void bookmark_clear(void)
 {
@@ -400,7 +397,6 @@ void bookmark_clear(void)
 
 CTX(4, 4, check_ninomae)
 
-
 // FUNCTION 0x406E50
 DWORD check_ninomae(void)
 {
@@ -419,12 +415,7 @@ DWORD check_ninomae(void)
     return 0;
 }
 
-CTX(2, 7, affection_check)
-
-CTX(13, 4, affection_check)
-
-CTX(12, 4, affection_check)
-
+CTX(13, 7, affection_check)
 
 // FUNCTION 0x406ED0
 void affection_check(void)
@@ -546,7 +537,6 @@ void history_push(BYTE msg)
 }
 
 CTX(2, 0, game_load)
-
 
 // FUNCTION 0x40FD10
 void game_load(short fade)

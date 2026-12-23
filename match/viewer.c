@@ -47,14 +47,7 @@ void    blit_back_to_front(RECT *r);
 short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 BYTE   *msg_run(WORD x, WORD y, BYTE *p, WORD fg, WORD shadow, int a, int b);
 
-CTX(7, 6, album_viewer)
-
-CTX(10, 3, album_viewer)
-
-CTX(11, 1, album_viewer)
-
-CTX(9, 0, album_viewer)
-
+CTX(11, 6, album_viewer)
 
 // FUNCTION 0x4114F0
 int album_viewer(void)

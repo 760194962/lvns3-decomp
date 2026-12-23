@@ -104,7 +104,6 @@ short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 
 CTX(13, 1, leaf_logo_cycle)
 
-
 // FUNCTION 0x4067B0
 void leaf_logo_cycle(PALETTEENTRY *p, short step)
 {
@@ -123,7 +122,6 @@ void leaf_logo_cycle(PALETTEENTRY *p, short step)
 }
 
 CTX(6, 5, leaf_logo)
-
 
 // FUNCTION 0x406810
 void leaf_logo(void)

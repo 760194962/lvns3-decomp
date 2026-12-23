@@ -95,7 +95,6 @@ void    handle_free(HGLOBAL *h);
 
 CTX(2, 7, op21_subcommand)
 
-
 // FUNCTION 0x401D30
 BYTE *op21_subcommand(BYTE *p)
 {
@@ -132,7 +131,6 @@ BYTE *op21_subcommand(BYTE *p)
 }
 
 CTX(2, 8, music_room)
-
 
 // FUNCTION 0x406C70
 int music_room(void)
@@ -226,11 +224,6 @@ void claw_effect(void)
 
 CTX(8, 1, confirm_dialog)
 
-CTX(8, 0, confirm_dialog)
-
-CTX(1, 0, confirm_dialog)
-
-
 // FUNCTION 0x410240
 char confirm_dialog(BYTE *msg)
 {
@@ -253,11 +246,6 @@ char confirm_dialog(BYTE *msg)
 }
 
 CTX(12, 4, choice_run)
-
-CTX(8, 2, choice_run)
-
-CTX(2, 1, choice_run)
-
 
 // FUNCTION 0x410330
 BYTE *choice_run(BYTE *p)
@@ -304,12 +292,7 @@ BYTE *choice_run(BYTE *p)
     return p + jump[n];
 }
 
-CTX(13, 3, place_choice_run)
-
-CTX(6, 7, place_choice_run)
-
-CTX(1, 3, place_choice_run)
-
+CTX(13, 7, place_choice_run)
 
 // FUNCTION 0x410490
 BYTE *place_choice_run(BYTE *p)
@@ -363,12 +346,7 @@ BYTE *place_choice_run(BYTE *p)
     return p + jump[r];
 }
 
-CTX(1, 4, album_menu)
-
 CTX(5, 9, album_menu)
-
-CTX(4, 8, album_menu)
-
 
 // FUNCTION 0x410A90
 int album_menu(void)

@@ -1,14 +1,14 @@
 /* Name entry: the pages of characters by kana, reading and stroke count */
 #include "match.h"
 
+extern int g_reading_lens[];
+extern int g_stroke_lens[];
+extern BYTE g_kana_table[720];
+extern BYTE *g_reading_ptrs[];
+extern BYTE *g_stroke_ptrs[];
+extern BYTE g_reading_headers[120];
 extern WORD g_name_grid[8][21];
 extern WORD g_name_lower_grid[60];
-extern BYTE g_kana_table[720];
-extern int g_stroke_lens[];
-extern BYTE g_reading_headers[120];
-extern BYTE *g_stroke_ptrs[];
-extern BYTE *g_reading_ptrs[];
-extern int g_reading_lens[];
 // SYMBOL 0x42F5C0 g_name_grid
 // SYMBOL 0x42F540 g_name_lower_grid
 // SYMBOL 0x42AD10 g_kana_table
@@ -29,26 +29,18 @@ void    name_kana_page(int page);
 void    name_reading_page(int sel, int page);
 void    name_stroke_page(int sel, int page);
 
-CTX(12, 8, name_lower)
-
-CTX(0, 5, name_lower)
-
-CTX(1, 0, name_lower)
-
-CTX(5, 6, name_lower)
-
-CTX(1, 2, name_lower)
-
+CTX(12, 9, name_lower)
 
 // FUNCTION 0x420F20
 void name_lower(int mode, int sel, int page)
 {
     int col;
-    int r;
+    DWORD unused;
+    int i;
     int row;
     WORD g;
     short n;
-    int i;
+    int r;
     char buf[20];
     int c;
 
@@ -84,14 +76,7 @@ void name_lower(int mode, int sel, int page)
     }
 }
 
-CTX(3, 2, name_kana_page)
-
-CTX(6, 3, name_kana_page)
-
-CTX(8, 0, name_kana_page)
-
-CTX(5, 1, name_kana_page)
-
+CTX(5, 2, name_kana_page)
 
 // FUNCTION 0x421100
 void name_kana_page(int page)
@@ -127,28 +112,17 @@ void name_kana_page(int page)
     }
 }
 
-CTX(9, 6, name_reading_page)
-
-CTX(9, 3, name_reading_page)
-
-CTX(9, 8, name_reading_page)
-
-CTX(4, 9, name_reading_page)
-
-CTX(10, 2, name_reading_page)
-
-CTX(9, 2, name_reading_page)
-
+CTX(10, 9, name_reading_page)
 
 // FUNCTION 0x421260
 void name_reading_page(int sel, int page)
 {
     int i;
     WORD g;
-    int n;
-    BYTE *p;
-    int r;
     int c;
+    int r;
+    BYTE *p;
+    int n;
 
     rect_set(&g_dirty_rect, 0, 76, 639, 304);
     buf_copy_rect(g_front_buffer, g_back_buffer, &g_dirty_rect);
@@ -178,27 +152,18 @@ void name_reading_page(int sel, int page)
     }
 }
 
-CTX(9, 4, name_stroke_page)
-
-CTX(13, 4, name_stroke_page)
-
-CTX(10, 8, name_stroke_page)
-
-CTX(9, 9, name_stroke_page)
-
-CTX(10, 4, name_stroke_page)
-
-CTX(9, 6, name_stroke_page)
-
+CTX(0, 8, name_stroke_page)
 
 // FUNCTION 0x4213E0
 void name_stroke_page(int sel, int page)
 {
+    int unused;
     int n;
+    int i;
     BYTE *p;
     int r;
-    int i;
     int c;
+    WORD unused2;
     WORD g;
 
     rect_set(&g_dirty_rect, 0, 76, 639, 304);

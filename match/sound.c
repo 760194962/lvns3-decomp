@@ -131,7 +131,6 @@ void cd_poll_loop(void)
 
 CTX(1, 8, cd_play)
 
-
 // FUNCTION 0x401230
 void cd_play(BYTE n, int loop)
 {
@@ -290,16 +289,15 @@ void cd_wait_end(void)
     }
 }
 
-CTX(3, 2, se_play_ex)
-
-CTX(4, 5, se_play_ex)
-
+CTX(7, 5, se_play_ex)
 
 // FUNCTION 0x4016D0
 void se_play_ex(WORD loops, WORD param, int fade)
 {
-    DWORD r;
+    DWORD tmp;
+    int tmp2;
     int i;
+    unsigned r;
     DWORD l;
 
     g_se_saved_vol = 0;
@@ -339,8 +337,10 @@ void se_play_ex(WORD loops, WORD param, int fade)
         if (waveOutWrite(g_waveout, &g_se_wavehdr, sizeof(WAVEHDR))) {
             if (fade && g_se_saved_vol)
                 waveOutSetVolume(g_waveout, (r << 16) + l);
-            waveOutUnprepareHeader(g_waveout, &g_se_wavehdr, sizeof(WAVEHDR));
-            waveOutClose(g_waveout);
+            tmp2 = &g_se_wavehdr;
+            waveOutUnprepareHeader(g_waveout, tmp2, sizeof(WAVEHDR));
+            tmp = g_waveout;
+            waveOutClose(tmp);
             return;
         }
         if (fade) {

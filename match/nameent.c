@@ -37,10 +37,7 @@ short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 void    blit_back_to_front(RECT *r);
 void    save_update_names(int slot);
 
-CTX(3, 6, name_entry)
-
 CTX(9, 7, name_entry)
-
 
 // FUNCTION 0x41F840
 void name_entry(void)

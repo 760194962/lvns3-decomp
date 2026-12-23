@@ -223,10 +223,7 @@ int album_sort(void)
     return ret;
 }
 
-CTX(8, 7, save_slot_draw)
-
 CTX(9, 7, save_slot_draw)
-
 
 // FUNCTION 0x414980
 void save_slot_draw(short slot, SaveInfo *info, short color, short shadow)

@@ -48,10 +48,7 @@ void    blit_back_to_front(RECT *r);
 void    wait_confirm(void);
 int     album_save(void);
 
-CTX(1, 2, album_encode)
-
 CTX(2, 7, album_encode)
-
 
 // FUNCTION 0x410630
 int album_encode(void)
@@ -81,10 +78,7 @@ int album_encode(void)
     return 1;
 }
 
-CTX(0, 4, album_decode)
-
 CTX(2, 8, album_decode)
-
 
 // FUNCTION 0x410710
 int album_decode(void)
@@ -108,11 +102,6 @@ int album_decode(void)
 }
 
 CTX(5, 9, album_init)
-
-CTX(5, 7, album_init)
-
-CTX(2, 1, album_init)
-
 
 // FUNCTION 0x410770
 int album_init(void)
@@ -143,10 +132,7 @@ int album_init(void)
     return 1;
 }
 
-CTX(1, 0, album_load)
-
 CTX(1, 5, album_load)
-
 
 // FUNCTION 0x410880
 int album_load(void)
@@ -183,11 +169,7 @@ int album_save(void)
     return 1;
 }
 
-CTX(9, 8, album_add)
-
-CTX(12, 4, album_add)
-
-CTX(5, 1, album_add)
+CTX(12, 8, album_add)
 
 // FUNCTION 0x410930
 int album_add(int with_date)

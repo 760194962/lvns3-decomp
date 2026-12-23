@@ -123,7 +123,6 @@ void    weather_redraw(void);
 
 CTX(3, 2, WndProc)
 
-
 // FUNCTION 0x4172F0
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {

@@ -235,7 +235,6 @@ void msg_show_wave_v(short id, short in, short out)
 
 CTX(6, 1, msg_show)
 
-
 // FUNCTION 0x4025C0
 void msg_show(short id, short in, short out)
 {

@@ -59,7 +59,6 @@ void    date_draw_flip_frame(HGLOBAL img, int n);
 
 CTX(12, 6, time_set)
 
-
 // FUNCTION 0x4042F0
 void time_set(int t)
 {
@@ -170,10 +169,7 @@ void time_set(int t)
     }
 }
 
-CTX(9, 4, date_set)
-
-CTX(12, 0, date_set)
-
+CTX(12, 4, date_set)
 
 // FUNCTION 0x404650
 void date_set(int day)
@@ -312,7 +308,6 @@ void date_set(int day)
 }
 
 CTX(10, 2, date_render_page)
-
 
 // FUNCTION 0x404C80
 void date_render_page(int day, int slot)

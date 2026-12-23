@@ -30,12 +30,7 @@ void    blit_back_to_front(RECT *r);
 void    input_clear(void);
 void    backlog_draw_msg(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow);
 
-CTX(3, 0, backlog_run)
-
-CTX(2, 0, backlog_run)
-
 CTX(13, 2, backlog_run)
-
 
 // FUNCTION 0x40E170
 void backlog_run(void)
@@ -147,10 +142,7 @@ void backlog_run(void)
     text_clear();
 }
 
-CTX(3, 2, backlog_draw_msg)
-
-CTX(9, 0, backlog_draw_msg)
-
+CTX(9, 2, backlog_draw_msg)
 
 // FUNCTION 0x413E00
 void backlog_draw_msg(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow)

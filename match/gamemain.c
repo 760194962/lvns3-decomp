@@ -54,7 +54,6 @@ void    music_room(void);
 
 CTX(8, 5, game_main)
 
-
 // FUNCTION 0x40DD80
 void game_main(void)
 {

@@ -118,7 +118,6 @@ void title2_card(void)
 
 CTX(9, 3, script_load)
 
-
 // FUNCTION 0x402C70
 void script_load(WORD n, BYTE start)
 {
@@ -164,7 +163,6 @@ void script_load(WORD n, BYTE start)
 }
 
 CTX(13, 9, script_unload)
-
 
 // FUNCTION 0x402E50
 void script_unload(WORD n)
@@ -223,7 +221,6 @@ short sjis_strlen(BYTE *s)
 }
 
 CTX(5, 1, bg_load)
-
 
 // FUNCTION 0x405930
 void bg_load(BYTE id)

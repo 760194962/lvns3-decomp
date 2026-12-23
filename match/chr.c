@@ -53,10 +53,6 @@ void    chr_compact_order(void);
 
 CTX(2, 9, pal_apply_filter)
 
-CTX(0, 2, pal_apply_filter)
-
-CTX(1, 4, pal_apply_filter)
-
 // FUNCTION 0x406160
 void pal_apply_filter(BYTE filter, BYTE show)
 {
@@ -160,7 +156,6 @@ void title_logo(void)
 }
 
 CTX(3, 4, cg_load_h)
-
 
 // FUNCTION 0x40FF70
 void cg_load_h(WORD id)
@@ -331,7 +326,6 @@ void chr_load(BYTE slot, WORD id)
 
 CTX(6, 1, chr_compact_order)
 
-
 // FUNCTION 0x421800
 void chr_compact_order(void)
 {
@@ -386,7 +380,6 @@ void chr_pal_gc(void)
 }
 
 CTX(12, 1, chr_palette)
-
 
 // FUNCTION 0x4218F0
 void chr_palette(PALETTEENTRY *dst, int group)

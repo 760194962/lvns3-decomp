@@ -33,7 +33,6 @@ void  str_format_int(char *out, short count, int width, short flags);
 
 CTX(12, 6, str_format)
 
-
 // FUNCTION 0x41DD20
 void str_format(char *out, char *fmt, ...)
 {
@@ -77,7 +76,6 @@ void str_format(char *out, char *fmt, ...)
 }
 
 CTX(3, 3, str_format_spec)
-
 
 // FUNCTION 0x41DED0
 void str_format_spec(char *out, char *fmt)
@@ -218,7 +216,6 @@ void str_format_str(char *out, char *s, int width, short flags)
 }
 
 CTX(2, 0, str_format_int)
-
 
 // FUNCTION 0x41E280
 void str_format_int(char *out, short count, int width, short flags)

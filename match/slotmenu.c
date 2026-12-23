@@ -38,14 +38,7 @@ void    input_clear(void);
 #define SCALE_X(v) ((v) * g_client_w / g_fb_width)
 #define SCALE_Y(v) ((v) * g_client_h / g_fb_height)
 
-CTX(7, 7, save_slot_menu)
-
-CTX(0, 1, save_slot_menu)
-
-CTX(12, 4, save_slot_menu)
-
-CTX(11, 9, save_slot_menu)
-
+CTX(12, 9, save_slot_menu)
 
 // FUNCTION 0x414C30
 short save_slot_menu(short saving)

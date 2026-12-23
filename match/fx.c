@@ -87,10 +87,7 @@ void    se_unload(void);
 void    se_wait_end(void);
 void    blood_splat(int x, int y, BYTE *pix, int kind);
 
-CTX(9, 3, se_wait_end)
-
 CTX(12, 5, se_wait_end)
-
 
 // FUNCTION 0x401AF0
 void se_wait_end(void)
@@ -153,7 +150,6 @@ void se_wait_end(void)
 }
 
 CTX(4, 2, wave_blit_line_h)
-
 
 // FUNCTION 0x401ED0
 void wave_blit_line_h(BYTE *dst, BYTE *src, int shift)
@@ -295,9 +291,6 @@ void wave_blit_line_h(BYTE *dst, BYTE *src, int shift)
 }
 
 CTX(5, 5, screen_quake)
-
-CTX(3, 0, screen_quake)
-
 
 // FUNCTION 0x408280
 void screen_quake(int mode)
@@ -548,10 +541,7 @@ void blood_splat(int x, int y, BYTE *pix, int kind)
     rect_expand(&g_dirty_rect, x, 480 - h - y, x + w, 480 - y);
 }
 
-CTX(11, 4, blood_slash)
-
-CTX(8, 5, blood_slash)
-
+CTX(11, 5, blood_slash)
 
 // FUNCTION 0x4086A0
 void blood_slash(int animate)
@@ -616,7 +606,6 @@ void blood_slash(int animate)
 }
 
 CTX(5, 9, zoom_punch)
-
 
 // FUNCTION 0x408A20
 void zoom_punch(int mode)

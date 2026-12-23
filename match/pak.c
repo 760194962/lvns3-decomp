@@ -42,48 +42,6 @@
 // SYMBOL 0x42F720 g_lz_ring
 // SYMBOL 0x428EF8 g_lfg_nibbles
 
-extern int g_lfg_left;
-extern char g_pak_magic[8];
-extern BYTE g_lf2_ring[];
-extern char g_lf2_magic[8];
-extern HGLOBAL g_scn_pak_index;
-extern BYTE *g_lf2_src;
-extern BYTE g_lfg_nibbles[];
-extern int g_lf2_width;
-extern PALETTEENTRY g_pal_cur[];
-extern BYTE *g_lz_dst;
-extern int g_lz_ring_pos;
-extern int g_lz_left;
-extern BYTE *g_lz_src;
-extern int g_lfg_pitch;
-extern char g_game_dir[];
-extern int g_lf2_trans;
-extern int g_lfg_dst_h;
-extern int g_lfg_rows;
-extern int g_lfg_width;
-extern int g_lfg_height;
-extern BYTE g_pak_key[11];
-extern BYTE g_lz_ring[];
-extern BYTE *g_lfg_src;
-extern int g_lf2_pitch;
-extern BYTE *g_lf2_dst;
-extern DWORD g_lf2_height;
-extern BYTE g_lfg_trans;
-extern WORD g_scn_pak_count;
-extern WORD g_dat_pak_count;
-extern int g_lf2_cols;
-extern int g_lf2_base;
-extern int g_lf2_left;
-extern HWND g_hwnd;
-extern int g_lf2_ring_pos;
-extern int g_lfg_ring_pos;
-extern int g_lfg_column;
-extern char g_lfg_magic[8];
-extern int g_lf2_rows;
-extern BYTE *g_lfg_dst;
-extern int g_lf2_dst_h;
-extern HGLOBAL g_dat_pak_index;
-extern int g_lfg_cols;
 
 HGLOBAL mem_alloc(DWORD size, char *tag);
 void    mem_free(HGLOBAL h);
@@ -112,6 +70,48 @@ typedef struct {
     char  name[12];
     DWORD offset, size, next;
 } PakEntry;
+extern PALETTEENTRY g_pal_cur[];
+extern BYTE *g_lfg_dst;
+extern int g_lfg_left;
+extern BYTE g_pak_key[11];
+extern BYTE *g_lf2_dst;
+extern char g_lf2_magic[8];
+extern int g_lf2_ring_pos;
+extern BYTE g_lf2_ring[];
+extern int g_lz_left;
+extern DWORD g_lf2_height;
+extern int g_lfg_rows;
+extern char g_lfg_magic[8];
+extern WORD g_scn_pak_count;
+extern BYTE g_lz_ring[];
+extern HGLOBAL g_dat_pak_index;
+extern BYTE *g_lz_src;
+extern BYTE *g_lfg_src;
+extern int g_lf2_width;
+extern int g_lf2_cols;
+extern int g_lfg_dst_h;
+extern int g_lf2_base;
+extern HWND g_hwnd;
+extern BYTE *g_lf2_src;
+extern BYTE g_lfg_nibbles[];
+extern int g_lz_ring_pos;
+extern HGLOBAL g_scn_pak_index;
+extern char g_pak_magic[8];
+extern int g_lf2_rows;
+extern int g_lfg_width;
+extern int g_lf2_trans;
+extern WORD g_dat_pak_count;
+extern int g_lf2_pitch;
+extern int g_lfg_ring_pos;
+extern char g_game_dir[];
+extern int g_lf2_left;
+extern BYTE g_lfg_trans;
+extern int g_lfg_pitch;
+extern int g_lfg_column;
+extern int g_lf2_dst_h;
+extern int g_lfg_cols;
+extern int g_lfg_height;
+extern BYTE *g_lz_dst;
 
 #define DIB_PIXELS 0x428
 #define RING_SIZE  (4096 + 17)
@@ -145,10 +145,7 @@ void lf2_read_header(HGLOBAL h, BYTE *out)
     mem_unlock(h);
 }
 
-CTX(6, 4, lf2_draw)
-
-CTX(2, 0, lf2_draw)
-
+CTX(11, 7, lf2_draw)
 
 // FUNCTION 0x40BCC0
 int lf2_draw(HGLOBAL buf, HGLOBAL img, short x, short y, int base)
@@ -164,8 +161,6 @@ int lf2_draw(HGLOBAL buf, HGLOBAL img, short x, short y, int base)
     mem_unlock(img);
     return r;
 }
-
-CTX(5, 3, lf2_draw_abs)
 
 
 // FUNCTION 0x40BD30
@@ -183,7 +178,6 @@ int lf2_draw_abs(HGLOBAL buf, HGLOBAL img, short x, short y, int base)
 }
 
 CTX(0, 7, lf2_decode)
-
 
 // FUNCTION 0x40BDA0
 int lf2_decode(BYTE *dst, PALETTEENTRY *pal, BYTE *img, short dst_w, short dst_h,
@@ -347,7 +341,6 @@ int lf2_decode(BYTE *dst, PALETTEENTRY *pal, BYTE *img, short dst_w, short dst_h
 
 CTX(6, 7, pak_init)
 
-
 // FUNCTION 0x40C330
 int pak_init(void)
 {
@@ -431,21 +424,31 @@ int pak_init(void)
 
 CTX(12, 6, pak_load)
 
-CTX(11, 1, pak_load)
-
-
 // FUNCTION 0x40C6B0
 HGLOBAL pak_load(char *name, DWORD *size, int which)
 {
-    char      buf[80], path[256];
-    char      key[12];
-    OFSTRUCT  of;
-    HFILE     f;
-    HGLOBAL   h, index;
-    BYTE     *p;
+    int n;
+    OFSTRUCT of;
+    int j;
+    HFILE f;
+    int offset;
+    char buf[80];
+    int found;
+    int i;
     PakEntry *entry;
-    char     *pak, c;
-    int       mid, i, j, k, count, found, lo, hi, same, n, offset;
+    BYTE *p;
+    HGLOBAL index;
+    HGLOBAL h;
+    int k;
+    char c;
+    char *pak;
+    char key[12];
+    int lo;
+    int mid;
+    char path[256];
+    int same;
+    int count;
+    int hi;
 
     if (which == 0) {
         pak = "LVNS3DAT.PAK";
@@ -565,7 +568,6 @@ HGLOBAL pak_load(char *name, DWORD *size, int which)
 
 CTX(7, 2, lfg_decode_handle)
 
-
 // FUNCTION 0x41D690
 int lfg_decode_handle(HGLOBAL buf, HGLOBAL img, int x, short y)
 {
@@ -584,7 +586,6 @@ int lfg_decode_handle(HGLOBAL buf, HGLOBAL img, int x, short y)
 }
 
 CTX(4, 2, lfg_decode)
-
 
 // FUNCTION 0x41D700
 int lfg_decode(BYTE *dst, WORD *index, BYTE *img, short dst_w, short dst_h,

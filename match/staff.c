@@ -93,9 +93,6 @@ int     mem_free(HGLOBAL h);
 
 CTX(3, 6, date_draw_flip_frame)
 
-CTX(3, 6, date_draw_flip_frame)
-
-
 // FUNCTION 0x404BB0
 void date_draw_flip_frame(HGLOBAL img, int n)
 {
@@ -147,15 +144,12 @@ void date_draw_flip_frame(HGLOBAL img, int n)
 
 CTX(6, 5, music_room_draw_track)
 
-CTX(0, 1, music_room_draw_track)
-
-
 // FUNCTION 0x406B60
-void music_room_draw_track(WORD n, WORD y)
+void music_room_draw_track(WORD n, short y)
 {
     g_msg_music_no[9] = g_msg_music_digit[1] + n / 10;
     g_msg_music_no[11] = g_msg_music_digit[1] + n % 10;
-    rect_set(&g_dirty_rect, 240, y, 602, y + 55);
+    rect_set(&g_dirty_rect, 240, (WORD)y, 602, (WORD)y + 55);
     buf_copy_rect(g_front_buffer, g_back_buffer, &g_dirty_rect);
     msg_run(240, y, g_msg_music_no, 229, 228, 0, 0);
     msg_run(384, y, g_music_titles[n], 229, 228, 0, 0);
@@ -188,12 +182,7 @@ void backlog_load_scn(WORD n)
     g_backlog_scn = n;
 }
 
-CTX(9, 3, staff_wait_click)
-
-CTX(8, 5, staff_wait_click)
-
-CTX(0, 4, staff_wait_click)
-
+CTX(9, 5, staff_wait_click)
 
 // FUNCTION 0x41E470
 int staff_wait_click(DWORD ms)
@@ -228,12 +217,7 @@ int staff_wait_until(DWORD ms)
     return 0;
 }
 
-CTX(5, 6, staff_fade_from_white)
-
-CTX(7, 5, staff_fade_from_white)
-
-CTX(5, 4, staff_fade_from_white)
-
+CTX(7, 6, staff_fade_from_white)
 
 // FUNCTION 0x41EE80
 void staff_fade_from_white(short units)
@@ -299,7 +283,6 @@ void staff_fade_from_white(short units)
 }
 
 CTX(3, 1, staff_fade_to_white)
-
 
 // FUNCTION 0x41EFF0
 void staff_fade_to_white(short units)

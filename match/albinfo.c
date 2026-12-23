@@ -70,11 +70,6 @@ int     album_char_id(AlbumEntry *e);
 
 CTX(12, 1, album_info)
 
-CTX(0, 1, album_info)
-
-CTX(6, 1, album_info)
-
-
 // FUNCTION 0x4117D0
 int album_info(int *idx)
 {

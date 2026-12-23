@@ -47,7 +47,6 @@ void  weather_petals_step(int few);
 
 CTX(2, 9, weather_set_palette)
 
-
 // FUNCTION 0x405F80
 void weather_set_palette(void)
 {
@@ -74,10 +73,7 @@ void weather_set_palette(void)
     }
 }
 
-CTX(5, 0, weather_set)
-
-CTX(4, 4, weather_set)
-
+CTX(5, 4, weather_set)
 
 // FUNCTION 0x415F70
 void weather_set(int kind)
@@ -253,10 +249,7 @@ void weather_redraw(void)
     ReleaseSemaphore(g_weather_sem, 1, NULL);
 }
 
-CTX(10, 3, weather_rain_step)
-
 CTX(12, 5, weather_rain_step)
-
 
 // FUNCTION 0x4166A0
 void weather_rain_step(void)
@@ -435,10 +428,7 @@ void weather_rain_step(void)
     mem_unlock(g_weather_buf);
 }
 
-CTX(4, 6, weather_petals_step)
-
-CTX(10, 3, weather_petals_step)
-
+CTX(10, 6, weather_petals_step)
 
 // FUNCTION 0x416990
 void weather_petals_step(int few)

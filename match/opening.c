@@ -135,12 +135,7 @@ void    save_inherit_flags(void);
 void    sys_load_merge(void);
 short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 
-CTX(11, 4, game_start_menu)
-
-CTX(5, 4, game_start_menu)
-
-CTX(4, 5, game_start_menu)
-
+CTX(11, 5, game_start_menu)
 
 // FUNCTION 0x406490
 short game_start_menu(void)
@@ -255,10 +250,7 @@ short game_start_menu(void)
     return 0;
 }
 
-CTX(5, 6, opening_wait_until)
-
 CTX(8, 9, opening_wait_until)
-
 
 // FUNCTION 0x407380
 int opening_wait_until(DWORD ms)
@@ -279,7 +271,6 @@ int opening_wait_until(DWORD ms)
 }
 
 CTX(0, 1, opening)
-
 
 // FUNCTION 0x4073D0
 int opening(void)
@@ -728,7 +719,6 @@ void opening_flares(int row)
 }
 
 CTX(13, 3, opening_credit)
-
 
 // FUNCTION 0x4080F0
 void opening_credit(int row)
