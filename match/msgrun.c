@@ -48,7 +48,7 @@ void    trans_in(short n);
 void    trans_in_push(int dir, int units);
 void    cg_load_h(short id);
 void    cg_load_v(short id);
-void    chr_load(WORD slot, WORD id);
+void    chr_load(BYTE slot, WORD id);
 void    show_back(void);
 void    show_back_col(BYTE col);
 void    chr_wipe_all(void);
@@ -104,19 +104,19 @@ void    text_draw_glyph(short x, short y, short g, short fg, short shadow);
 
 #define LOW(w) (*(BYTE *)&(w))
 
-CTX(8, 3, msg_run)
+CTX(0, 1, msg_run)
 
 // FUNCTION 0x4121A0
 BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int scenario)
 {
-    WORD v1;
+    WORD v3;
     BYTE no_skip;
     short i;
-    WORD v3;
+    WORD v1;
     BYTE typing;
     WORD draw;
-    WORD v4;
     WORD v2;
+    WORD v4;
     WORD wrapped;
     WORD hang;
     int count;
@@ -340,14 +340,14 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 typing = 1;
                 break;
             case 0x80:
-                v1 = *p++;
-                if (g_state.cd_current != v1) {
+                v3 = *p++;
+                if (g_state.cd_current != v3) {
                     if (g_state.cd_current != 0xFF) {
                         cd_mark_finish();
                         cd_fade_out();
                         cd_stop();
                     }
-                    cd_play(v1, 1);
+                    cd_play(v3, 1);
                 }
                 break;
             case 0x81:
@@ -385,14 +385,14 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 }
                 break;
             case 0x88:
-                v3 = *p++;
-                if (g_state.cd_current != v3) {
+                v1 = *p++;
+                if (g_state.cd_current != v1) {
                     if (g_state.cd_current != 0xFF) {
                         cd_mark_finish();
                         cd_fade_out();
                         cd_stop();
                     }
-                    cd_play(v3, 0);
+                    cd_play(v1, 0);
                 }
                 break;
             case 0xA0:
@@ -402,7 +402,7 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 se_unload();
                 break;
             case 0xA2: {
-                WORD a, b;
+                WORD b, a;
 
                 a = *p++;
                 b = *p++;
@@ -554,14 +554,14 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
             case 0xBE:
             case 0xBF:
             case 0xC0:
-                v2 = *p++;
-                v3 = *p++;
                 v4 = *p++;
-                if (c == 0xBD && (BYTE)v2 == g_state.bg_shown)
+                v3 = *p++;
+                v1 = *p++;
+                if (c == 0xBD && (BYTE)v4 == g_state.bg_shown)
                     break;
-                if (c == 0xBF && (BYTE)v2 == g_state.cg_v)
+                if (c == 0xBF && (BYTE)v4 == g_state.cg_v)
                     break;
-                if (c == 0xC0 && (BYTE)v2 == g_state.cg_h)
+                if (c == 0xC0 && (BYTE)v4 == g_state.cg_h)
                     break;
                 show_back();
                 if (v3 != 0 && v3 != 11) {
@@ -577,15 +577,104 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 switch (c) {
                 case 0xBD:
                 case 0xBE:
-                    bg_load((BYTE)v2);
+                    bg_load((BYTE)v4);
                     break;
                 case 0xBF:
-                    cg_load_v((BYTE)v2);
+                    cg_load_v((BYTE)v4);
                     break;
                 case 0xC0:
-                    cg_load_h((BYTE)v2);
+                    cg_load_h((BYTE)v4);
                     break;
                 }
+                if (g_cd_state == 2) {
+                    cd_fade_out();
+                    if (g_cd_queued)
+                        cd_play(g_cd_queued, 1);
+                }
+                g_cd_queued = 0;
+                weather_set(g_state.vars[0xC9]);
+                g_state.vars[0xC9] = 0;
+                if (v1 != 0xFF) {
+                    if (g_state.cg_v == 0)
+                        trans_in(11);
+                    else
+                        trans_in(v1);
+                }
+                if (v4 != 0 && (g_can_skip != 1 || g_auto_skip != 1))
+                    wait_ticks(100);
+                pal_dim();
+                msg_redraw(p);
+                if (!g_skip)
+                    input_clear();
+                typing = 1;
+                break;
+            case 0xC1:
+            case 0xC2:
+            case 0xC3:
+                chr_pal_lock(1);
+                v1 = v4 = *p++;
+                v1 &= 0x0F;
+                v4 &= 0x80;
+                v3 = *p++;
+                v2 = *p++;
+                v3 = (v3 << 8) + v2;
+                if (c != 0xC3 && g_state.chr_id[v1] == v3)
+                    break;
+                show_back();
+                pal_undim();
+                wait_ticks(20);
+                if (c == 0xC3) {
+                    if (v3 != 0xFFFF && g_state.chr_id[v1] != 0xFFFF && HIBYTE(g_state.chr_id[v1]) != HIBYTE(v3)) {
+                        bg_erase(0);
+                        chr_fade_a(4);
+                        chr_pal_lock(0);
+                    } else {
+                        bg_erase(0);
+                    }
+                    v4 = 0x80;
+                } else if (c == 0xC1) {
+                    if (v3 != 0xFFFF && g_state.chr_id[v1] != 0xFFFF && HIBYTE(g_state.chr_id[v1]) != HIBYTE(v3)) {
+                        bg_erase(v1 + 1);
+                        chr_fade_b(v1, 4);
+                        chr_pal_lock(0);
+                    } else {
+                        bg_erase(v1 + 1);
+                    }
+                }
+                chr_load(v1, v3);
+                if (!v4)
+                    chr_fade_b(v1, 4);
+                else
+                    chr_fade_a(4);
+                if (v2 != 0xFF && (g_can_skip != 1 || g_auto_skip != 1))
+                    wait_ticks(50);
+                pal_dim();
+                msg_redraw(p);
+                if (!g_skip)
+                    input_clear();
+                typing = 1;
+                chr_pal_lock(0);
+                break;
+            case 0xC4:
+                c = *p++;
+                v1 = *p++ << 8;
+                v1 += *p++;
+                v2 = *p++;
+                v3 = *p++;
+                v4 = *p++;
+                show_back();
+                if (v3 != 0 && v3 != 11) {
+                    pal_undim();
+                    wait_ticks(20);
+                }
+                if (v3 != 0xFF) {
+                    if (g_state.cg_v == 0)
+                        trans_out(11);
+                    else
+                        trans_out(v3);
+                }
+                bg_load(v2);
+                chr_load(c, v1);
                 if (g_cd_state == 2) {
                     cd_fade_out();
                     if (g_cd_queued)
@@ -600,97 +689,6 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                     else
                         trans_in(v4);
                 }
-                if (v2 != 0 && (g_can_skip != 1 || g_auto_skip != 1))
-                    wait_ticks(100);
-                pal_dim();
-                msg_redraw(p);
-                if (!g_skip)
-                    input_clear();
-                typing = 1;
-                break;
-            case 0xC1:
-            case 0xC2:
-            case 0xC3:
-                chr_pal_lock(1);
-                v3 = *p++;
-                v4 = v3 & 0x0F;
-                v3 &= 0x80;
-                v1 = *p++;
-                v2 = *p++;
-                v1 <<= 8;
-                v1 += v2;
-                if (c != 0xC3 && g_state.chr_id[v4] == v1)
-                    break;
-                show_back();
-                pal_undim();
-                wait_ticks(20);
-                if (c == 0xC3) {
-                    if (v1 != 0xFFFF && g_state.chr_id[v4] != 0xFFFF && HIBYTE(v1) != HIBYTE(g_state.chr_id[v4])) {
-                        bg_erase(0);
-                        v3 = 0x80;
-                        chr_fade_a(4);
-                        chr_pal_lock(0);
-                    } else {
-                        v3 = 0x80;
-                        bg_erase(0);
-                    }
-                } else if (c == 0xC1) {
-                    if (v1 != 0xFFFF && g_state.chr_id[v4] != 0xFFFF && HIBYTE(v1) != HIBYTE(g_state.chr_id[v4])) {
-                        bg_erase(v4 + 1);
-                        chr_fade_b(v4, 4);
-                        chr_pal_lock(0);
-                    } else {
-                        bg_erase(v4 + 1);
-                    }
-                }
-                chr_load(v4, v1);
-                if (!v3)
-                    chr_fade_b(v4, 4);
-                else
-                    chr_fade_a(4);
-                if (v2 != 0xFF && (g_can_skip != 1 || g_auto_skip != 1))
-                    wait_ticks(50);
-                pal_dim();
-                msg_redraw(p);
-                if (!g_skip)
-                    input_clear();
-                typing = 1;
-                chr_pal_lock(0);
-                break;
-            case 0xC4:
-                c = *p++;
-                v3 = *p++ << 8;
-                v3 += *p++;
-                v4 = *p++;
-                v1 = *p++;
-                v2 = *p++;
-                show_back();
-                if (v1 != 0 && v1 != 11) {
-                    pal_undim();
-                    wait_ticks(20);
-                }
-                if (v1 != 0xFF) {
-                    if (g_state.cg_v == 0)
-                        trans_out(11);
-                    else
-                        trans_out(v1);
-                }
-                bg_load(v4);
-                chr_load(c, v3);
-                if (g_cd_state == 2) {
-                    cd_fade_out();
-                    if (g_cd_queued)
-                        cd_play(g_cd_queued, 1);
-                }
-                g_cd_queued = 0;
-                weather_set(g_state.vars[0xC9]);
-                g_state.vars[0xC9] = 0;
-                if (v2 != 0xFF) {
-                    if (g_state.cg_v == 0)
-                        trans_in(11);
-                    else
-                        trans_in(v2);
-                }
                 if (g_can_skip != 1 || g_auto_skip != 1)
                     wait_ticks(100);
                 pal_dim();
@@ -701,7 +699,7 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 break;
             case 0xC5:
             case 0xC6: {
-                WORD a, id, lo;
+                WORD lo, id, a;
 
                 chr_pal_lock(1);
                 show_back();
@@ -711,46 +709,46 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 if (c == 0xC5) {
                     chr_fade_a(4);
                     for (i = 0; i < 3; i++) {
-                        v3 = *p++;
-                        lo = v3 & 0x0F;
-                        a = *p++;
                         v1 = *p++;
-                        a = (a << 8) + v1;
-                        v3 &= 0x80;
-                        chr_load(lo, a);
-                        if (!v3)
-                            chr_fade_b(lo, 4);
+                        v4 = v1;
+                        v4 &= 0x0F;
+                        v1 &= 0x80;
+                        id = *p++ << 8;
+                        id += *p++;
+                        chr_load(v4, id);
+                        if (!v1)
+                            chr_fade_b(v4, 4);
                         else
                             chr_fade_a(4);
                     }
                 } else {
-                    int any;
+                    BOOL any;
                     int loaded[3];
 
                     for (i = 0; i < 3; i++)
                         loaded[i] = 0;
                     for (i = 0; i < 3; i++) {
-                        a = *p++ & 0x0F;
-                        lo = *p++ << 8;
-                        id = *p++;
-                        id += lo;
-                        if ((WORD)g_chr_pal_locked[0] == (WORD)(id & 0xFF00) || (WORD)g_chr_pal_locked[1] == (WORD)(id & 0xFF00)) {
-                            chr_load(a, id);
+                        lo = *p++ & 0x0F;
+                        id = *p++ << 8;
+                        a = *p++;
+                        a += id;
+                        if ((WORD)g_chr_pal_locked[0] == (WORD)(a & 0xFF00) || (WORD)g_chr_pal_locked[1] == (WORD)(a & 0xFF00)) {
+                            chr_load(lo, a);
                             loaded[i] = 1;
                         }
                     }
                     chr_fade_a(4);
+                    chr_pal_lock(1);
                     p -= 9;
                     any = 0;
-                    chr_pal_lock(1);
                     for (i = 0; i < 3; i++) {
-                        a = *p++ & 0x0F;
+                        lo = *p++ & 0x0F;
+                        a = *p++ << 8;
                         id = *p++;
-                        lo = *p++;
-                        id = (id << 8) + lo;
-                        if (lo != 0xFF && loaded[i] == 0) {
+                        a += id;
+                        if (id != 0xFF && !loaded[i]) {
+                            chr_load(lo, a);
                             any = 1;
-                            chr_load(a, id);
                         }
                     }
                     if (any)
@@ -892,7 +890,7 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 break;
             }
         } else {
-            c = (c << 8) + *p++;
+            c = (WORD)(c << 8) + *p++;
             draw = 1;
         }
         if (draw) {
@@ -924,9 +922,20 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 wrapped = 1;
                 g_msg_x = left;
             }
-            if (typing && g_skip != 1 && ((g_auto_skip == 1 && !g_can_skip && type) || (g_auto_skip != 1 && type))) {
-                blit_back_to_front(&g_dirty_rect);
-                wait_ticks(speed);
+            if (typing) {
+                if (g_skip != 1) {
+                    if (g_auto_skip == 1) {
+                        if (!g_can_skip && type) {
+                            blit_back_to_front(&g_dirty_rect);
+                            wait_ticks(speed);
+                        }
+                    } else {
+                        if (type) {
+                            blit_back_to_front(&g_dirty_rect);
+                            wait_ticks(speed);
+                        }
+                    }
+                }
             }
         }
         if (draw && count++ <= 100)

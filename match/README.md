@@ -84,6 +84,9 @@ Notes
   whether the structure of the source is right, before any search for registers.
 - The text position (0x434E34) is part of `g_state` (`vars[212]`, `vars[214]`).
   Written as a plain global, the compiler treats constants stored there differently.
+- When registers refuse to match in one large function, first compare its prototypes with the
+  real definitions in the other files. `msg_run` was stuck at 97 % until `chr_load` was
+  declared with a `BYTE` slot, as in `chr.c`; then the rest was a matter of variable order.
 - The argument types in a prototype matter to the caller: `msg_run` takes its shadow
   colour as a signed `short`.
 - Two uses of one stack slot can mean one variable in the source: `album_sort` counts
