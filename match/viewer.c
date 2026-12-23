@@ -66,9 +66,9 @@ int album_viewer(void)
     open = 0;
     active = 1;
     memset(en, 1, sizeof(en));
-    idx = 0;
-    shown = 0;
     cur = 0;
+    shown = 0;
+    idx = 0;
     while (active) {
         if (g_album.count == 0)
             break;
@@ -78,8 +78,8 @@ int album_viewer(void)
             trans_out(0);
             weather_stop();
             album_render(&g_album.entries[idx]);
-            shown = 1;
             trans_in(0);
+            shown = 1;
         }
         stay = 1;
         input_clear();
@@ -131,7 +131,7 @@ int album_viewer(void)
                     case 3:
                         was = g_album.date_hide;
                         album_date_setting();
-                        if (was != g_album.date_hide) {
+                        if ((BYTE)was != g_album.date_hide) {
                             shown = 0;
                             stay = 0;
                         }
@@ -144,9 +144,9 @@ int album_viewer(void)
                             album_save();
                             msg_run(192, 200, g_msg_deleted, 229, 228, 0, 0);
                             blit_back_to_front(&g_dirty_rect);
+                            wait_confirm();
                             shown = 0;
                             stay = 0;
-                            wait_confirm();
                             show_back();
                         }
                         break;
