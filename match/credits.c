@@ -6,7 +6,7 @@ typedef struct {
 } XY16;
 
 extern WORD g_in_transition;
-extern DWORD g_staff_page_times[];
+extern DWORD g_staff_page_times[14][3]; /* per page: text shown, fade done, next picture */
 extern PALETTEENTRY g_pal_cur[];
 extern WORD g_game_mode;
 extern BYTE g_staff_credits[];
@@ -28,7 +28,7 @@ extern BYTE g_disp_state;
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x42AAE0 g_staff_shrink_time
-// SYMBOL 0x42AAE8 g_staff_page_times
+// SYMBOL 0x42AAE4 g_staff_page_times
 // SYMBOL 0x42AB88 g_staff_leaf_time
 // SYMBOL 0x42AA98 g_staff_bgs
 // SYMBOL 0x42A528 g_staff_credits
@@ -76,33 +76,33 @@ HGLOBAL lzss_decode_alloc(BYTE *src, char *tag);
 void    mem_unwire(HGLOBAL h);
 int     mem_free(HGLOBAL h);
 
-CTX(2, 5, staff_roll_credits)
+CTX(6, 1, staff_roll_credits)
 
 // FUNCTION 0x41E4F0
 void staff_roll_credits(void)
 {
+    BYTE *dst;
+    int scale;
+    int v;
+    int last;
+    int green;
+    BYTE *back;
+    WORD mode;
+    BYTE *p;
+    int red;
+    HGLOBAL h;
+    DWORD size;
+    int weather;
     int w;
+    int r;
+    int blue;
+    int go;
+    int n;
     int t;
     BYTE *front;
-    BYTE *src;
-    int green;
-    int red;
-    int n;
     DWORD t0;
-    int r;
+    BYTE *src; /* unused, but the original build needs it here */
     int run;
-    int weather;
-    int go;
-    HGLOBAL h;
-    int scale;
-    int last;
-    DWORD size;
-    BYTE *dst;
-    BYTE *p;
-    BYTE *back;
-    int v;
-    WORD mode;
-    int blue;
 
     mode = g_game_mode;
     g_game_mode = 6;
@@ -122,8 +122,8 @@ void staff_roll_credits(void)
     }
     back = (BYTE *)mem_lock(g_back_buffer) + DIB_PIXELS;
     front = (BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS;
-    back += 479 * 640;
     front += 479 * 640;
+    back += 479 * 640;
     g_in_transition = 1;
     weather = g_state.weather;
     if (weather) {
@@ -174,9 +174,7 @@ void staff_roll_credits(void)
     g_in_transition = 0;
     if (!r) {
         p = g_staff_credits;
-        for (n = 0; n < 14; n++) {
-            if (r)
-                break;
+        for (n = 0; n < 14 && !r; n++) {
             pal_set_entry(&g_pal_cur[234], 255, 255, 255);
             pal_set_entry(&g_pal_cur[233], 255, 255, 255);
             while (*p != 0xAF) {
@@ -184,7 +182,7 @@ void staff_roll_credits(void)
                 blit_back_to_front(&g_dirty_rect);
             }
             p++;
-            r = staff_wait_click(g_staff_page_times[n * 3 - 1]);
+            r = staff_wait_click(g_staff_page_times[n][0]);
             if (r)
                 break;
             if (g_bpp > 8) {
@@ -205,7 +203,8 @@ void staff_roll_credits(void)
                     go = 0;
                     t = 800;
                 }
-                v = t * g_pal_steps / 800;
+                t = g_pal_steps * t;
+                v = t / 800;
                 if (last != v || !go) {
                     if (w) {
                         g_weather_draw_only = 1;
@@ -254,21 +253,19 @@ void staff_roll_credits(void)
             g_in_transition = 0;
             if (n == 13)
                 break;
-            r = staff_wait_click(g_staff_page_times[n * 3]);
+            r = staff_wait_click(g_staff_page_times[n][1]);
             if (r)
                 break;
             pal_fade_to_white(1);
             bg_load(g_staff_bgs[n]);
             back = (BYTE *)mem_lock(g_bg_buf);
             dst = (BYTE *)mem_lock(g_back_buffer) + DIB_PIXELS;
-            back += 479 * 640;
-            dst += 479 * 640;
             buf_fill_rect(g_back_buffer, 0, 0, 639, 479, 232);
-            image_shrink(dst, back, 448, 336);
+            image_shrink(dst + 479 * 640, back + 479 * 640, 448, 336);
             mem_unlock(g_back_buffer);
             mem_unlock(g_bg_buf);
             text_clear();
-            r = staff_wait_click(g_staff_page_times[n * 3 + 1]);
+            r = staff_wait_click(g_staff_page_times[n][2]);
             if (r)
                 break;
             pal_set_entry(&g_pal_cur[234], 255, 255, 255);
@@ -276,7 +273,7 @@ void staff_roll_credits(void)
             pal_fade_from_white(2);
         }
         if (!r)
-            r = staff_wait_click(g_staff_page_times[n * 3]);
+            r = staff_wait_click(g_staff_page_times[n][1]);
     }
     if (!r) {
         pal_fade_to_white(2);
