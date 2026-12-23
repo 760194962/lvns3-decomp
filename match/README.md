@@ -136,3 +136,10 @@ Notes
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers
   or instruction order. `match.py` marks it `diff`.
+- When only ties are left (the same code with two registers swapped, or `cmp` with its operands
+  swapped), the choice depends on symbol numbers: the order of the declarations at the top of the
+  file and in the function, and the `CTX` count. Unused locals and empty statements shift it too,
+  but are not needed. With the right statements the clean source matches for about one order in
+  a thousand; if some pair of places is never right together, the statements are still wrong.
+  `WndProc` was found this way (`LOWORD(wParam)` in the `switch` and the index, `EndPaint` in
+  each paint branch, `rect_set` on `win_w` rather than on its copy).

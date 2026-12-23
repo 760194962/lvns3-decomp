@@ -38,110 +38,115 @@ typedef struct {
     short w, h;
 } WndSize;
 extern WORD g_audio_toggle_lock;
-extern WORD g_can_skip;
-extern WORD g_in_transition;
-extern WORD g_window_mode;
-extern volatile WORD g_client_w;
-extern BYTE g_se_state;
-extern WORD g_mouse_down;
-extern WORD g_mouse_y;
-extern BYTE *g_back_pixels;
-extern WORD g_fast_datetime;
-extern int g_key_suppress;
-extern WORD g_auto_cursor;
-extern int g_paint_done;
-extern BITMAPINFO *g_front_bmi;
-extern BITMAPINFO *g_back_bmi;
-extern WORD g_bpp;
-extern WORD g_weather_enable;
-extern WndSize g_wnd_sizes_short[8];
-extern WORD g_cd_holdoff;
-extern int g_modal_active;
-void    se_stop(void);
-extern short g_menu_height;
-extern BITMAPINFO *g_front_bmi_alt;
-extern BYTE g_se_done;
-extern WORD g_screen_h;
-extern BITMAPINFO *g_back_bmi_alt;
-extern short g_frame_h;
-extern short g_frame_w;
-extern BYTE g_weather;
-extern WORD g_screen_w;
-extern WORD g_fb_width;
-extern PALETTEENTRY g_pal_disp[236];
-extern WORD g_cd_present;
-extern WORD g_auto_skip;
-extern int g_display_change_pending;
-extern short g_caption_h;
-extern BITMAPINFOHEADER g_front_bmih;
-#include "state.h"
-extern WORD g_timer_cd2;
-extern BYTE *g_front_pixels;
-extern char *g_app_title;
-extern WORD *g_back_pal_idx;
-extern WORD g_click_x;
-extern WORD *g_front_pal_idx;
-extern int g_cursor_in_client;
-extern char *g_about_text;
-extern WORD g_fb_height;
-extern PALETTEENTRY g_pal_default[236];
-extern WORD g_game_mode;
-extern WORD g_se_param;
 extern volatile WORD g_client_h;
-extern WORD g_timer_cd1;
-extern PALETTEENTRY g_pal_cur[236];
+extern int g_key_suppress;
+extern BYTE g_weather;
 extern WORD g_se_enabled;
-extern WORD g_mouse_x;
-extern BITMAPINFOHEADER g_back_bmih;
-extern DWORD g_wnd_style;
-extern WORD g_timer_ticks;
-extern WORD g_click_y;
-extern HPALETTE g_hpal;
-extern WORD g_fs_menu_visible;
+extern WORD g_game_mode;
 extern WORD g_se_loops;
-extern WORD g_prev_window_mode;
-extern HWND g_hwnd;
-extern char *g_about_title;
-
-extern WORD g_pal_steps;
-BOOL WINAPI WINNLSEnableIME(HWND hwnd, BOOL on);
-void    game_exit(char *msg);
-int     game_init(void);
-void    game_main(void);
-HGLOBAL mem_alloc(DWORD size, char *name);
-void   *mem_lock(HGLOBAL h);
-void    mem_unlock(HGLOBAL h);
-void    pal_copy_all(PALETTEENTRY *dst, PALETTEENTRY *src);
-void    rect_set(RECT *rc, int l, int t, int r, int b);
-void    reg_save_config(void);
-void    cd_stop(void);
-void    cd_play(BYTE track, int loop);
-void    se_play(WORD loops, WORD param);
-void    se_wave_close(void);
+extern WORD g_in_transition;
+extern WORD g_mouse_y;
 void    weather_stop(void);
+extern DWORD g_wnd_style;
+void    reg_save_config(void);
+extern char *g_app_title;
+extern WORD g_bpp;
+void   *mem_lock(HGLOBAL h);
+extern WORD g_mouse_x;
+extern WndSize g_wnd_sizes_short[8];
+void    mem_unlock(HGLOBAL h);
+void    cd_play(BYTE track, int loop);
+void    rect_set(RECT *rc, int l, int t, int r, int b);
 void    weather_redraw(void);
+extern WORD g_timer_cd1;
+extern int g_cursor_in_client;
+extern BITMAPINFO *g_back_bmi;
+extern WORD g_fs_menu_visible;
+extern BITMAPINFO *g_front_bmi;
+extern WORD g_timer_ticks;
+extern PALETTEENTRY g_pal_default[236];
+extern WORD g_can_skip;
+extern WORD *g_back_pal_idx;
+extern short g_caption_h;
+void    se_stop(void);
+HGLOBAL mem_alloc(DWORD size, char *name);
+extern BYTE *g_front_pixels;
+extern BITMAPINFO *g_back_bmi_alt;
+extern PALETTEENTRY g_pal_cur[236];
+extern WORD *g_front_pal_idx;
+#include "state.h"
+extern WORD g_click_y;
+extern volatile WORD g_client_w;
+extern WORD g_auto_skip;
+extern BITMAPINFOHEADER g_back_bmih;
+extern WORD g_click_x;
+extern BYTE g_se_state;
+void    pal_copy_all(PALETTEENTRY *dst, PALETTEENTRY *src);
+extern short g_menu_height;
+extern PALETTEENTRY g_pal_disp[236];
+extern short g_frame_h;
+extern char *g_about_title;
+extern WORD g_fast_datetime;
+int     game_init(void);
+extern HWND g_hwnd;
+extern WORD g_auto_cursor;
+extern WORD g_pal_steps;
+extern BITMAPINFOHEADER g_front_bmih;
+extern WORD g_cd_holdoff;
+extern BYTE g_se_done;
+extern short g_frame_w;
+extern WORD g_fb_width;
+extern int g_display_change_pending;
+void    se_play(WORD loops, WORD param);
+extern WORD g_window_mode;
+void    se_wave_close(void);
+extern WORD g_screen_w;
+extern WORD g_prev_window_mode;
+
+extern char *g_about_text;
+extern WORD g_screen_h;
+void    game_main(void);
+extern HPALETTE g_hpal;
+extern int g_paint_done;
+extern WORD g_fb_height;
+extern WORD g_se_param;
+extern int g_modal_active;
+extern WORD g_weather_enable;
+void    game_exit(char *msg);
+extern WORD g_mouse_down;
+extern BYTE *g_back_pixels;
+extern WORD g_timer_cd2;
+BOOL WINAPI WINNLSEnableIME(HWND hwnd, BOOL on);
+extern WORD g_cd_present;
+void    cd_stop(void);
+extern BITMAPINFO *g_front_bmi_alt;
+
+CTX(7, 5, WndProc)
 
 // FUNCTION 0x4172F0
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    DEVMODE dm;
-    int h;
-    HMENU menu;
-    RECT upd;
-    int i;
     int win_w;
-    HDC dc;
-    PAINTSTRUCT ps;
-    int win_h;
+    int h;
+    int i;
     RECT rc;
     int w;
+    HMENU menu;
+    PAINTSTRUCT ps;
+    HDC dc;
+    DEVMODE dm;
+    int win_h;
+    RECT upd;
 
     g_hwnd = hwnd;
     switch (msg) {
     default:
         return DefWindowProc(hwnd, msg, wParam, lParam);
 
-    case WM_CREATE: { HMENU menu; int w; int h; HDC dc;
+    case WM_CREATE: {
+        HMENU menu;
+        int h;
+        HDC dc;
         LOGPALETTE *lp;
         HLOCAL hlp;
 
@@ -239,7 +244,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         InvalidateRect(g_hwnd, NULL, FALSE);
         return DefWindowProc(g_hwnd, msg, wParam, lParam);
 
-    case WM_SIZE: { int w; int h; int i;
+    case WM_SIZE: {
+        int w;
+        int h;
 
         if (g_window_mode != 40000) {
             g_client_w = LOWORD(lParam);
@@ -279,18 +286,22 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             g_front_bmi = (BITMAPINFO *)mem_lock(g_front_buffer);
             g_front_pixels = (BYTE *)g_front_bmi + 40 + 1024;
             SetDIBitsToDevice(ps.hdc, 0, 0, 640, 480 - g_menu_height, 0, 0, 0, 480 - g_menu_height, g_front_pixels, g_front_bmi, DIB_PAL_COLORS);
+            mem_unlock(g_front_buffer);
+            EndPaint(g_hwnd, &ps);
         } else if (g_window_mode == 40003) {
             g_front_bmi = (BITMAPINFO *)mem_lock(g_front_buffer);
             g_front_pixels = (BYTE *)g_front_bmi + 40 + 1024;
             SetDIBitsToDevice(ps.hdc, 0, 0, g_fb_width, g_fb_height, 0, 0, 0, g_fb_height, g_front_pixels, g_front_bmi, DIB_PAL_COLORS);
+            mem_unlock(g_front_buffer);
+            EndPaint(g_hwnd, &ps);
         } else {
             SetStretchBltMode(ps.hdc, COLORONCOLOR);
             g_front_bmi = (BITMAPINFO *)mem_lock(g_front_buffer);
             g_front_pixels = (BYTE *)g_front_bmi + 40 + 1024;
             StretchDIBits(ps.hdc, 0, 0, g_client_w, g_client_h, 0, 0, g_fb_width, g_fb_height, g_front_pixels, g_front_bmi, DIB_PAL_COLORS, SRCCOPY);
+            mem_unlock(g_front_buffer);
+            EndPaint(g_hwnd, &ps);
         }
-        mem_unlock(g_front_buffer);
-        EndPaint(g_hwnd, &ps);
         g_paint_done = 1;
         break;
 
@@ -300,7 +311,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             SendMessage(hwnd, WM_COMMAND, 40003, 0);
         return DefWindowProc(g_hwnd, msg, wParam, lParam);
 
-    case WM_DISPLAYCHANGE: { int h; int i; int w; HMENU menu;
+    case WM_DISPLAYCHANGE: {
+        int i;
+        HMENU menu;
+        int h;
+        int w;
 
         if (IsIconic(hwnd) != 1) {
             g_frame_w = GetSystemMetrics(SM_CXFIXEDFRAME);
@@ -359,7 +374,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return r;
     }
 
-    case WM_NCPAINT: { HDC dc; 
+    case WM_NCPAINT: {
+        HDC dc;
 
         if (g_window_mode == 40000 && g_fs_menu_visible == 0) {
             dc = GetWindowDC(hwnd);
@@ -374,8 +390,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_COMMAND:
-        switch (wParam & 0xFFFF) {
-        case 40000: { HMENU menu; int i; int w; int h; int win_w; RECT rc;
+        switch (LOWORD(wParam)) {
+        case 40000: {
+            int w;
+            int i;
+            RECT rc;
+            HMENU menu;
+            int h;
 
             if (g_window_mode == 40000)
                 break;
@@ -422,7 +443,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         case 40005:
         case 40006:
         case 40007:
-        case 40008: { RECT rc; int h; int i; int win_w; HMENU menu; int win_h;
+        case 40008: {
+            int h;
+            HMENU menu;
+            RECT rc;
 
             if ((*(WORD *)&wParam) == g_window_mode)
                 break;
@@ -430,7 +454,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             if (g_window_mode == 40000) {
                 WINNLSEnableIME(NULL, TRUE);
                 CheckMenuItem(menu, 40000, MF_UNCHECKED);
-                g_prev_window_mode = (*(WORD *)&wParam);
+                g_prev_window_mode = LOWORD(wParam);
                 g_window_mode = 40009;
                 SetWindowPos(g_hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
                 ChangeDisplaySettings(NULL, 0);
@@ -438,21 +462,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 g_prev_window_mode = 40009;
                 ShowCursor(TRUE);
             }
-            w = win_w = g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].w;
-            win_h = g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].h;
+            w = win_w = g_wnd_sizes_short[LOWORD(wParam) - 40001].w;
+            win_h = g_wnd_sizes_short[LOWORD(wParam) - 40001].h;
             h = win_h;
-            if (g_screen_w >= win_w && g_screen_h >= win_h) {
+            if (g_screen_w >= w && g_screen_h >= h) {
                 if ((*(WORD *)&wParam) != g_window_mode) {
                     g_client_w = 0;
                     g_client_h = 0;
-                    g_window_mode = (*(WORD *)&wParam);
+                    g_window_mode = wParam;
                     for (i = 40000; i <= 40008; i++) {
                         if (g_window_mode == i)
                             CheckMenuItem(menu, i, MF_CHECKED);
                         else
                             CheckMenuItem(menu, i, MF_UNCHECKED);
                     }
-                    rect_set(&rc, 0, 0, w, h);
+                    rect_set(&rc, 0, 0, win_w, win_h);
                     AdjustWindowRect(&rc, g_wnd_style, TRUE);
                     win_w = rc.right - rc.left;
                     win_h = rc.bottom - rc.top;
@@ -460,9 +484,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                     while (g_client_w == 0 && g_client_h == 0)
                         ;
                     if (g_client_w != w || g_client_h != h) {
-                        g_window_mode = (*(WORD *)&wParam);
-                        win_w = win_w - g_client_w + w;
-                        win_h = win_h - g_client_h + h;
+                        g_window_mode = (WORD)wParam;
+                        win_w = w + win_w - g_client_w;
+                        win_h = h + win_h - g_client_h;
                         MoveWindow(g_hwnd, (g_screen_w - win_w) / 2, (g_screen_h - win_h) / 2, win_w, win_h, TRUE);
                     }
                     DrawMenuBar(g_hwnd);
@@ -476,15 +500,15 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                         else
                             CheckMenuItem(menu, i, MF_UNCHECKED);
                     }
-                    rect_set(&rc, 0, 0, w, h);
+                    rect_set(&rc, 0, 0, win_w, win_h);
                     AdjustWindowRect(&rc, g_wnd_style, TRUE);
                     win_w = rc.right - rc.left;
                     win_h = rc.bottom - rc.top;
                     MoveWindow(g_hwnd, (g_screen_w - win_w) / 2, (g_screen_h - win_h) / 2, win_w, win_h, TRUE);
                     if (g_client_w != w || g_client_h != h) {
-                        g_window_mode = (*(WORD *)&wParam);
-                        win_w = win_w - g_client_w + w;
-                        win_h = win_h - g_client_h + h;
+                        g_window_mode = wParam;
+                        win_w = w + win_w - g_client_w;
+                        win_h = h + win_h - g_client_h;
                         MoveWindow(g_hwnd, (g_screen_w - win_w) / 2, (g_screen_h - win_h) / 2, win_w, win_h, TRUE);
                     }
                     DrawMenuBar(g_hwnd);
@@ -494,7 +518,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             reg_save_config();
             break;
         }
-        case 40021: { HMENU menu;
+        case 40021: {
             short old, now;
             WORD track;
 
@@ -522,7 +546,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             g_audio_toggle_lock--;
             break;
         }
-        case 40022: { HMENU menu;
+        case 40022: {
             short old, now;
 
             if (g_audio_toggle_lock)
@@ -550,7 +574,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             break;
         }
         case 40023: {
-
             menu = GetMenu(hwnd);
             if (g_auto_skip) {
                 g_auto_skip = 0;
@@ -563,8 +586,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             break;
         }
-        case 40024: { 
-
+        case 40024: {
             menu = GetMenu(hwnd);
             if (g_auto_cursor) {
                 g_auto_cursor = 0;
@@ -577,7 +599,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             break;
         }
-        case 40025: { HMENU menu;
+        case 40025: {
             int r;
 
             if (g_in_transition)
@@ -597,7 +619,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             break;
         }
-        case 40026: { HMENU menu;
+        case 40026: {
+            HMENU menu;
 
             menu = GetMenu(hwnd);
             if (g_fast_datetime) {
@@ -653,23 +676,24 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOMMAND: {
         int r;
 
-        if (wParam != SC_CLOSE)
-            return DefWindowProc(hwnd, msg, wParam, lParam);
-        g_modal_active = 1;
-        ShowCursor(TRUE);
-        r = MessageBox(g_hwnd, MSG_QUIT, g_app_title, MB_OKCANCEL | MB_ICONQUESTION);
-        ShowCursor(FALSE);
-        g_modal_active = 0;
-        switch (r) {
-        case IDOK:
+        if (wParam == SC_CLOSE) {
             g_modal_active = 1;
-            game_exit(NULL);
-            break;
-        case IDCANCEL:
+            ShowCursor(TRUE);
+            r = MessageBox(g_hwnd, MSG_QUIT, g_app_title, MB_OKCANCEL | MB_ICONQUESTION);
+            ShowCursor(FALSE);
             g_modal_active = 0;
+            switch (r) {
+            case IDOK:
+                g_modal_active = 1;
+                game_exit(NULL);
+                break;
+            case IDCANCEL:
+                g_modal_active = 0;
+                break;
+            }
             break;
         }
-        break;
+        return DefWindowProc(hwnd, msg, wParam, lParam);
     }
 
     case WM_TIMER:
@@ -741,8 +765,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         }
         break;
 
-    case WM_QUERYNEWPALETTE: { HDC dc;
-
+    case WM_QUERYNEWPALETTE: {
         dc = GetDC(hwnd);
         SelectPalette(dc, g_hpal, FALSE);
         if (RealizePalette(dc))
@@ -751,9 +774,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_PALETTECHANGED: { HDC dc;
-
-        if ((WORD)wParam == (WORD)hwnd)
+    case WM_PALETTECHANGED: {
+        if ((WORD)hwnd == (WORD)wParam)
             break;
         dc = GetDC(hwnd);
         SelectPalette(dc, g_hpal, FALSE);
@@ -762,7 +784,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         ReleaseDC(g_hwnd, dc);
         break;
     }
-
     case MM_WOM_DONE:
         g_se_done = 1;
         if (g_se_state)
