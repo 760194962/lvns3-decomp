@@ -647,7 +647,7 @@ void script_run(void)
             short i;
             short k;
 
-            h = mem_alloc(sizeof(GameState), "TMP");
+            h = mem_alloc(sizeof(GameState), "save tmp");
             tmp = (GameState *)mem_lock(h);
             for (i = 0; i < sizeof(GameState); i++)
                 ((BYTE *)tmp)[i] = g_gs_now[i];
