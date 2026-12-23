@@ -439,12 +439,12 @@ void chr_blinds_all(void)
         WEATHER_ERASE()
     dst = (DWORD *)((BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS);
     src = (DWORD *)((BYTE *)mem_lock(g_back_buffer) + DIB_PIXELS);
-    for (i = 0; i < 736; i += 16) {
+    for (i = 0; i < 46; i++) {
         t0 = tick();
-        y = i;
-        n = 479 - y;
-        d = dst + n * 640 / 4;
-        s = src + n * 640 / 4;
+        y = i * 16;
+        n = (479 - y) * 640 / 4;
+        d = dst + n;
+        s = src + n;
         rect_set(&g_dirty_rect, 640, 480, 0, 0);
         for (k = 0; k < 16; k++) {
             if (y >= 0 && y < 480) {
@@ -496,7 +496,6 @@ void chr_blinds_col(BYTE slot)
     int n;
     DWORD t0;
     DWORD *s;
-    WORD *left;
     int k;
     DWORD *dst;
     DWORD *d;
@@ -512,13 +511,12 @@ void chr_blinds_col(BYTE slot)
         WEATHER_ERASE()
     dst = (DWORD *)((BYTE *)mem_lock(g_front_buffer) + DIB_PIXELS);
     src = (DWORD *)((BYTE *)mem_lock(g_back_buffer) + DIB_PIXELS);
-    left = &g_col_x_blinds[slot % 3];
-    for (i = 0; i < 736; i += 16) {
+    for (i = 0; i < 46; i++) {
         t0 = tick();
-        y = i;
-        n = 479 - y;
-        d = dst + (n * 640 / 4 + *left / 4);
-        s = src + (n * 640 / 4 + *left / 4);
+        y = i * 16;
+        n = (479 - y) * 640 / 4 + g_col_x_blinds[slot % 3] / 4;
+        d = dst + n;
+        s = src + n;
         rect_set(&g_dirty_rect, 640, 480, 0, 0);
         for (k = 0; k < 16; k++) {
             if (y >= 0 && y < 480) {
@@ -535,7 +533,7 @@ void chr_blinds_col(BYTE slot)
                 }
                 d += 17 * 160;
                 s += 17 * 160;
-                rect_expand(&g_dirty_rect, *left, y, *left + 320, y + 1);
+                rect_expand(&g_dirty_rect, g_col_x_blinds[slot % 3], y, g_col_x_blinds[slot % 3] + 320, y + 1);
             } else {
                 d += 17 * 160;
                 s += 17 * 160;
@@ -1577,14 +1575,13 @@ void trans_in_13(void)
     DWORD last;
     DWORD x;
     DWORD len;
-    int run;
-    DWORD t;
+    DWORD top;
     DWORD x0;
     BYTE *dst;
     DWORD r;
-    BYTE *src;
+    int run;
     int i;
-    DWORD top;
+    BYTE *src;
     DWORD y0;
     int w;
     DWORD off;
@@ -1602,17 +1599,17 @@ void trans_in_13(void)
     last = 0;
     start = GetTickCount();
     while (run) {
-        t = GetTickCount() - start;
-        if (t >= 700) {
+        y = GetTickCount() - start;
+        if (y >= 700) {
             run = 0;
-            t = 700;
+            y = 700;
         }
-        r = t * 384 / 700;
+        r = y * 384 / 700;
         if (last != r) {
             last = r;
             x0 = sin_half_deg(0) * r >> 15;
             if (x0 > 320)
-                x0 = 320;
+                (int)x0 = 320;
             y0 = cos_half_deg(0) * r >> 15;
             top = y0;
             if (y0 > 240)
