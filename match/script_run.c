@@ -1,22 +1,22 @@
 /* The event script interpreter */
 #include "match.h"
-extern HGLOBAL g_font;
-extern PALETTEENTRY g_pal_cur[236];
-extern WORD g_can_skip;
-#include "state.h"
 extern HGLOBAL g_event_data;
-extern int g_cd_state;
 extern WORD g_script_stop;
-extern BYTE g_have_prev;
+extern HGLOBAL g_font;
+extern int g_cd_state;
+#include "state.h"
+extern WORD g_can_skip;
+extern HGLOBAL g_msg_data;
 extern BYTE g_disp_state;
+extern BYTE *g_gs_now;
+extern PALETTEENTRY g_pal_cur[236];
+extern BYTE g_save_slot;
+extern BYTE g_have_prev;
+extern GameState g_state_save;
 extern BYTE g_flag_table[];
 extern BYTE g_cd_queued;
-extern BYTE *g_gs_now;
-extern WORD g_script_num;
 extern WORD g_script_pos;
-extern GameState g_state_save;
-extern HGLOBAL g_msg_data;
-extern BYTE g_save_slot;
+extern WORD g_script_num;
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x436F90 g_state_save
@@ -115,18 +115,20 @@ CTX(5, 8, script_run)
 
 CTX(4, 5, script_run)
 
+CTX(10, 7, script_run)
+
 
 // FUNCTION 0x40CA90
 void script_run(void)
 {
     BYTE b4;
-    BYTE *base;
-    BYTE b2;
-    BYTE op;
-    WORD running;
-    BYTE b1;
-    BYTE b3;
     BYTE *p;
+    BYTE b2;
+    WORD running;
+    BYTE op;
+    BYTE *base;
+    BYTE b3;
+    BYTE b1;
 
     base = (BYTE *)mem_wire(g_event_data);
     running = 1;

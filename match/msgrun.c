@@ -1,29 +1,29 @@
 /* Shows a message: letters, waits and all the commands inside the text */
 #include "match.h"
-#include "state.h"
-
-extern HGLOBAL g_msg_data;
-extern BYTE g_kinsoku[37][2];
-extern WORD g_msg_pos;
 extern WORD g_msg_x;
-extern WORD g_msg_y;
-extern WORD g_msg_fg;
-extern WORD g_msg_shadow;
-extern WORD g_msg_pos0;
-extern WORD g_msg_x0;
-extern WORD g_msg_y0;
-extern WORD g_msg_fg0;
-extern WORD g_msg_shadow0;
-extern PALETTEENTRY g_pal_cur[236];
-extern WORD g_force_fade;
-extern WORD g_auto_skip;
-extern WORD g_can_skip;
-extern WORD g_script_stop;
-extern BYTE g_text_speed;
+extern WORD g_msg_pos;
 extern BYTE g_disp_state;
 extern BYTE g_cd_queued;
+extern WORD g_msg_x0;
+extern WORD g_can_skip;
+#include "state.h"
+extern WORD g_msg_y0;
+extern WORD g_msg_shadow0;
+extern WORD g_msg_fg0;
+extern WORD g_msg_fg;
+extern PALETTEENTRY g_pal_cur[236];
+extern WORD g_msg_y;
 extern int g_cd_state;
+extern HGLOBAL g_msg_data;
+extern WORD g_force_fade;
 extern int g_chr_pal_locked[2];
+extern BYTE g_kinsoku[37][2];
+extern WORD g_msg_pos0;
+extern WORD g_script_stop;
+extern WORD g_msg_shadow;
+extern BYTE g_text_speed;
+extern WORD g_auto_skip;
+
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x434E32 g_msg_pos
 // SYMBOL 0x434E34 g_msg_x
@@ -104,14 +104,26 @@ void    text_draw_glyph(short x, short y, short g, short fg, short shadow);
 
 #define LOW(w) (*(BYTE *)&(w))
 
+CTX(8, 3, msg_run)
+
+
 // FUNCTION 0x4121A0
 BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int scenario)
 {
-    PALETTEENTRY save[236];
+    BYTE typing;
+    WORD v2;
+    WORD hang;
+    WORD v3;
+    WORD v4;
+    BYTE no_skip;
     BYTE *mes;
-    int   count;
-    WORD  c, draw, wrapped, hang, v1, v2, v3, v4;
-    BYTE  speed, typing, no_skip;
+    BYTE speed;
+    WORD wrapped;
+    int count;
+    WORD c;
+    PALETTEENTRY save[236];
+    WORD draw;
+    WORD v1;
     short i;
 
     count = 0;

@@ -14,20 +14,20 @@ typedef struct {
     WORD pad;
     WORD trans, base, colours;
 } Lf2Header;
-extern PALETTEENTRY g_pal_cur[236];
-extern HGLOBAL g_chr_pal;
-extern short g_chr_pos_x[3];
-extern char g_name_cg_h[];
-extern BYTE g_v80_pal[7][21];
-extern DWORD g_chr_pal_locked[2];
-extern PALETTEENTRY g_pal_base[236];
-extern WORD g_game_mode;
-extern char g_name_cg_v[];
-extern char g_name_chr[];
 extern DWORD g_chr_pal_slot[2];
-extern char g_name_title[];
-extern PALETTEENTRY g_pal_bg[236];
+extern HGLOBAL g_chr_pal;
+extern WORD g_game_mode;
+extern DWORD g_chr_pal_locked[2];
 #include "state.h"
+extern BYTE g_v80_pal[7][21];
+extern char g_name_title[];
+extern char g_name_chr[];
+extern char g_name_cg_h[];
+extern PALETTEENTRY g_pal_base[236];
+extern PALETTEENTRY g_pal_cur[236];
+extern PALETTEENTRY g_pal_bg[236];
+extern short g_chr_pos_x[3];
+extern char g_name_cg_v[];
 
 
 void    pal_copy_all(PALETTEENTRY *dst, PALETTEENTRY *src);
@@ -55,13 +55,15 @@ CTX(2, 9, pal_apply_filter)
 
 CTX(0, 2, pal_apply_filter)
 
+CTX(1, 4, pal_apply_filter)
 
 // FUNCTION 0x406160
 void pal_apply_filter(BYTE filter, BYTE show)
 {
+    DWORD unused;
+    short i;
     short v;
     PALETTEENTRY pal[236];
-    short i;
 
     pal_copy_all(pal, g_pal_base);
     if (filter == 0) {

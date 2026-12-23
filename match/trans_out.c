@@ -1,40 +1,40 @@
 #include "match.h"
 extern WORD g_in_transition;
-extern WORD g_col_x_wipe[3];
-extern signed char  g_tile_path_in[120];
-extern HWND g_hwnd;
-extern signed char  g_tile_path[120];
-extern WORD g_client_w;
-extern short g_frame_w;
-extern WORD g_can_skip;
-extern WORD g_bpp;
-extern WORD g_fb_height;
-extern WORD g_auto_skip;
-extern int g_melt_curve[20];
-extern WORD g_pal_steps;
-#include "state.h"
-extern WORD g_col_x_blinds[3];
-extern HPALETTE g_hpal;
-extern BITMAPINFO *g_front_bmi;
-extern WORD g_game_mode;
-extern WORD g_fb_width;
-extern int g_drip_curve[20];
-extern short g_frame_h;
-extern BYTE g_disp_state;
-extern BYTE *g_front_pixels;
-extern WORD g_random_flag;
-extern PALETTEENTRY g_pal_disp[];
-extern DWORD g_chr_pal_slot[2];
-extern WORD g_weather_erase;
-extern WORD g_window_mode;
-extern WORD g_dither4x4[16];
-extern WORD g_weather_draw_only;
 extern WORD g_force_fade;
-extern WORD g_client_h;
+extern WORD g_can_skip;
 extern WORD g_col_x_show[3];
-extern PALETTEENTRY g_pal_cur[];
+extern int g_melt_curve[20];
+extern WORD g_fb_height;
+extern WORD g_dither4x4[16];
 extern PALETTEENTRY g_pal_saved[];
+extern PALETTEENTRY g_pal_cur[];
+extern WORD g_col_x_wipe[3];
+extern WORD g_client_w;
+extern BITMAPINFO *g_front_bmi;
+extern HWND g_hwnd;
+extern BYTE *g_front_pixels;
+extern WORD g_client_h;
+extern WORD g_pal_steps;
+extern WORD g_col_x_blinds[3];
+extern WORD g_weather_erase;
+extern short g_frame_w;
+extern HPALETTE g_hpal;
+extern WORD g_window_mode;
+extern signed char  g_tile_path[120];
+extern WORD g_bpp;
+extern WORD g_game_mode;
+extern int g_drip_curve[20];
+extern WORD g_fb_width;
+extern WORD g_random_flag;
+extern BYTE g_disp_state;
+extern WORD g_auto_skip;
 extern short g_caption_h;
+extern short g_frame_h;
+#include "state.h"
+extern DWORD g_chr_pal_slot[2];
+extern WORD g_weather_draw_only;
+extern PALETTEENTRY g_pal_disp[];
+extern signed char  g_tile_path_in[120];
 
 /* Transitions out, to black. */
 
@@ -288,6 +288,8 @@ void trans_out(short n)
     g_state.cg_v = 0xFF;
     g_state.cg_h = 0xFF;
 }
+
+CTX(3, 6, trans_out_fade)
 
 
 // FUNCTION 0x409110
@@ -679,17 +681,19 @@ void trans_out_3(void)
     CLEAR_CHARACTERS()
 }
 
+CTX(2, 8, trans_out_4)
 
 // FUNCTION 0x409BD0
 void trans_out_4(void)
 {
-    int j;
+    int unused;
+    DWORD t0;
     int i;
     BYTE *p;
     BYTE *dst;
     int n;
+    int j;
     int w;
-    DWORD t0;
     int dist;
 
     g_in_transition = 1;
@@ -942,6 +946,8 @@ void trans_out_8(void)
 
 CTX(0, 4, trans_out_9)
 
+CTX(6, 0, trans_out_9)
+
 
 // FUNCTION 0x40A280
 void trans_out_9(void)
@@ -1093,24 +1099,28 @@ CTX(3, 2, trans_out_13)
 
 CTX(6, 0, trans_out_13)
 
+CTX(12, 8, trans_out_13)
+
+CTX(0, 4, trans_out_13)
+
 
 // FUNCTION 0x40A670
 void trans_out_13(void)
 {
-    int draw;
-    DWORD t;
-    DWORD x0;
-    int w;
     DWORD r;
-    DWORD y;
-    int i;
-    int n;
-    DWORD x;
-    DWORD start;
-    DWORD last;
     int first;
-    DWORD y0;
+    int draw;
+    DWORD x;
     DWORD top;
+    int n;
+    DWORD t;
+    DWORD last;
+    DWORD x0;
+    int i;
+    DWORD start;
+    DWORD y0;
+    DWORD y;
+    int w;
 
     g_in_transition = 1;
     w = g_state.weather;
@@ -1463,6 +1473,10 @@ CTX(8, 0, trans_out_19)
 
 CTX(3, 0, trans_out_19)
 
+CTX(7, 1, trans_out_19)
+
+CTX(0, 5, trans_out_19)
+
 
 // FUNCTION 0x40B000
 void trans_out_19(void)
@@ -1568,29 +1582,29 @@ CTX(9, 3, blood_drip)
 
 CTX(4, 1, blood_drip)
 
+CTX(0, 9, blood_drip)
 
 // FUNCTION 0x40B230
 void blood_drip(int keep_red)
 {
-    int n;
-    int off;
-    int top;
-    int y;
-    int w;
-    BYTE *dst;
-    DWORD t0;
-    int j;
-    short edge[33];
     int x;
+    int active;
+    short edge[33];
+    int i;
+    int j;
+    DWORD t0;
+    BYTE *dst;
+    int top;
+    int n;
     int bottom;
     short pos[17];
-    int active;
-    int i;
+    int off;
+    int y;
     short speed[17];
 
     g_in_transition = 1;
-    w = g_state.weather;
-    if (w)
+    n = g_state.weather;
+    if (n)
         WEATHER_ERASE()
     pal_set_entry(&g_pal_cur[0xDC], 255, 0, 0);
     pal_restore();
@@ -1650,10 +1664,10 @@ void blood_drip(int keep_red)
                 }
             }
         }
-        if (w) {
-            WEATHER_DRAW(w)
+        if (n) {
+            WEATHER_DRAW(n)
             blit_back_to_front(NULL);
-            WEATHER_ERASE_AGAIN(w)
+            WEATHER_ERASE_AGAIN(n)
             wait_since(t0, 2);
         } else {
             rect_set(&g_dirty_rect, 0, top, 639, bottom);
@@ -1662,8 +1676,8 @@ void blood_drip(int keep_red)
         }
     } while (active);
     mem_unlock(g_front_buffer);
-    if (w)
-        WEATHER_DRAW(w)
+    if (n)
+        WEATHER_DRAW(n)
     g_in_transition = 0;
     if (keep_red == 0) {
         fill_buffer(g_back_buffer);
@@ -1681,37 +1695,27 @@ void blood_drip(int keep_red)
     CLEAR_CHARACTERS()
 }
 
-CTX(7, 3, trans_out_21)
-
-CTX(5, 2, trans_out_21)
-
-CTX(5, 1, trans_out_21)
-
-CTX(7, 4, trans_out_21)
-
-CTX(13, 3, trans_out_21)
-
 
 // FUNCTION 0x40B5C0
 void trans_out_21(void)
 {
-    int y;
-    short pos[17];
-    int i;
-    int h;
-    int j;
-    BYTE *src;
     DWORD t0;
-    int n;
+    int h;
     int x;
+    WORD column[640];
+    int off;
+    int i;
+    short speed[17];
+    int j;
+    int active;
+    short pos[17];
+    BYTE *dst;
+    int y;
+    BYTE *src;
+    int n;
     int top;
     short edge[33];
     int g;
-    int off;
-    WORD column[640];
-    short speed[17];
-    BYTE *dst;
-    int active;
 
     g_in_transition = 1;
     dst = (BYTE *)mem_lock(g_front_buffer);
@@ -1817,13 +1821,23 @@ void trans_out_21(void)
     CLEAR_CHARACTERS()
 }
 
+CTX(1, 8, trans_out_30)
+
 
 // FUNCTION 0x40B8A0
 void trans_out_30(void)
 {
-    int w, run, x, y, level, start, t, i, n;
-    DWORD t0;
     HDC dc;
+    int run;
+    int start;
+    int t;
+    int x;
+    int n;
+    int i;
+    int w;
+    int y;
+    DWORD t0;
+    int level;
 
     g_in_transition = 1;
     w = g_state.weather;

@@ -27,13 +27,13 @@ typedef struct {
     BYTE       pad3[8];
 } Album;
 extern BYTE *g_confirm_items[];
-extern WORD g_weather_enable;
 extern Album g_album;
-extern BYTE g_msg_album_clear[];
+extern WORD g_weather_enable;
 extern BYTE g_msg_album_cleared[];
-extern BYTE g_msg_yes_no[];
-#include "state.h"
+extern BYTE g_msg_album_clear[];
 extern char g_album_name[];
+#include "state.h"
+extern BYTE g_msg_yes_no[];
 
 
 WORD    random_byte(int n);
@@ -49,6 +49,8 @@ void    wait_confirm(void);
 int     album_save(void);
 
 CTX(1, 2, album_encode)
+
+CTX(2, 7, album_encode)
 
 
 // FUNCTION 0x410630
@@ -109,6 +111,8 @@ CTX(5, 9, album_init)
 
 CTX(5, 7, album_init)
 
+CTX(2, 1, album_init)
+
 
 // FUNCTION 0x410770
 int album_init(void)
@@ -140,6 +144,8 @@ int album_init(void)
 }
 
 CTX(1, 0, album_load)
+
+CTX(1, 5, album_load)
 
 
 // FUNCTION 0x410880
@@ -181,16 +187,18 @@ CTX(9, 8, album_add)
 
 CTX(12, 4, album_add)
 
+CTX(5, 1, album_add)
 
 // FUNCTION 0x410930
 int album_add(int with_date)
 {
-    int j;
-    int same;
-    int found;
+    WORD unused;
     int r;
+    int same;
     AlbumEntry *e;
     int i;
+    DWORD found;
+    int j;
 
     found = 0;
     r = 0;
@@ -209,7 +217,7 @@ int album_add(int with_date)
             }
         }
         if (with_date) {
-            if (same && (g_album.entries[i].day != g_state.vars[152] || g_album.entries[i].weekday != g_state.vars[154]))
+            if (same && (g_album.entries[i].day != g_state.vars[171] || g_album.entries[i].weekday != g_state.vars[173]))
                 same = 0;
         }
         if (same) {
@@ -224,8 +232,8 @@ int album_add(int with_date)
         e->cg_h = g_state.cg_h;
         e->weather = g_state.weather;
         e->filter = g_state.color_filter;
-        e->day = g_state.vars[152];
-        e->weekday = g_state.vars[154];
+        e->day = g_state.vars[171];
+        e->weekday = g_state.vars[173];
         e->mark = 0;
         for (j = 0; j < 6; j++) {
             e->chr_order[j] = g_state.chr_order[j];
