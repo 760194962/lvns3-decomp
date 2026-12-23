@@ -25,18 +25,18 @@ typedef struct {
     DWORD      checksum;
     BYTE       pad3[8];
 } Album;
-extern BYTE * g_sort_items[];
-extern HGLOBAL g_front_buffer;
-extern BYTE * g_confirm_items[];
-extern BYTE g_msg_sorted[];
-extern BYTE g_msg_dedup[];
-extern Album g_album;
-extern BYTE * g_slot_names[];
 extern BYTE g_msg_slot_empty[];
-extern BYTE g_glyph_date[];
+extern BYTE * g_slot_names[];
+extern BYTE g_msg_sorted[];
+extern BYTE * g_confirm_items[];
+extern BYTE g_msg_dedup[];
 #include "state.h"
 extern BYTE g_glyph_end[];
+extern BYTE g_glyph_date[];
+extern Album g_album;
 extern BYTE g_msg_sort_title[];
+extern HGLOBAL g_front_buffer;
+extern BYTE * g_sort_items[];
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x4290D8 g_slot_names
@@ -55,7 +55,7 @@ extern BYTE g_msg_sort_title[];
 #define MSG_Y (*(WORD *)&g_state.vars[214])
 
 void    buf_fill_rect(HGLOBAL h, WORD x0, WORD y0, WORD x1, WORD y1, WORD c);
-void    msg_run(short x, short y, BYTE *msg, WORD fg, WORD shadow, int a, int b);
+void    msg_run(short x, short y, BYTE *msg, WORD fg, short shadow, int a, int b);
 short   menu_run(BYTE **items, WORD n, BYTE *enable, short def, int a, int b, int c);
 void    text_draw_glyph(short x, short y, WORD code, WORD fg, WORD shadow);
 int     str_format(char *buf, char *fmt, ...);
@@ -66,25 +66,25 @@ int     album_char_id(AlbumEntry *e);
 void    album_save(void);
 void    wait_confirm(void);
 
-CTX(4, 0, album_sort)
+CTX(5, 8, album_sort)
 
 // FUNCTION 0x410BC0
 int album_sort(void)
 {
-    short dedup;
-    AlbumEntry *p;
-    short mode;
-    AlbumEntry *b;
-    Album tmp;
-    int j;
-    BYTE en[3];
-    int n;
+    int ret;
     int same;
     int k;
-    AlbumEntry *a;
-    int ret;
+    int n;
+    BYTE en[3];
+    short dedup;
+    AlbumEntry *q;
     int day;
+    Album tmp;
     int i;
+    AlbumEntry *p;
+    AlbumEntry *a;
+    int j;
+    short mode;
 
     ret = 0;
     memset(en, 1, 3);
@@ -107,26 +107,25 @@ int album_sort(void)
     if (mode != -1 && dedup != -1) {
         n = g_album.count;
         tmp = g_album;
-        for (i = 0; i < n; i++)
+        for (i = 0; i < g_album.count; i++)
             tmp.entries[i].mark = 1;
         if (dedup == 0) {
-            for (i = 0; i < g_album.count; i++) {
-                if (tmp.entries[i].mark) {
-                    a = &tmp.entries[i];
-                    for (j = i + 1; j < n; j++) {
-                        b = &tmp.entries[j];
+            for (day = 0; day < n; day++) {
+                if (tmp.entries[day].mark) {
+                    q = &tmp.entries[day];
+                    for (j = day + 1; j < n; j++) {
                         same = 1;
-                        if (a->bg != b->bg || a->cg_v != b->cg_v || a->cg_h != b->cg_h)
+                        if (q->bg != tmp.entries[j].bg || q->cg_v != tmp.entries[j].cg_v || q->cg_h != tmp.entries[j].cg_h)
                             same = 0;
                         if (same) {
                             for (k = 0; k < 6; k++) {
-                                if (b->chr_order[k] != a->chr_order[k] || b->chr_id[k] != a->chr_id[k]) {
+                                if (tmp.entries[j].chr_order[k] != q->chr_order[k] || tmp.entries[j].chr_id[k] != q->chr_id[k]) {
                                     same = 0;
                                     break;
                                 }
                             }
                             if (same)
-                                b->mark = 0;
+                                tmp.entries[j].mark = 0;
                         }
                     }
                 }
@@ -215,54 +214,60 @@ int album_sort(void)
         album_save();
         show_back();
         msg_run(200, 200, g_msg_sorted, 0xE5, 0xE4, 0, 0);
-        ret = 1;
         blit_back_to_front(&g_dirty_rect);
         wait_confirm();
+        ret = 1;
     }
     show_back();
     return ret;
 }
 
-CTX(9, 7, save_slot_draw)
+CTX(2, 9, save_slot_draw)
 
 // FUNCTION 0x414980
-void save_slot_draw(short slot, SaveInfo *info, short color, short shadow)
+void save_slot_draw(short slot, SaveInfo *info, WORD color, short shadow)
 {
-    int i;
-    short a;
-    short y;
-    short b;
+    int y;
+    WORD a;
+    int n;
     char buf[80];
+    short c;
+    WORD d;
+    short x;
+    WORD b;
+    int ty;
+    int i;
 
-    y = slot * 86;
+    (short)y = slot * 86;
     a = y + 40;
     b = a + 3;
     if (shadow != -1)
         buf_fill_rect(g_front_buffer, 66, a + 2, 577, b + 2, shadow);
     buf_fill_rect(g_front_buffer, 64, a, 575, b, color);
-    a = y + 44;
-    b = a + 77;
+    b = y + 44;
+    a = b + 77;
     if (shadow != -1)
-        buf_fill_rect(g_front_buffer, 66, a + 2, 69, b + 2, shadow);
-    buf_fill_rect(g_front_buffer, 64, a, 67, b, color);
+        buf_fill_rect(g_front_buffer, 66, b + 2, 69, a + 2, shadow);
+    buf_fill_rect(g_front_buffer, 64, b, 67, a, color);
     if (shadow != -1)
-        buf_fill_rect(g_front_buffer, 574, a + 2, 577, b + 2, shadow);
-    buf_fill_rect(g_front_buffer, 572, a, 575, b, color);
-    a = y + 118;
-    b = a + 3;
+        buf_fill_rect(g_front_buffer, 574, b + 2, 577, a + 2, shadow);
+    buf_fill_rect(g_front_buffer, 572, b, 575, a, color);
+    c = y + 118;
+    d = c + 3;
     if (shadow != -1)
-        buf_fill_rect(g_front_buffer, 66, a + 2, 577, b + 2, shadow);
-    buf_fill_rect(g_front_buffer, 64, a, 575, b, color);
-    y += 56;
-    msg_run(96, y, g_slot_names[slot], color, shadow, 0, 0);
+        buf_fill_rect(g_front_buffer, 66, c + 2, 577, d + 2, shadow);
+    buf_fill_rect(g_front_buffer, 64, c, 575, d, color);
+    (short)ty = y + 56;
+    msg_run(96, ty, g_slot_names[slot], color, shadow, 0, 0);
     if (!info->valid) {
         msg_run(272, (slot + 1) * 86, g_msg_slot_empty, color, shadow, 0, 0);
         return;
     }
     for (i = 0; i < 6; i++) {
-        short x = 272 + i * 24;
-        if (info->name[i] != 0xFFFF)
-            text_draw_glyph(x, y, info->name[i], color, shadow);
+        n = info->name[i];
+        x = 272 + i * 24;
+        if (n != 0xFFFF)
+            text_draw_glyph(x, ty, n, color, shadow);
     }
     str_format(buf, "%c%c%!2d%c%c%!2d%c%c%!2d%c%c%!2d%c%c%c", 0xB6, 0, info->month, g_glyph_date[2], g_glyph_date[3], info->day, g_glyph_date[4], g_glyph_date[5], info->hour, g_glyph_date[8], g_glyph_date[9], info->minute, g_glyph_date[10], g_glyph_date[11], g_glyph_end[0]);
     msg_run(272, (slot + 1) * 86, (BYTE *)buf, color, shadow, 0, 0);
