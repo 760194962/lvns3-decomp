@@ -93,6 +93,7 @@ void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
     BYTE c;
     int i;
     int w;
+    int r;
 
     if (g_skip != 1 && units != 0 && (g_auto_skip != 1 || g_can_skip != 1)) {
         if (g_bpp > 8) {
@@ -123,16 +124,17 @@ void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
                     g_weather_draw_only = 1;
                     g_weather = w;
                     weather_redraw();
+                    r = g_pal_steps - v;
                     for (i = 0; i < 228; i++) {
-                        c = (to[i].peRed * v + from[i].peRed * (g_pal_steps - v)) / g_pal_steps;
+                        c = (to[i].peRed * v + from[i].peRed * r) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peRed = c;
-                        c = (to[i].peGreen * v + from[i].peGreen * (g_pal_steps - v)) / g_pal_steps;
+                        c = (to[i].peGreen * v + from[i].peGreen * r) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peGreen = c;
-                        c = (to[i].peBlue * v + from[i].peBlue * (g_pal_steps - v)) / g_pal_steps;
+                        c = (to[i].peBlue * v + from[i].peBlue * r) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peBlue = c;
@@ -144,12 +146,13 @@ void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
                     g_weather = w;
                     weather_redraw();
                 } else {
+                    r = g_pal_steps - v;
                     for (i = 0; i < 228; i++) {
-                        c = (to[i].peRed * v + from[i].peRed * (g_pal_steps - v)) / g_pal_steps;
+                        c = (to[i].peRed * v + from[i].peRed * r) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peRed = c;
-                        c = (to[i].peGreen * v + from[i].peGreen * (g_pal_steps - v)) / g_pal_steps;
+                        c = (to[i].peGreen * v + from[i].peGreen * r) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peGreen = c;
@@ -476,7 +479,7 @@ void pal_whiten(short mul, short add)
     AnimatePalette(g_hpal, 0, 236, g_pal_disp);
 }
 
-CTX(0, 3, pal_fade_from_black)
+CTX(0, 2, pal_fade_from_black)
 
 // FUNCTION 0x40F550
 void pal_fade_from_black(short units)

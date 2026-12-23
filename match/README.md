@@ -95,6 +95,16 @@ Notes
 - `game_init_globals` stores its globals in the order of the listing when they are
   declared `volatile`. Without that the compiler moves the 32-bit stores forward. The
   constants still load about three stores too early, so the declarations are not proven.
+- `memset` is not always what the source said. A loop that fills an array one element
+  at a time compiles to the same block fill, but the code around it differs:
+  `mem_free`, `mem_free_all` and `pak_load` only matched with the loop.
+- A table indexed with `n * 3 - 1`, `n * 3` and `n * 3 + 1` is `times[n][0..2]`. With
+  the two-dimensional array the compiler drops the counter and walks a pointer, which
+  settled nearly all registers of `staff_roll_credits`.
+- A temporary such as `y = c * 36 + 120` may not exist in the original. Writing the
+  expression into every call is one of the first things to try (`album_rate`).
+- When only the order of base and index in `[a+b]` differs, the source is probably
+  right already: try every `CTX` value before changing it (`menu_run`, `pak_load`).
 - Random rewrites can change the meaning and still score higher: swapping the sides of
   `a / b <= c` as if it were `b <= c`, or using one variable where the listing has two
   stack slots. Read every change before keeping it.

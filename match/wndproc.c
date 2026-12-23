@@ -148,8 +148,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         HLOCAL hlp;
 
         dc = GetDC(hwnd);
-        g_pal_steps = 256;
         g_bpp = GetDeviceCaps(dc, BITSPIXEL);
+        g_pal_steps = 256;
         hlp = LocalAlloc(LMEM_MOVEABLE, 7584);
         lp = (LOGPALETTE *)LocalLock(hlp);
         lp->palVersion = 0x300;
@@ -383,9 +383,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 break;
             dm.dmSize = sizeof(DEVMODE);
             dm.dmDriverExtra = 0;
-            dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
             dm.dmPelsWidth = 640;
             dm.dmPelsHeight = 480;
+            dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
             g_prev_window_mode = g_window_mode;
             g_window_mode = 40000;
             if (ChangeDisplaySettings(&dm, 0) == DISP_CHANGE_SUCCESSFUL) {
@@ -452,7 +452,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                         else
                             CheckMenuItem(menu, i, MF_UNCHECKED);
                     }
-                    rect_set(&rc, 0, 0, g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].w, g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].h);
+                    rect_set(&rc, 0, 0, g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].w, h);
                     AdjustWindowRect(&rc, g_wnd_style, TRUE);
                     win_w = rc.right - rc.left;
                     win_h = rc.bottom - rc.top;
@@ -476,7 +476,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                         else
                             CheckMenuItem(menu, i, MF_UNCHECKED);
                     }
-                    rect_set(&rc, 0, 0, g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].w, g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].h);
+                    rect_set(&rc, 0, 0, g_wnd_sizes_short[(wParam & 0xFFFF) - 40001].w, h);
                     AdjustWindowRect(&rc, g_wnd_style, TRUE);
                     win_w = rc.right - rc.left;
                     win_h = rc.bottom - rc.top;

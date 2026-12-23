@@ -114,14 +114,14 @@ CTX(11, 8, script_run)
 // FUNCTION 0x40CA90
 void script_run(void)
 {
-    BYTE b4;
     BYTE *p;
+    BYTE b4;
     BYTE b2;
-    WORD running;
     BYTE op;
     BYTE *base;
     BYTE b3;
     BYTE b1;
+    WORD running;
 
     base = (BYTE *)mem_wire(g_event_data);
     running = 1;
@@ -180,13 +180,13 @@ void script_run(void)
             break;
         case 0x28: {
 
-            b1 = *p++;
-            op = *p++;
+            b3 = *p++;
             b2 = *p++;
+            op = *p++;
             mem_unwire(g_event_data);
-            script_load((b1 << 8) + op, 1);
+            script_load((b3 << 8) + b2, 1);
             base = (BYTE *)mem_wire(g_event_data);
-            g_script_pos = ((WORD *)base)[b2 + 1];
+            g_script_pos = ((WORD *)base)[op + 1];
             p = base + g_script_pos;
             break;
         }
@@ -278,7 +278,7 @@ void script_run(void)
         case 0x34: {
             BYTE *v;
 
-            v = &g_state.vars[p[0]];
+            v = &g_state.vars[*p];
             b2 = p[1];
             b1 = *v;
             if (b1 + b2 > 255)
