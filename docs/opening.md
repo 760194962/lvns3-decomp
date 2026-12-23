@@ -51,7 +51,8 @@ ends with trans_out(0) and a CD fade.
    pose three times) at the 40 times of 0x425C30: trans_in(10), pose,
    dissolve, pose, dissolve, pose, dissolve, trans_out(10).
 4. V CGs 0x425DF0 = 20 31 41 50 60 70 80 (hex file numbers) shuffled with
-   0x403860; times 0x425CD0 (101000 .. 126000), trans_in/out(10), no
+   0x403860, then the seventh is replaced by 0x425E0C = 12, so the last picture
+   is always V12; times 0x425CD0 (101000 .. 126000), trans_in/out(10), no
    trans_out after the last.
 5. Fade to white, background 0x11, title, petals 4, wait 128000, fade from
    white (2400 ms), wait for a click, dim.

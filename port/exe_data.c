@@ -210,7 +210,7 @@ DWORD        g_op_t3[8][5];
 DWORD        g_op_t4[7][2];
 DWORD        g_op_t5_reveal;
 int          g_op_heroines[8][7];
-int          g_op_event_cgs[7];
+int          g_op_event_cgs[8];
 int          g_op_flare_wh[3][2];
 int          g_op_flare_src[3][2];
 int          g_op_flare_vel[3][2];
@@ -646,7 +646,7 @@ int exe_data_load(const uint8_t *exe, size_t len, char *errbuf, size_t errlen)
     cp_u32(&g_op_t4[0][0],         0x425CD0u, 7 * 2);
     g_op_t5_reveal = rd_u32(0x425D08u);
     cp_i32(&g_op_heroines[0][0],   0x425D10u, 8 * 7);
-    cp_i32(g_op_event_cgs,         0x425DF0u, 7);
+    cp_i32(g_op_event_cgs,         0x425DF0u, 8);
     cp_i32(&g_op_flare_wh[0][0],   0x425E10u, 3 * 2);
     cp_i32(&g_op_flare_src[0][0],  0x425E28u, 3 * 2);
     cp_i32(&g_op_flare_vel[0][0],  0x425E40u, 3 * 2);

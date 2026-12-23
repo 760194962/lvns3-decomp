@@ -28,7 +28,7 @@ extern const DWORD g_op_t3[8][5];          /* 0x425C30..0x425CCC part 3 heroine 
 extern const DWORD g_op_t4[7][2];          /* 0x425CD0..0x425D04 part 4 event CG timestamps */
 extern const DWORD g_op_t5_reveal;         /* 0x425D08 part 5 fade from white */
 extern const int   g_op_heroines[8][7];    /* 0x425D10 {bg, s1, c1, s2, c2, s3, c3} */
-extern const int   g_op_event_cgs[7];      /* 0x425DF0 {32, 49, 65, 80, 96, 112, 128} */
+extern const int   g_op_event_cgs[8];      /* 0x425DF0 {32, 49, 65, 80, 96, 112, 128, 18}; [7] = last one shown */
 extern const int   g_op_flare_wh[3][2];    /* 0x425E10 flare {w, h} */
 extern const int   g_op_flare_src[3][2];   /* 0x425E28 flare source {x, y} in LIGHT.LFG */
 extern const int   g_op_flare_vel[3][2];   /* 0x425E40 flare travel {dx, dy} */
@@ -695,6 +695,7 @@ int opening(void)
             int j = (random_byte(2) * 7) >> 8;
             int tmp = cg[i]; cg[i] = cg[j]; cg[j] = tmp;
         }
+        cg[6] = g_op_event_cgs[7]; /* the last one is always the same */
         for (i = 0; i < 7; i++) {
             cg_load_v((BYTE)cg[i]);
             if ((aborted = opening_wait_until(g_op_t4[i][0])) != 0) break;
