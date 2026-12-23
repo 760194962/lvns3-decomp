@@ -9,40 +9,40 @@ typedef struct {
 extern DWORD g_op_t2_start;
 extern DWORD g_op_t5_reveal;
 extern BYTE g_start_enable[];
-extern BYTE * g_start_items[];
 extern int g_op_credit_step;
+extern BYTE * g_start_items[];
+extern PALETTEENTRY g_pal_cur[];
+extern DWORD g_op_clock;
 extern WORD g_script_stop;
 extern WORD g_game_mode;
-extern WORD g_bpp;
-extern PALETTEENTRY g_pal_cur[];
 extern NameHdr g_op_name_hdr;
 extern HGLOBAL g_event_data;
 extern WORD g_force_fade;
 extern BYTE g_disp_state;
-extern int g_op_event_cgs[8];
 extern BYTE g_save_slot;
 extern BYTE g_prev_empty;
-extern WORD g_logo_deltas[5][3];
 extern DWORD g_op_t1[8];
-extern WORD g_in_transition;
 extern DWORD g_op_t2_end;
 extern int g_op_heroines[8 * 7];
-extern int g_op_flare_src[3][2];
+extern WORD g_weather_draw_only;
+extern WORD g_logo_deltas[5][3];
 extern DWORD g_op_credit_mask[16][4];
-extern WORD g_pal_steps;
 extern WORD g_weather_erase;
+extern int g_op_flare_whitened;
 extern DWORD g_op_t2_title;
+extern HGLOBAL g_op_flares[3];
 extern DWORD g_op_t3[8][5];
+extern WORD g_bpp;
 extern int g_op_flare_wh[3][2];
 extern HWND g_hwnd;
 extern DWORD g_op_t4[7][2];
-extern HGLOBAL g_op_flares[3];
+extern int g_op_event_cgs[8];
+extern int g_op_flare_src[3][2];
 extern HGLOBAL g_op_name_buf;
 extern int g_op_flare_vel[3][2];
+extern WORD g_in_transition;
 extern WORD g_can_skip;
-extern WORD g_weather_draw_only;
-extern int g_op_flare_whitened;
-extern DWORD g_op_clock;
+extern WORD g_pal_steps;
 #include "state.h"
 
 // SYMBOL 0x434C40 g_state
@@ -261,6 +261,8 @@ CTX(4, 5, leaf_logo_cycle)
 
 CTX(5, 5, leaf_logo_cycle)
 
+CTX(3, 7, leaf_logo_cycle)
+
 
 // FUNCTION 0x4067B0
 void leaf_logo_cycle(PALETTEENTRY *p, short step)
@@ -287,18 +289,20 @@ CTX(2, 1, leaf_logo)
 
 CTX(6, 0, leaf_logo)
 
+CTX(6, 1, leaf_logo)
+
 
 // FUNCTION 0x406810
 void leaf_logo(void)
 {
-    short d;
     HGLOBAL lfg;
-    short n;
     PALETTEENTRY save[236];
-    short i;
+    short d;
+    short n;
+    DWORD size;
     short m;
     short j;
-    DWORD size;
+    short i;
     DWORD t0;
 
     pal_set_black();
@@ -372,13 +376,13 @@ int opening_wait_until(DWORD ms)
 int opening(void)
 {
     int ret;
-    int t;
-    int r;
-    HGLOBAL img[4];
-    int j;
-    char name[80];
-    DWORD size;
     int i;
+    int j;
+    HGLOBAL img[4];
+    int r;
+    DWORD size;
+    char name[80];
+    int t;
 
     memset(g_op_flares, 0, sizeof(g_op_flares));
     g_op_name_buf = NULL;
