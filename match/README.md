@@ -41,6 +41,20 @@ Notes
   every expression.
 - `push 0xffffffff` for a -1 argument means the parameter is `short`; a `WORD`
   parameter gives `push 0xffff`.
+- `g_waveout` is `volatile` too. Waits on the clock keep the time in a variable
+  of their own: `t = GetTickCount();` and then the comparison.
+- A parameter that is only passed on, or copied to a local that changes, says so
+  in the registers: `x`, `y` as `int`, or `WORD y = top;`. When a function is far
+  off although the logic is right, try the parameter types first.
+- Loop positions are best written straight into the call
+  (`text_draw_glyph(32 + c * 28, 76 + r * 28, ...)`), without `x` and `y`.
+- Two buffers next to each other in the frame were an array (`HGLOBAL buf[2]`).
+- `a = b = x` stores `b` first.
+- In a `switch`, a `case` that only leaves is merged with `default`. If the
+  original has a table entry of its own for it, there was a statement without
+  effect in it (`i = 0;` in `backlog.c`).
+- Some calls were written once per branch and merged by the compiler. It shows in
+  which import is kept in a register (`_lclose` in `game_main`).
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers

@@ -725,7 +725,7 @@ void zoom_punch(int mode)
             weather_redraw();
         }
         if (g_window_mode == 40000)
-            StretchDIBits(dc, g_frame_w, g_frame_h + g_caption_h, g_client_w, g_client_h,
+            StretchDIBits(dc, g_frame_w, g_caption_h + g_frame_h, g_client_w, g_client_h,
                           x, y, w, h, g_front_pixels, g_front_bmi, DIB_PAL_COLORS, SRCCOPY);
         else
             StretchDIBits(dc, 0, 0, g_client_w, g_client_h,

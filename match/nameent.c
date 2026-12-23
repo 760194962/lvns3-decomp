@@ -1,22 +1,22 @@
 /* Name entry: the four names one after the other, then the check */
 #include "match.h"
-#include "state.h"
 
 typedef struct {
     WORD c[6];
 } Name;
-
-extern GameState g_state_b;
+extern BYTE g_msg_nick[];
+#include "state.h"
 extern GameState g_state_c;
-extern WORD g_msg_x;
 extern WORD g_msg_y;
-extern BYTE g_save_slot;
-extern BYTE *g_confirm_items[2];
-extern BYTE g_msg_name_ok[];
+extern GameState g_state_b;
+extern WORD g_msg_x;
 extern BYTE g_msg_family[];
 extern BYTE g_msg_given[];
-extern BYTE g_msg_nick[];
+extern BYTE *g_confirm_items[2];
 extern BYTE g_msg_reading[];
+extern BYTE g_msg_name_ok[];
+extern BYTE g_save_slot;
+
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x436F90 g_state_b
 // SYMBOL 0x4392E0 g_state_c
@@ -37,19 +37,29 @@ short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 void    blit_back_to_front(RECT *r);
 void    save_update_names(int slot);
 
+CTX(3, 6, name_entry)
+
+
 // FUNCTION 0x41F840
 void name_entry(void)
 {
-    Name  family, given, reading, nick;
-    BYTE  en[2];
+    Name given;
+    Name family;
+    Name nick;
+    int i;
+    Name reading;
+    int c;
     WORD  x;
-    int   done, i, c, r;
+    BYTE  en[2];
+    int r;
+    int done;
 
     en[0] = 1;
     en[1] = 1;
     x = 272;
     ShowCursor(TRUE);
     do {
+        r = 0;
         nick = *(Name *)g_state.names[3];
         reading = *(Name *)g_state.names[2];
         given = *(Name *)g_state.names[1];
@@ -74,31 +84,31 @@ void name_entry(void)
             }
         }
         text_clear();
-        if (!done)
-            break;
-        msg_run(176, 90, g_msg_family, 229, 228, 0, 0);
-        msg_run(176, 130, g_msg_given, 229, 228, 0, 0);
-        msg_run(176, 170, g_msg_nick, 229, 228, 0, 0);
-        msg_run(176, 210, g_msg_reading, 229, 228, 0, 0);
-        for (i = 0; i < 6; i++) {
-            c = family.c[i];
-            if (c != 0xFFFF)
-                text_draw_glyph(320 + i * 24, 90, c, 229, 228);
-            c = given.c[i];
-            if (c != 0xFFFF)
-                text_draw_glyph(320 + i * 24, 130, c, 229, 228);
-            c = nick.c[i];
-            if (c != 0xFFFF)
-                text_draw_glyph(320 + i * 24, 170, c, 229, 228);
-            c = reading.c[i];
-            if (c != 0xFFFF)
-                text_draw_glyph(320 + i * 24, 210, c, 229, 228);
+        if (done) {
+            msg_run(176, 90, g_msg_family, 229, 228, 0, 0);
+            msg_run(176, 130, g_msg_given, 229, 228, 0, 0);
+            msg_run(176, 170, g_msg_nick, 229, 228, 0, 0);
+            msg_run(176, 210, g_msg_reading, 229, 228, 0, 0);
+            for (i = 0; i < 6; i++) {
+                c = family.c[i];
+                if (c != 0xFFFF)
+                    text_draw_glyph(320 + i * 24, 90, c, 229, 228);
+                c = given.c[i];
+                if (c != 0xFFFF)
+                    text_draw_glyph(320 + i * 24, 130, c, 229, 228);
+                c = nick.c[i];
+                if (c != 0xFFFF)
+                    text_draw_glyph(320 + i * 24, 170, c, 229, 228);
+                c = reading.c[i];
+                if (c != 0xFFFF)
+                    text_draw_glyph(320 + i * 24, 210, c, 229, 228);
+            }
+            msg_run(224, 280, g_msg_name_ok, 229, 228, 0, 0);
+            blit_back_to_front(&g_dirty_rect);
+            g_msg_x = x;
+            g_msg_y += 8;
+            r = menu_run(g_confirm_items, 2, en, 1, 0, 0, 1);
         }
-        msg_run(224, 280, g_msg_name_ok, 229, 228, 0, 0);
-        blit_back_to_front(&g_dirty_rect);
-        g_msg_x = x;
-        g_msg_y += 8;
-        r = menu_run(g_confirm_items, 2, en, 1, 0, 0, 1);
     } while (r != 0);
     if (done) {
         for (i = 0; i < 6; i++) {
