@@ -201,15 +201,18 @@ int album_copy_entry(BYTE *dst, BYTE *src)
         *dst++ = *src++;
     return 1;
 }
+CTX(0, 5, album_rate)
 
 // FUNCTION 0x411F10
 void album_rate(void)
 {
     int  all_got, all_total;
     int  total[9], got[9];
+    int unused;
     char buf[80];
     int  c, i, n, pct;
     BYTE id;
+    BYTE *p;
     short y;
 
     show_back();
@@ -218,8 +221,9 @@ void album_rate(void)
     for (c = 0; c < 9; c++) {
         total[c] = 0;
         got[c] = 0;
+        p = g_album_v_lists[c];
         for (i = 0;; i++) {
-            id = g_album_v_lists[c][i];
+            id = p[i];
             if (id == 0xFF)
                 break;
             total[c]++;
@@ -230,8 +234,9 @@ void album_rate(void)
                 }
             }
         }
+        p = g_album_h_lists[c];
         for (i = 0;; i++) {
-            id = g_album_h_lists[c][i];
+            id = p[i];
             if (id == 0xFF)
                 break;
             total[c]++;
@@ -261,16 +266,16 @@ void album_rate(void)
     str_format(buf, "%c%c%!3d%c", 0xB6, 0, pct, 0xAF);
     msg_run(g_msg_x, g_msg_y, buf, 0xE5, 0xE4, 0, 0);
     msg_run(g_msg_x, g_msg_y, g_str_rate_pct, 0xE5, 0xE4, 0, 0);
-    y = 120;
+
     for (c = 0; c < 9; c++) {
         if (c < 8)
-            msg_run(200, y, g_aff_names[c], 0xE5, 0xE4, 0, 0);
+            msg_run(200, c * 36 + 120, g_aff_names[c], 0xE5, 0xE4, 0, 0);
         else
-            msg_run(200, y, g_str_alb_other, 0xE5, 0xE4, 0, 0);
+            msg_run(200, c * 36 + 120, g_str_alb_other, 0xE5, 0xE4, 0, 0);
         str_format(buf, "%c%c%!3d%c", 0xB6, 0, got[c], 0xAF);
-        msg_run(352, y, buf, 0xE5, 0xE4, 0, 0);
-        msg_run(g_msg_x, y, g_str_rate_pct, 0xE5, 0xE4, 0, 0);
-        y += 36;
+        msg_run(352, c * 36 + 120, buf, 0xE5, 0xE4, 0, 0);
+        msg_run(g_msg_x, c * 36 + 120, g_str_rate_pct, 0xE5, 0xE4, 0, 0);
+
     }
     blit_back_to_front(&g_dirty_rect);
     wait_click();
