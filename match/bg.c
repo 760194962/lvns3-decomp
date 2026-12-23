@@ -1,5 +1,26 @@
 #include "match.h"
+extern WORD g_game_mode;
+extern BYTE g_date_shown;
+extern RECT g_blit_rect;
+extern HGLOBAL g_msg_data;
+extern HGLOBAL g_event_data;
+extern char g_bg_time_suffix[];
+extern short g_menu_height;
+extern PALETTEENTRY g_pal_prev[];
+extern WORD g_fb_width;
+extern WORD g_can_skip;
+extern WORD g_fb_height;
+extern HGLOBAL g_bg_buf;
 #include "state.h"
+extern WORD g_window_mode;
+extern int g_cd_state;
+extern PALETTEENTRY g_pal_bg[];
+extern PALETTEENTRY g_pal_base[];
+extern PALETTEENTRY g_pal_cur[];
+extern volatile WORD g_client_h;
+extern DWORD g_chr_pal_slot[2];
+extern volatile WORD g_client_w;
+extern HWND g_hwnd;
 
 // SYMBOL 0x425B60 g_bg_time_suffix
 // SYMBOL 0x434890 g_pal_cur
@@ -16,20 +37,6 @@
 // SYMBOL 0x41DD20 str_format
 // SYMBOL 0x434880 g_cd_state
 
-extern PALETTEENTRY g_pal_cur[], g_pal_prev[], g_pal_bg[], g_pal_base[];
-extern DWORD        g_chr_pal_slot[2];
-extern HGLOBAL      g_bg_buf;
-extern WORD         g_game_mode;
-extern char         g_bg_time_suffix[];
-extern HWND         g_hwnd;
-extern RECT         g_blit_rect;
-extern volatile WORD g_client_w, g_client_h;
-extern WORD         g_fb_width, g_fb_height, g_window_mode;
-extern short        g_menu_height;
-extern HGLOBAL      g_event_data, g_msg_data;
-extern WORD         g_can_skip;
-extern BYTE         g_date_shown;
-extern int          g_cd_state;
 
 int     str_format(char *buf, char *fmt, ...);
 void    game_exit(char *msg);
@@ -63,6 +70,7 @@ void    cd_fade_out(void);
 
 #define DIB_PIXELS 0x428
 
+
 // FUNCTION 0x402B50
 void buf_clear_hi_bit(HGLOBAL h)
 {
@@ -86,6 +94,7 @@ void buf_clear_hi_bit(HGLOBAL h)
     mem_unlock(h);
 }
 
+
 // FUNCTION 0x402BA0
 void title2_card(void)
 {
@@ -107,14 +116,17 @@ void title2_card(void)
     weather_stop();
 }
 
+CTX(9, 3, script_load)
+
+
 // FUNCTION 0x402C70
 void script_load(WORD n, BYTE start)
 {
+    DWORD len;
     HGLOBAL h;
-    BYTE   *p;
-    DWORD   len;
-    char    name[32];
-    HMENU   menu;
+    BYTE *p;
+    HMENU menu;
+    char name[32];
 
     if (!(g_state.seen[(WORD)(n >> 3)] & (1 << (n & 7))) && (n < 0x20 || n >= 0x80)) {
         menu = GetMenu(g_hwnd);
@@ -151,6 +163,9 @@ void script_load(WORD n, BYTE start)
     }
 }
 
+CTX(13, 9, script_unload)
+
+
 // FUNCTION 0x402E50
 void script_unload(WORD n)
 {
@@ -160,6 +175,7 @@ void script_unload(WORD n)
         g_state.script_num = 0xFFFF;
     }
 }
+
 
 // FUNCTION 0x404190
 void blit_back_to_front(RECT *r)
@@ -187,6 +203,7 @@ void blit_back_to_front(RECT *r)
     UpdateWindow(g_hwnd);
 }
 
+
 // FUNCTION 0x4042C0
 short sjis_strlen(BYTE *s)
 {
@@ -205,14 +222,18 @@ short sjis_strlen(BYTE *s)
     return n;
 }
 
+CTX(5, 1, bg_load)
+
+
 // FUNCTION 0x405930
 void bg_load(BYTE id)
 {
+    short scene;
+    DWORD len;
+    int i;
+    char name[32];
     HGLOBAL h;
-    DWORD   len;
-    char    name[32];
-    short   scene, time;
-    int     i;
+    short time;
 
     pal_copy_all(g_pal_prev, g_pal_cur);
     g_state.cg_v = 0xFF;
@@ -298,6 +319,7 @@ void bg_load(BYTE id)
     }
 }
 
+
 // FUNCTION 0x405C40
 void bg_erase(BYTE mode)
 {
@@ -346,12 +368,14 @@ void bg_erase(BYTE mode)
     }
 }
 
+
 // FUNCTION 0x405DB0
 void bg_free(void)
 {
     handle_free(&g_bg_buf);
     g_state.bg_stored = 0xFF;
 }
+
 
 // FUNCTION 0x405DD0
 void screen_fill(WORD colour)
@@ -367,6 +391,7 @@ void screen_fill(WORD colour)
     buf_fill_rect(g_back_buffer, 0, 0, 639, 479, colour);
     pal_copy_range(g_pal_base, g_pal_cur, 0, 124);
 }
+
 
 // FUNCTION 0x405E40
 void bg_backup(HGLOBAL dst, HGLOBAL src)
@@ -390,6 +415,7 @@ void bg_backup(HGLOBAL dst, HGLOBAL src)
     mem_unlock(src);
 }
 
+
 // FUNCTION 0x405EA0
 void bg_restore(HGLOBAL dst, HGLOBAL src)
 {
@@ -411,6 +437,7 @@ void bg_restore(HGLOBAL dst, HGLOBAL src)
     mem_unlock(dst);
     mem_unlock(src);
 }
+
 
 // FUNCTION 0x405F00
 void bg_restore_col(HGLOBAL dst, HGLOBAL src, short x)

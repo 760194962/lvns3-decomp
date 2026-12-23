@@ -1,40 +1,40 @@
 #include "match.h"
-extern short g_caption_h;
-extern HWND g_hwnd;
-extern WORD g_fb_width;
-extern WORD g_fb_height;
-extern WORD g_window_mode;
-extern BITMAPINFO *g_front_bmi;
-#include "state.h"
-extern WORD g_auto_skip;
-extern signed char  g_tile_path[120];
-extern PALETTEENTRY g_pal_saved[];
-extern WORD g_game_mode;
-extern PALETTEENTRY g_pal_disp[];
-extern signed char  g_tile_path_in[120];
-extern WORD g_force_fade;
-extern WORD g_bpp;
-extern DWORD g_chr_pal_slot[2];
-extern WORD g_col_x_blinds[3];
-extern WORD g_col_x_show[3];
 extern WORD g_client_w;
-extern WORD g_client_h;
-extern WORD g_col_x_wipe[3];
-extern WORD g_weather_erase;
-extern WORD g_pal_steps;
-extern WORD g_can_skip;
-extern WORD g_in_transition;
-extern BYTE g_disp_state;
-extern WORD g_weather_draw_only;
-extern int g_melt_curve[20];
-extern WORD g_dither4x4[16];
-extern HPALETTE g_hpal;
-extern short g_frame_w;
-extern WORD g_random_flag;
 extern short g_frame_h;
+extern PALETTEENTRY g_pal_saved[];
+extern short g_frame_w;
+extern BITMAPINFO *g_front_bmi;
+extern WORD g_auto_skip;
+extern WORD g_pal_steps;
+extern WORD g_fb_height;
+extern WORD g_weather_erase;
+extern WORD g_dither4x4[16];
+#include "state.h"
+extern HWND g_hwnd;
+extern signed char  g_tile_path[120];
+extern WORD g_window_mode;
+extern WORD g_col_x_show[3];
+extern WORD g_col_x_wipe[3];
+extern BYTE g_disp_state;
+extern signed char  g_tile_path_in[120];
+extern WORD g_bpp;
+extern WORD g_client_h;
 extern int g_drip_curve[20];
+extern DWORD g_chr_pal_slot[2];
+extern WORD g_in_transition;
+extern WORD g_can_skip;
+extern WORD g_col_x_blinds[3];
+extern WORD g_weather_draw_only;
+extern PALETTEENTRY g_pal_disp[];
+extern WORD g_fb_width;
+extern WORD g_force_fade;
+extern HPALETTE g_hpal;
 extern PALETTEENTRY g_pal_cur[];
+extern WORD g_random_flag;
 extern BYTE *g_front_pixels;
+extern int g_melt_curve[20];
+extern WORD g_game_mode;
+extern short g_caption_h;
 
 /* Transitions in, from black, and the plain and dithered copies to the window. */
 
@@ -293,6 +293,8 @@ void chr_wipe_all(void)
     g_in_transition = 0;
 }
 
+CTX(5, 0, chr_wipe_col)
+
 
 // FUNCTION 0x418F50
 void chr_wipe_col(BYTE slot)
@@ -417,20 +419,22 @@ CTX(5, 4, chr_blinds_all)
 
 CTX(11, 9, chr_blinds_all)
 
+CTX(4, 5, chr_blinds_all)
+
 
 // FUNCTION 0x419D10
 void chr_blinds_all(void)
 {
     int w;
-    int k;
+    DWORD *src;
     DWORD *d;
-    DWORD *s;
     DWORD *dst;
-    int n;
     int i;
     DWORD t0;
+    int n;
+    int k;
     int y;
-    DWORD *src;
+    DWORD *s;
 
     if (g_skip == 1 || g_force_fade == 1 || (g_auto_skip == 1 && g_can_skip == 1)) {
         show_back();
@@ -492,20 +496,22 @@ CTX(1, 8, chr_blinds_col)
 
 CTX(0, 6, chr_blinds_col)
 
+CTX(1, 4, chr_blinds_col)
+
 
 // FUNCTION 0x419F30
 void chr_blinds_col(BYTE slot)
 {
-    int w;
     int i;
+    int w;
+    int y;
+    int n;
+    DWORD t0;
     DWORD *s;
     WORD *left;
     int k;
-    int n;
-    int y;
-    DWORD *d;
-    DWORD t0;
     DWORD *dst;
+    DWORD *d;
     DWORD *src;
 
     if (g_skip == 1 || g_force_fade == 1 || (g_auto_skip == 1 && g_can_skip == 1)) {
@@ -1576,6 +1582,8 @@ void trans_in_12(void)
 
 CTX(7, 4, trans_in_13)
 
+CTX(3, 3, trans_in_13)
+
 
 // FUNCTION 0x41B8E0
 void trans_in_13(void)
@@ -2281,7 +2289,7 @@ void trans_in_30(void)
         if (w)
             WEATHER_DRAW(w)
         if (g_window_mode == 40000)
-            StretchDIBits(dc, g_frame_w, g_frame_h + g_caption_h, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
+            StretchDIBits(dc, g_frame_w, g_caption_h + g_frame_h, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
                           g_front_pixels, g_front_bmi, DIB_PAL_COLORS, SRCCOPY);
         else
             StretchDIBits(dc, 0, 0, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,

@@ -1,28 +1,28 @@
 /* Choices, confirm box, album menu, music room, claw effect */
 #include "match.h"
-extern WORD g_pal_steps;
-extern char g_name_claw[];
-extern BYTE g_place_msgs[12];
-extern HGLOBAL g_font;
-extern BYTE g_place_result;
-extern BYTE * g_album_items[];
-extern HGLOBAL g_msg_data;
-extern BYTE g_msg_album_title[];
-#include "state.h"
-extern BYTE * g_music_items[];
-extern BYTE * g_confirm_items[];
-extern BYTE g_choice_result;
-extern BYTE g_msg_music_playing[];
-extern BYTE g_msg_music_title[];
-extern BYTE g_music_enable[];
-extern BYTE g_msg_music_select[];
-extern BYTE g_album_enable[];
-extern WORD g_script_stop;
-extern BYTE g_msg_music_line[];
-extern BYTE g_msg_yes_no[];
-extern BYTE g_confirm_enable[];
-extern BYTE g_place_jumps[12];
 extern BYTE g_music_room_list[];
+extern WORD g_pal_steps;
+extern BYTE g_msg_music_playing[];
+extern WORD g_script_stop;
+extern BYTE g_msg_album_title[];
+extern BYTE g_place_result;
+extern BYTE * g_music_items[];
+extern BYTE g_msg_music_title[];
+#include "state.h"
+extern BYTE g_choice_result;
+extern BYTE * g_album_items[];
+extern BYTE g_msg_music_select[];
+extern HGLOBAL g_font;
+extern BYTE g_place_jumps[12];
+extern BYTE g_music_enable[];
+extern char g_name_claw[];
+extern BYTE g_msg_yes_no[];
+extern BYTE g_album_enable[];
+extern BYTE * g_confirm_items[];
+extern BYTE g_place_msgs[12];
+extern HGLOBAL g_msg_data;
+extern BYTE g_msg_music_line[];
+extern BYTE g_confirm_enable[];
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x434DF0 g_choice_result
@@ -222,6 +222,8 @@ void claw_effect(void)
 
 CTX(8, 1, confirm_dialog)
 
+CTX(8, 0, confirm_dialog)
+
 
 // FUNCTION 0x410240
 char confirm_dialog(BYTE *msg)
@@ -246,18 +248,20 @@ char confirm_dialog(BYTE *msg)
 
 CTX(12, 4, choice_run)
 
+CTX(8, 2, choice_run)
+
 
 // FUNCTION 0x410330
 BYTE *choice_run(BYTE *p)
 {
-    short i;
-    short n;
-    BYTE id[12];
-    short jump[12];
-    BYTE *base;
-    BYTE msg;
     BYTE *text[12];
+    short jump[12];
+    short i;
     BYTE enable[12];
+    short n;
+    BYTE *base;
+    BYTE id[12];
+    BYTE msg;
 
     msg = *p++;
     n = *p++;
@@ -292,15 +296,23 @@ BYTE *choice_run(BYTE *p)
 
 CTX(13, 3, place_choice_run)
 
+CTX(6, 7, place_choice_run)
+
 
 // FUNCTION 0x410490
 BYTE *place_choice_run(BYTE *p)
 {
-    BYTE  id[12], enable[12], place[12];
+    int r;
     short jump[12];
-    BYTE *text[12], *base, msg, len;
-    short i, n;
-    int   r;
+    BYTE len;
+    BYTE msg;
+    BYTE place[12];
+    short i;
+    BYTE *base;
+    short n;
+    BYTE enable[12];
+    BYTE id[12];
+    BYTE *text[12];
 
     len = *p++;
     msg = *p++;
@@ -338,6 +350,8 @@ BYTE *place_choice_run(BYTE *p)
 }
 
 CTX(1, 4, album_menu)
+
+CTX(5, 9, album_menu)
 
 
 // FUNCTION 0x410A90

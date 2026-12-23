@@ -1,40 +1,40 @@
 #include "match.h"
-extern WORD g_bpp;
-extern BYTE *g_front_pixels;
-extern WORD g_fb_width;
-extern short g_frame_h;
-extern WORD g_can_skip;
-#include "state.h"
-extern WORD g_weather_draw_only;
-extern WORD g_client_w;
+extern WORD g_in_transition;
+extern WORD g_col_x_wipe[3];
+extern signed char  g_tile_path_in[120];
 extern HWND g_hwnd;
 extern signed char  g_tile_path[120];
-extern WORD g_window_mode;
-extern BITMAPINFO *g_front_bmi;
-extern WORD g_random_flag;
-extern WORD g_auto_skip;
-extern short g_caption_h;
-extern HPALETTE g_hpal;
-extern signed char  g_tile_path_in[120];
-extern WORD g_pal_steps;
-extern WORD g_dither4x4[16];
-extern PALETTEENTRY g_pal_disp[];
-extern WORD g_col_x_wipe[3];
-extern PALETTEENTRY g_pal_cur[];
-extern DWORD g_chr_pal_slot[2];
-extern WORD g_in_transition;
-extern int g_drip_curve[20];
-extern WORD g_weather_erase;
-extern WORD g_col_x_show[3];
-extern WORD g_client_h;
+extern WORD g_client_w;
 extern short g_frame_w;
-extern WORD g_force_fade;
-extern WORD g_col_x_blinds[3];
-extern BYTE g_disp_state;
-extern int g_melt_curve[20];
-extern PALETTEENTRY g_pal_saved[];
+extern WORD g_can_skip;
+extern WORD g_bpp;
 extern WORD g_fb_height;
+extern WORD g_auto_skip;
+extern int g_melt_curve[20];
+extern WORD g_pal_steps;
+#include "state.h"
+extern WORD g_col_x_blinds[3];
+extern HPALETTE g_hpal;
+extern BITMAPINFO *g_front_bmi;
 extern WORD g_game_mode;
+extern WORD g_fb_width;
+extern int g_drip_curve[20];
+extern short g_frame_h;
+extern BYTE g_disp_state;
+extern BYTE *g_front_pixels;
+extern WORD g_random_flag;
+extern PALETTEENTRY g_pal_disp[];
+extern DWORD g_chr_pal_slot[2];
+extern WORD g_weather_erase;
+extern WORD g_window_mode;
+extern WORD g_dither4x4[16];
+extern WORD g_weather_draw_only;
+extern WORD g_force_fade;
+extern WORD g_client_h;
+extern WORD g_col_x_show[3];
+extern PALETTEENTRY g_pal_cur[];
+extern PALETTEENTRY g_pal_saved[];
+extern short g_caption_h;
 
 /* Transitions out, to black. */
 
@@ -683,14 +683,14 @@ void trans_out_3(void)
 // FUNCTION 0x409BD0
 void trans_out_4(void)
 {
-    BYTE *dst;
-    int i;
-    int n;
-    int dist;
-    DWORD t0;
-    BYTE *p;
-    int w;
     int j;
+    int i;
+    BYTE *p;
+    BYTE *dst;
+    int n;
+    int w;
+    DWORD t0;
+    int dist;
 
     g_in_transition = 1;
     w = g_state.weather;
@@ -1087,24 +1087,30 @@ CTX(6, 4, trans_out_13)
 
 CTX(3, 0, trans_out_13)
 
+CTX(9, 6, trans_out_13)
+
+CTX(3, 2, trans_out_13)
+
+CTX(6, 0, trans_out_13)
+
 
 // FUNCTION 0x40A670
 void trans_out_13(void)
 {
-    DWORD x0;
-    DWORD top;
-    DWORD t;
-    DWORD last;
-    int n;
-    DWORD y;
-    DWORD x;
     int draw;
-    DWORD start;
+    DWORD t;
+    DWORD x0;
     int w;
-    int i;
     DWORD r;
-    DWORD y0;
+    DWORD y;
+    int i;
+    int n;
+    DWORD x;
+    DWORD start;
+    DWORD last;
     int first;
+    DWORD y0;
+    DWORD top;
 
     g_in_transition = 1;
     w = g_state.weather;
@@ -1451,6 +1457,12 @@ CTX(9, 4, trans_out_19)
 
 CTX(3, 2, trans_out_19)
 
+CTX(2, 9, trans_out_19)
+
+CTX(8, 0, trans_out_19)
+
+CTX(3, 0, trans_out_19)
+
 
 // FUNCTION 0x40B000
 void trans_out_19(void)
@@ -1549,6 +1561,12 @@ void trans_out_19(void)
 CTX(9, 1, blood_drip)
 
 CTX(10, 1, blood_drip)
+
+CTX(3, 4, blood_drip)
+
+CTX(9, 3, blood_drip)
+
+CTX(4, 1, blood_drip)
 
 
 // FUNCTION 0x40B230
@@ -1669,26 +1687,31 @@ CTX(5, 2, trans_out_21)
 
 CTX(5, 1, trans_out_21)
 
+CTX(7, 4, trans_out_21)
+
+CTX(13, 3, trans_out_21)
+
 
 // FUNCTION 0x40B5C0
 void trans_out_21(void)
 {
     int y;
-    short speed[17];
-    WORD column[640];
-    int n;
-    short edge[33];
-    BYTE *src;
-    int j;
-    int off;
-    DWORD t0;
-    int h, g;
-    int top;
-    BYTE *dst;
-    int i;
-    int active;
     short pos[17];
+    int i;
+    int h;
+    int j;
+    BYTE *src;
+    DWORD t0;
+    int n;
     int x;
+    int top;
+    short edge[33];
+    int g;
+    int off;
+    WORD column[640];
+    short speed[17];
+    BYTE *dst;
+    int active;
 
     g_in_transition = 1;
     dst = (BYTE *)mem_lock(g_front_buffer);
@@ -1846,7 +1869,7 @@ void trans_out_30(void)
         if (w)
             WEATHER_DRAW(w)
         if (g_window_mode == 40000)
-            StretchDIBits(dc, g_frame_w, g_frame_h + g_caption_h, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
+            StretchDIBits(dc, g_frame_w, g_caption_h + g_frame_h, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
                           g_front_pixels, g_front_bmi, DIB_PAL_COLORS, SRCCOPY);
         else
             StretchDIBits(dc, 0, 0, g_client_w, g_client_h, x, y, g_fb_width - x * 2, g_fb_height - y * 2,
