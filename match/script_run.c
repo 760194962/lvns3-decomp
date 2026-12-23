@@ -115,11 +115,11 @@ CTX(11, 8, script_run)
 void script_run(void)
 {
     BYTE *p;
-    BYTE b4;
-    BYTE b2;
-    BYTE op;
-    BYTE *base;
     BYTE b3;
+    BYTE b4;
+    BYTE op;
+    BYTE b2;
+    BYTE *base;
     BYTE b1;
     WORD running;
 
@@ -180,11 +180,11 @@ void script_run(void)
             break;
         case 0x28: {
 
-            b3 = *p++;
-            b2 = *p++;
+            b1 = *p++;
+            b4 = *p++;
             op = *p++;
             mem_unwire(g_event_data);
-            script_load((b3 << 8) + b2, 1);
+            script_load((b1 << 8) + b4, 1);
             base = (BYTE *)mem_wire(g_event_data);
             g_script_pos = ((WORD *)base)[op + 1];
             p = base + g_script_pos;
@@ -195,10 +195,11 @@ void script_run(void)
             p = base + g_script_pos;
             break;
         case 0x2A: {
+            BYTE vop;
 
-            op = g_state.vars[0xAB] + 1;
+            vop = g_state.vars[0xAB] + 1;
             mem_unwire(g_event_data);
-            script_load(op + 48, 1);
+            script_load(vop + 48, 1);
             base = (BYTE *)mem_wire(g_event_data);
             g_script_pos = ((WORD *)base)[2];
             p = base + g_script_pos;
@@ -234,14 +235,14 @@ void script_run(void)
 
             b1 = g_state.vars[0xA3];
             b4 = g_state.vars[0xA4];
-            b3 = g_state.vars[0xA5];
+            op = g_state.vars[0xA5];
             g_state.vars[0xA3] = 0;
             g_state.vars[0xA4] = 0;
             g_state.vars[0xA5] = 0;
             mem_unwire(g_event_data);
             script_load((b1 << 8) + b4, 1);
             base = (BYTE *)mem_wire(g_event_data);
-            g_script_pos = ((WORD *)base)[b3 + 1];
+            g_script_pos = ((WORD *)base)[op + 1];
             p = base + g_script_pos;
             break;
         }
@@ -255,14 +256,14 @@ void script_run(void)
 
             b1 = g_state.vars[0xA7];
             b4 = g_state.vars[0xA8];
-            b3 = g_state.vars[0xA9];
+            op = g_state.vars[0xA9];
             g_state.vars[0xA7] = 0;
             g_state.vars[0xA8] = 0;
             g_state.vars[0xA9] = 0;
             mem_unwire(g_event_data);
             script_load((b1 << 8) + b4, 1);
             base = (BYTE *)mem_wire(g_event_data);
-            g_script_pos = ((WORD *)base)[b3 + 1];
+            g_script_pos = ((WORD *)base)[op + 1];
             p = base + g_script_pos;
             break;
         }
@@ -327,18 +328,21 @@ void script_run(void)
             cg_load_v(*p++);
             break;
         case 0x43: {
+            BYTE vb1;
+            BYTE vb2;
+            BYTE vb3;
 
-            b1 = *p++;
-            b2 = *p++;
-            b3 = *p++;
-            chr_load(b1, (b2 << 8) + b3);
+            vb1 = *p++;
+            vb2 = *p++;
+            vb3 = *p++;
+            chr_load(vb1, (vb2 << 8) + vb3);
             break;
         }
         case 0x44: {
 
-            b4 = *p++;
+            b1 = *p++;
             op = *p++;
-            switch (b4) {
+            switch (b1) {
             case 0:
                 if (op == 0)
                     show_back();
@@ -489,10 +493,10 @@ void script_run(void)
                     pal_dim();
                 if (g_disp_state == 0)
                     pal_fade_black_to_dim(1);
-                b1 = *p++;
-                history_push(b1);
+                b4 = *p++;
+                history_push(b4);
                 mes = (BYTE *)mem_wire(g_msg_data);
-                pos = ((WORD *)mes)[b1 + 1];
+                pos = ((WORD *)mes)[b4 + 1];
                 mem_wire(g_front_buffer);
                 mem_wire(g_font);
                 mes += pos;
@@ -563,14 +567,14 @@ void script_run(void)
             break;
         case 0x80: {
 
-            b4 = *p++;
-            if (b4 != g_state.cd_current) {
+            b3 = *p++;
+            if (b3 != g_state.cd_current) {
                 if (g_state.cd_current != 0xFF) {
                     cd_mark_finish();
                     cd_fade_out();
                     cd_stop();
                 }
-                cd_play(b4, 1);
+                cd_play(b3, 1);
             }
             break;
         }
@@ -604,14 +608,14 @@ void script_run(void)
             break;
         case 0x88: {
 
-            b1 = *p++;
-            if (b1 != g_state.cd_current) {
+            b3 = *p++;
+            if (b3 != g_state.cd_current) {
                 if (g_state.cd_current != 0xFF) {
                     cd_mark_finish();
                     cd_fade_out();
                     cd_stop();
                 }
-                cd_play(b1, 0);
+                cd_play(b3, 0);
             }
             break;
         }
@@ -683,20 +687,20 @@ void script_run(void)
             short i;
 
             b1 = *p++;
+            b3 = 0;
+            for (i = 0; i < 80; i++) {
+                if (g_state.vars[0x82 + (short)(i / 8)] & (1 << (i % 8)))
+                    b3++;
+            }
+            if (b1 < 80)
+                g_state.vars[0x82 + b1 / 8] |= 1 << (b1 % 8);
             b2 = 0;
             for (i = 0; i < 80; i++) {
                 if (g_state.vars[0x82 + (short)(i / 8)] & (1 << (i % 8)))
                     b2++;
             }
-            if (b1 < 80)
-                g_state.vars[0x82 + b1 / 8] |= 1 << (b1 % 8);
-            b1 = 0;
-            for (i = 0; i < 80; i++) {
-                if (g_state.vars[0x82 + (short)(i / 8)] & (1 << (i % 8)))
-                    b1++;
-            }
             g_state.vars[0x9B] = 0;
-            if (b1 == 17 && b2 == 16)
+            if (b2 == 17 && b3 == 16)
                 g_state.vars[0x9B] = 1;
             break;
         }
@@ -739,9 +743,9 @@ void script_run(void)
             break;
         case 0xA7: {
 
-            op = *p++;
+            b3 = *p++;
             b2 = *p++;
-            se_fade_in(op, b2 * 20);
+            se_fade_in(b3, b2 * 20);
             break;
         }
         case 0xA8:

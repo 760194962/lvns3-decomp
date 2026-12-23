@@ -108,6 +108,12 @@ Notes
 - A test that is always true (`r = 0; if (!r) ...`) disappears from the code but still
   stops the compiler from reordering across it. `opening` starts its first wait that
   way, and `name_reading_page` matched once its first load stood behind such a test.
+- When the first test of a loop uses another operand than the later ones (`cmp [count],0`
+  at the top, `cmp i,ebp` at the bottom), the source is an `if` around a `do ... while`,
+  not a `for`. That settled `album_sort`.
+- Stack slots show which variables are separate: two values that never share a slot, or a
+  value that shares the slot of a variable that is dead only there, tell how the cases of a
+  `switch` reuse their temporaries. Case 0x96 of `script_run` counts into two variables.
 - Random rewrites can change the meaning and still score higher: swapping the sides of
   `a / b <= c` as if it were `b <= c`, or using one variable where the listing has two
   stack slots. Read every change before keeping it.
