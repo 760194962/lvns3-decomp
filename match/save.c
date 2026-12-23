@@ -50,39 +50,39 @@ typedef struct {
 #define VAR_FONT     0x99
 #define VAR_SYSTEM   0x9A       /* set in LVNS3_99.SAV, which only carries flags */
 
-extern WORD g_cd_present;
+extern char *g_reg_music;
+extern WORD g_fast_datetime;
 extern WORD g_auto_cursor;
-extern char *g_reg_weather;
-extern char *g_reg_calendar;
-extern BYTE *g_affection_names[8];
-extern GameState g_state_prev;
+extern char *g_reg_font;
 extern char *g_reg_skip;
+extern WORD g_se_enabled;
+extern char *g_reg_calendar;
 extern HGLOBAL g_bg_buf;
-extern WORD g_auto_skip;
-extern GsBytes *g_gs_save;
-extern GsBytes *g_gs_prev;
 extern char *g_reg_mouse;
 extern WORD g_window_mode;
 extern BYTE g_have_prev;
 extern GsBytes *g_gs_now;
 extern int g_font_choice;
 extern char *g_reg_key;
-extern BYTE g_save_slot;
 extern BYTE g_msg_cleared[];
+extern WORD g_cd_present;
 extern WORD g_force_fade;
 extern char *g_reg_ninomae;
-extern char *g_reg_music;
 extern char *g_reg_wave;
 extern WORD g_weather_enable;
+extern BYTE g_msg_affection[];
 extern char *g_reg_low_spec;
 extern GameState g_state_save;
-extern char *g_reg_font;
+extern WORD g_auto_skip;
+extern BYTE g_save_slot;
+extern GsBytes *g_gs_save;
+extern GsBytes *g_gs_prev;
+extern char *g_reg_weather;
 extern char *g_reg_size;
-extern WORD g_fast_datetime;
-extern WORD g_se_enabled;
 extern char g_affection_format[];
+extern GameState g_state_prev;
 extern BYTE g_msg_clear_all[];
-extern BYTE g_msg_affection[];
+extern BYTE *g_affection_names[8];
 
 int     str_format(char *buf, char *fmt, ...);
 HGLOBAL file_load(char *name, DWORD *size);
@@ -198,11 +198,11 @@ short save_read_slot(short slot)
     }
     if (save_decode((BYTE *)s)) {
         for (i = 0; i < 6; i++) {
-            g_state_prev.names[0][i] = g_state.names[0][i] = g_state_save.names[0][i] = s->names[0][i];
-            g_state_prev.names[1][i] = g_state.names[1][i] = g_state_save.names[1][i] = s->names[1][i];
-            g_state_prev.names[2][i] = g_state.names[2][i] = g_state_save.names[2][i] = s->names[2][i];
-            g_state_prev.names[3][i] = g_state.names[3][i] = g_state_save.names[3][i] = s->names[3][i];
-            g_state_prev.names[4][i] = g_state.names[4][i] = g_state_save.names[4][i] = s->names[4][i];
+            g_state_save.names[0][i] = g_state.names[0][i] = g_state_prev.names[0][i] = s->names[0][i];
+            g_state_save.names[1][i] = g_state.names[1][i] = g_state_prev.names[1][i] = s->names[1][i];
+            g_state_save.names[2][i] = g_state.names[2][i] = g_state_prev.names[2][i] = s->names[2][i];
+            g_state_save.names[3][i] = g_state.names[3][i] = g_state_prev.names[3][i] = s->names[3][i];
+            g_state_save.names[4][i] = g_state.names[4][i] = g_state_prev.names[4][i] = s->names[4][i];
         }
         if (s->vars[VAR_SYSTEM] == 0 || slot == 99) {
             for (i = 0; i < sizeof(GameState); i++) {
@@ -362,6 +362,8 @@ void sys_save_merge(void)
     handle_free(&h_save);
 }
 
+CTX(5, 9, bookmark_clear)
+
 
 // FUNCTION 0x406A40
 void bookmark_clear(void)
@@ -396,6 +398,8 @@ void bookmark_clear(void)
     show_back();
 }
 
+CTX(4, 4, check_ninomae)
+
 
 // FUNCTION 0x406E50
 DWORD check_ninomae(void)
@@ -417,21 +421,24 @@ DWORD check_ninomae(void)
 
 CTX(2, 7, affection_check)
 
+CTX(13, 4, affection_check)
+
+CTX(12, 4, affection_check)
+
 
 // FUNCTION 0x406ED0
 void affection_check(void)
 {
     short y;
-    char buf[80];
     int i;
+    char buf[80];
 
     msg_run(232, 60, g_msg_affection, 0xE5, 0xE4, 0, 0);
-    y = 120;
     for (i = 0; i < 8; i++) {
+        y = 120 + i * 36;
         msg_run(208, y, g_affection_names[i], 0xE5, 0xE4, 0, 0);
         str_format(buf, g_affection_format, 0xB6, 0, g_state.vars[20 + i], 0xAF);
         msg_run(352, y, buf, 0xE5, 0xE4, 0, 0);
-        y += 36;
     }
     blit_back_to_front(&g_dirty_rect);
     wait_click();
@@ -537,6 +544,8 @@ void history_push(BYTE msg)
     g_state.hist[g_state.hist_count].msg = msg;
     g_state.hist_count++;
 }
+
+CTX(2, 0, game_load)
 
 
 // FUNCTION 0x40FD10

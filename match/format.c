@@ -45,7 +45,8 @@ void str_format(char *out, char *fmt, ...)
     g_fmt_out_pos = 0;
     while ((c = (BYTE)fmt[g_fmt_in_pos++]) != 0) {
         if (c == '^') {
-            out[g_fmt_out_pos++] = fmt[g_fmt_in_pos++];
+            c = fmt[g_fmt_in_pos++];
+            out[g_fmt_out_pos++] = (char)c;
         } else if (c == '%') {
             str_format_spec(out, fmt);
         } else if (c == '&') {

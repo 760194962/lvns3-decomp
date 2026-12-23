@@ -15,6 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FLAGS = "/O2 /Gy"
 
 
+ORDINALS = {17: "InitCommonControls"}     # COMCTL32 import without a name
+
+
 class Exe:
     def __init__(self, path):
         self.b = b = open(path, "rb").read()
@@ -34,9 +37,11 @@ class Exe:
                 t = struct.unpack("<I", self.rd(self.base + (ilt or iat) + 4 * i, 4))[0]
                 if not t:
                     break
-                if not t >> 31:
+                if t >> 31:
+                    s = ORDINALS.get(t & 0xFFFF)
+                else:
                     s = self.rd(self.base + t + 2, 64).split(b"\0")[0].decode()
-                    self.imports[s] = self.base + iat + 4 * i
+                self.imports[s] = self.base + iat + 4 * i
                 i += 1
             rva += 20
 
