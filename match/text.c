@@ -1,33 +1,33 @@
 /* Text glyphs, the "click to go on" icon and the message overlay */
 #include "match.h"
-extern WORD g_ov_x;
-extern BYTE *g_front_bmi;
-extern WORD g_ov_shadow;
-extern WORD g_ov_start_y;
-extern WORD g_ov_blink;
-extern WORD g_ov_margin_x;
-extern WORD g_ov_offset;
-extern WORD g_ov_col;
-extern WORD g_ov_wait_glyph;
-extern BYTE g_ov_delay;
-extern BYTE g_ov_kinsoku[37][2];
-extern WORD g_bpp;
-extern BYTE *g_front_index;
-extern HGLOBAL g_msg_data;
-extern WORD g_fb_width;
-extern WORD g_fb_height;
-extern WORD g_can_skip;
-extern BYTE *g_front_pixels;
-extern WORD g_ov_wrapped;
-#include "state.h"
-extern WORD g_auto_skip;
-extern WORD g_ov_waiting;
-extern BYTE g_ov_speed;
 extern WORD g_ov_y;
-extern HGLOBAL g_font;
+extern WORD g_fb_width;
+extern BYTE g_ov_speed;
+extern BYTE *g_front_index;
+extern WORD g_ov_offset;
 extern BYTE g_msg_overlay_active;
-extern WORD g_ov_icon_on;
+extern WORD g_ov_wait_glyph;
+#include "state.h"
+extern WORD g_ov_shadow;
+extern WORD g_auto_skip;
+extern BYTE *g_front_pixels;
+extern BYTE g_ov_kinsoku[37][2];
+extern WORD g_can_skip;
+extern WORD g_ov_col;
+extern HGLOBAL g_font;
+extern WORD g_ov_blink;
+extern WORD g_fb_height;
 extern WORD g_game_mode;
+extern WORD g_ov_start_y;
+extern WORD g_ov_icon_on;
+extern BYTE g_ov_delay;
+extern WORD g_ov_x;
+extern WORD g_ov_waiting;
+extern BYTE *g_front_bmi;
+extern WORD g_ov_wrapped;
+extern WORD g_ov_margin_x;
+extern HGLOBAL g_msg_data;
+extern WORD g_bpp;
 
 extern void (*g_overlay_step)(void);
 // SYMBOL 0x434C40 g_state
@@ -78,13 +78,14 @@ CTX(2, 4, wait_icon_draw)
 
 CTX(1, 8, wait_icon_draw)
 
+CTX(5, 1, wait_icon_draw)
+
 
 // FUNCTION 0x414270
 int wait_icon_draw(int x, int y, WORD glyph, WORD col, WORD shadow, int allow)
 {
     WORD blink;
-    HGLOBAL buf2;
-    HGLOBAL buf1;
+    HGLOBAL buf[2];
     short timer;
     int t0;
     int ret;
@@ -94,12 +95,12 @@ int wait_icon_draw(int x, int y, WORD glyph, WORD col, WORD shadow, int allow)
         return 0;
     if (g_auto_skip == 1 && g_can_skip == 1 && glyph != 253)
         return 0;
-    buf1 = mem_alloc(26 * 26, "cursor buf 1");
-    buf2 = mem_alloc(26 * 26, "cursor buf 2");
-    buf_grab_rect(buf1, g_back_buffer, x, y, 26, 26);
+    buf[0] = mem_alloc(26 * 26, "cursor buf 1");
+    buf[1] = mem_alloc(26 * 26, "cursor buf 2");
+    buf_grab_rect(buf[0], g_back_buffer, x, y, 26, 26);
     text_draw_glyph(x, y, glyph, col, shadow);
     blit_back_to_front(&g_dirty_rect);
-    buf_grab_rect(buf2, g_front_buffer, x, y, 26, 26);
+    buf_grab_rect(buf[1], g_front_buffer, x, y, 26, 26);
     blink = 0;
     timer = 0;
     input_clear();
@@ -108,7 +109,7 @@ int wait_icon_draw(int x, int y, WORD glyph, WORD col, WORD shadow, int allow)
             if (blink / 4)
                 text_draw_glyph(x, y, glyph, col, shadow);
             else
-                buf_put_rect(g_front_buffer, buf1, x, y, 26, 26);
+                buf_put_rect(g_front_buffer, buf[0], x, y, 26, 26);
             blit_back_to_front(&g_dirty_rect);
         }
         t0 = GetTickCount();
@@ -146,16 +147,18 @@ int wait_icon_draw(int x, int y, WORD glyph, WORD col, WORD shadow, int allow)
         pump_messages();
     }
     if (!ret) {
-        buf_put_rect(g_front_buffer, buf1, x, y, 26, 26);
+        buf_put_rect(g_front_buffer, buf[0], x, y, 26, 26);
         blit_back_to_front(&g_dirty_rect);
     }
-    handle_free(&buf1);
-    handle_free(&buf2);
+    handle_free(&buf[0]);
+    handle_free(&buf[1]);
     input_clear();
     return ret;
 }
 
 CTX(3, 7, text_draw_glyph)
+
+CTX(5, 9, text_draw_glyph)
 
 
 // FUNCTION 0x414540
@@ -385,6 +388,8 @@ void text_draw_glyph(short x, short y, short g, short fg, short shadow)
 CTX(7, 6, msg_overlay_init)
 
 CTX(4, 9, msg_overlay_init)
+
+CTX(3, 7, msg_overlay_init)
 
 
 // FUNCTION 0x41CEE0
