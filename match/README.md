@@ -79,6 +79,15 @@ Notes
   i += 16)`: the compiler turns only one of them into a running sum.
 - An array element used in several places was often written out each time
   (`g_col_x_blinds[slot % 3]`), without a pointer variable.
+- Judge a near match by instructions, not by bytes: one instruction too many shifts
+  every jump distance behind it. Masking registers and stack offsets as well shows
+  whether the structure of the source is right, before any search for registers.
+- The text position (0x434E34) is part of `g_state` (`vars[212]`, `vars[214]`).
+  Written as a plain global, the compiler treats constants stored there differently.
+- The argument types in a prototype matter to the caller: `msg_run` takes its shadow
+  colour as a signed `short`.
+- Two uses of one stack slot can mean one variable in the source: `album_sort` counts
+  the outer duplicate loop and the days with the same one.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers

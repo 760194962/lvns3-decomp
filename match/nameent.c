@@ -48,17 +48,14 @@ void name_entry(void)
     BYTE en[2];
     int c;
     Name given;
-    WORD x;
     int r;
     Name nick;
     int done;
 
     en[0] = 1;
     en[1] = 1;
-    x = 272;
     ShowCursor(TRUE);
     do {
-        r = 0;
         nick = *(Name *)g_state.names[3];
         reading = *(Name *)g_state.names[2];
         given = *(Name *)g_state.names[1];
@@ -83,7 +80,9 @@ void name_entry(void)
             }
         }
         text_clear();
-        if (done) {
+        if (!done)
+            break;
+        {
             msg_run(176, 90, g_msg_family, 229, 228, 0, 0);
             msg_run(176, 130, g_msg_given, 229, 228, 0, 0);
             msg_run(176, 170, g_msg_nick, 229, 228, 0, 0);
@@ -104,8 +103,8 @@ void name_entry(void)
             }
             msg_run(224, 280, g_msg_name_ok, 229, 228, 0, 0);
             blit_back_to_front(&g_dirty_rect);
-            g_msg_x = x;
-            g_msg_y += 8;
+            (*(WORD *)&g_state.vars[212]) = 272;
+            (*(WORD *)&g_state.vars[214]) += 8;
             r = menu_run(g_confirm_items, 2, en, 1, 0, 0, 1);
         }
     } while (r != 0);
