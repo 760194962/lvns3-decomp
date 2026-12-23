@@ -1,28 +1,28 @@
 /* Choices, confirm box, album menu, music room, claw effect */
 #include "match.h"
-extern BYTE g_music_room_list[];
-extern WORD g_pal_steps;
 extern BYTE g_msg_music_playing[];
-extern WORD g_script_stop;
-extern BYTE g_msg_album_title[];
-extern BYTE g_place_result;
-extern BYTE * g_music_items[];
-extern BYTE g_msg_music_title[];
-#include "state.h"
-extern BYTE g_choice_result;
-extern BYTE * g_album_items[];
-extern BYTE g_msg_music_select[];
-extern HGLOBAL g_font;
-extern BYTE g_place_jumps[12];
-extern BYTE g_music_enable[];
-extern char g_name_claw[];
-extern BYTE g_msg_yes_no[];
-extern BYTE g_album_enable[];
-extern BYTE * g_confirm_items[];
-extern BYTE g_place_msgs[12];
 extern HGLOBAL g_msg_data;
 extern BYTE g_msg_music_line[];
+extern char g_name_claw[];
+extern BYTE g_place_result;
+extern WORD g_pal_steps;
+extern HGLOBAL g_font;
+extern BYTE g_choice_result;
+extern BYTE g_music_enable[];
+extern BYTE g_place_jumps[12];
+extern BYTE g_msg_music_title[];
+extern BYTE * g_album_items[];
+extern WORD g_script_stop;
+extern BYTE g_msg_music_select[];
+extern BYTE g_place_msgs[12];
+extern BYTE g_msg_album_title[];
+extern BYTE g_album_enable[];
+extern BYTE g_msg_yes_no[];
 extern BYTE g_confirm_enable[];
+#include "state.h"
+extern BYTE * g_confirm_items[];
+extern BYTE g_music_room_list[];
+extern BYTE * g_music_items[];
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x434DF0 g_choice_result
@@ -48,7 +48,7 @@ extern BYTE g_confirm_enable[];
 #define MSG_Y (*(WORD *)&g_state.vars[214])
 
 void    msg_run(short x, short y, BYTE *msg, WORD fg, WORD shadow, int a, int b);
-short   menu_run(BYTE **items, WORD n, BYTE *enable, int def, int a, int b, int c);
+short   menu_run(BYTE **items, WORD n, BYTE *enable, short def, int a, int b, int c);
 void    history_push(BYTE msg);
 BYTE   *mem_wire(HGLOBAL h);
 void    mem_unwire(HGLOBAL h);
@@ -93,6 +93,8 @@ HGLOBAL pak_load(char *name, DWORD *size, int which);
 void    lfg_decode_handle(HGLOBAL buf, HGLOBAL img, short x, short y);
 void    handle_free(HGLOBAL *h);
 
+CTX(2, 7, op21_subcommand)
+
 
 // FUNCTION 0x401D30
 BYTE *op21_subcommand(BYTE *p)
@@ -128,6 +130,8 @@ BYTE *op21_subcommand(BYTE *p)
     }
     return p;
 }
+
+CTX(2, 8, music_room)
 
 
 // FUNCTION 0x406C70
@@ -224,6 +228,8 @@ CTX(8, 1, confirm_dialog)
 
 CTX(8, 0, confirm_dialog)
 
+CTX(1, 0, confirm_dialog)
+
 
 // FUNCTION 0x410240
 char confirm_dialog(BYTE *msg)
@@ -232,8 +238,8 @@ char confirm_dialog(BYTE *msg)
 
     buf_copy(g_front_buffer, g_back_buffer);
     blit_back_to_front(NULL);
-    MSG_X = 224;
     MSG_Y = 144;
+    MSG_X = 224;
     msg_run(224, 144, msg, 0xE5, 0xE4, 0, 0);
     MSG_X = 224;
     msg_run(224, MSG_Y, g_msg_yes_no, 0xE5, 0xE4, 0, 0);
@@ -250,10 +256,13 @@ CTX(12, 4, choice_run)
 
 CTX(8, 2, choice_run)
 
+CTX(2, 1, choice_run)
+
 
 // FUNCTION 0x410330
 BYTE *choice_run(BYTE *p)
 {
+    BYTE *t;
     BYTE *text[12];
     short jump[12];
     short i;
@@ -273,7 +282,8 @@ BYTE *choice_run(BYTE *p)
     }
     history_push(msg);
     base = mem_wire(g_msg_data);
-    msg_run(16, 10, base + ((WORD *)(base + 2))[msg], 0xE5, 0xE4, 1, 1);
+    t = base + ((WORD *)(base + 2))[msg];
+    msg_run(16, 10, t, 0xE5, 0xE4, 1, 1);
     blit_back_to_front(&g_dirty_rect);
     MSG_Y += 12;
     if (g_script_stop) {
@@ -298,21 +308,24 @@ CTX(13, 3, place_choice_run)
 
 CTX(6, 7, place_choice_run)
 
+CTX(1, 3, place_choice_run)
+
 
 // FUNCTION 0x410490
 BYTE *place_choice_run(BYTE *p)
 {
-    int r;
-    short jump[12];
     BYTE len;
     BYTE msg;
     BYTE place[12];
-    short i;
-    BYTE *base;
-    short n;
     BYTE enable[12];
     BYTE id[12];
     BYTE *text[12];
+    int r;
+    BYTE *t;
+    short jump[12];
+    short i;
+    BYTE *base;
+    short n;
 
     len = *p++;
     msg = *p++;
@@ -327,7 +340,8 @@ BYTE *place_choice_run(BYTE *p)
     }
     history_push(msg);
     base = mem_wire(g_msg_data);
-    msg_run(16, 10, base + ((WORD *)(base + 2))[msg], 0xE5, 0xE4, 1, 1);
+    t = base + ((WORD *)(base + 2))[msg];
+    msg_run(16, 10, t, 0xE5, 0xE4, 1, 1);
     blit_back_to_front(&g_dirty_rect);
     MSG_Y += 12;
     if (g_script_stop) {
@@ -353,6 +367,8 @@ CTX(1, 4, album_menu)
 
 CTX(5, 9, album_menu)
 
+CTX(4, 8, album_menu)
+
 
 // FUNCTION 0x410A90
 int album_menu(void)
@@ -360,13 +376,13 @@ int album_menu(void)
     short r;
     int shown;
 
-    r = 0;
-    shown = 0;
     cd_play(29, 1);
+    shown = 0;
+    r = 0;
     for (;;) {
         if (!shown) {
-            shown = 1;
             bg_load(49);
+            shown = 1;
             trans_in(0);
             wait_ticks_or_click(30);
             pal_dim();
