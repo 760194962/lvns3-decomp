@@ -2,49 +2,68 @@
 #include "match.h"
 
 typedef struct {
+    BYTE magic[8];
     WORD x, y, w, h;
 } NameHdr;
 
-extern PALETTEENTRY g_pal_cur[];
+extern DWORD g_op_t2_start;
+extern DWORD g_op_t5_reveal;
 extern BYTE g_start_enable[];
-extern DWORD g_op_credit_mask[16][4];
-extern BYTE g_save_slot;
-extern HWND g_hwnd;
-extern BYTE g_disp_state;
-extern HGLOBAL g_event_data;
-#include "state.h"
-extern DWORD g_op_clock;
-extern WORD g_logo_deltas[5][3];
-extern int g_op_flare_vel[3][2];
-extern HGLOBAL g_op_name_buf;
-extern WORD g_force_fade;
-extern WORD g_weather_erase;
-extern WORD g_script_stop;
-extern BYTE g_prev_empty;
-extern int g_op_credit_step;
 extern BYTE * g_start_items[];
-extern int g_op_flare_wh[3][2];
-extern DWORD g_op_t2_title;
-extern HGLOBAL g_op_flares[3];
+extern int g_op_credit_step;
+extern WORD g_script_stop;
 extern WORD g_game_mode;
-extern WORD g_pal_steps;
-extern WORD g_in_transition;
-extern NameHdr g_op_name_hdr;
 extern WORD g_bpp;
+extern PALETTEENTRY g_pal_cur[];
+extern NameHdr g_op_name_hdr;
+extern HGLOBAL g_event_data;
+extern WORD g_force_fade;
+extern BYTE g_disp_state;
+extern int g_op_event_cgs[8];
+extern BYTE g_save_slot;
+extern BYTE g_prev_empty;
+extern WORD g_logo_deltas[5][3];
+extern DWORD g_op_t1[8];
+extern WORD g_in_transition;
+extern DWORD g_op_t2_end;
+extern int g_op_heroines[8 * 7];
+extern int g_op_flare_src[3][2];
+extern DWORD g_op_credit_mask[16][4];
+extern WORD g_pal_steps;
+extern WORD g_weather_erase;
+extern DWORD g_op_t2_title;
+extern DWORD g_op_t3[8][5];
+extern int g_op_flare_wh[3][2];
+extern HWND g_hwnd;
+extern DWORD g_op_t4[7][2];
+extern HGLOBAL g_op_flares[3];
+extern HGLOBAL g_op_name_buf;
+extern int g_op_flare_vel[3][2];
 extern WORD g_can_skip;
 extern WORD g_weather_draw_only;
 extern int g_op_flare_whitened;
+extern DWORD g_op_clock;
+#include "state.h"
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x43948F g_prev_empty
 // SYMBOL 0x429150 g_start_items
 // SYMBOL 0x425B78 g_start_enable
 // SYMBOL 0x425B80 g_logo_deltas
+// SYMBOL 0x425C00 g_op_t1
+// SYMBOL 0x425C20 g_op_t2_start
+// SYMBOL 0x425C2C g_op_t2_end
+// SYMBOL 0x425C30 g_op_t3
+// SYMBOL 0x425CD0 g_op_t4
+// SYMBOL 0x425D08 g_op_t5_reveal
+// SYMBOL 0x425D10 g_op_heroines
+// SYMBOL 0x425DF0 g_op_event_cgs
+// SYMBOL 0x425E28 g_op_flare_src
 // SYMBOL 0x43DCA4 g_op_clock
 // SYMBOL 0x425C28 g_op_t2_title
 // SYMBOL 0x43DCA0 g_op_name_buf
 // SYMBOL 0x43DC9C g_op_credit_step
-// SYMBOL 0x43DC78 g_op_name_hdr
+// SYMBOL 0x43DC70 g_op_name_hdr
 // SYMBOL 0x425E60 g_op_credit_mask
 // SYMBOL 0x425E10 g_op_flare_wh
 // SYMBOL 0x425E40 g_op_flare_vel
@@ -55,6 +74,20 @@ extern int g_op_flare_whitened;
 #define MSG_Y (*(WORD *)&g_state.vars[214])
 #define DIB_PIXELS 0x428
 
+int     str_format(char *buf, char *fmt, ...);
+int     lf2_draw(HGLOBAL buf, HGLOBAL img, short x, short y, int base);
+void    lf2_read_header(HGLOBAL img, void *out);
+void    buf_grab_rect(HGLOBAL dst, HGLOBAL src, WORD x, WORD y, WORD w, WORD h);
+void    bg_erase(BYTE slot);
+void    bg_free(void);
+void    trans_in_dither(void);
+void    chr_load(int slot, WORD id);
+void    chr_fade_a(int n);
+void    cg_load_v(WORD id);
+WORD    random_byte(WORD mode);
+void    pal_save(void);
+void    pal_load_saved(void);
+void    wait_click(void);
 HGLOBAL mem_alloc(DWORD size, char *tag);
 HGLOBAL pak_load(char *name, DWORD *size, int which);
 DWORD   tick(void);
@@ -104,18 +137,20 @@ short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 
 CTX(11, 4, game_start_menu)
 
+CTX(5, 4, game_start_menu)
+
 
 // FUNCTION 0x406490
 short game_start_menu(void)
 {
-    HMENU menu;
-    short run;
-    short first;
     short mode;
-    WORD *ev;
-    int skip;
+    short first;
     short n;
+    HMENU menu;
     short r;
+    WORD *ev;
+    short run;
+    int skip;
 
     if (g_game_mode == 1) {
         run = 1;
@@ -224,6 +259,8 @@ CTX(0, 7, leaf_logo_cycle)
 
 CTX(4, 5, leaf_logo_cycle)
 
+CTX(5, 5, leaf_logo_cycle)
+
 
 // FUNCTION 0x4067B0
 void leaf_logo_cycle(PALETTEENTRY *p, short step)
@@ -248,19 +285,21 @@ CTX(7, 1, leaf_logo)
 
 CTX(2, 1, leaf_logo)
 
+CTX(6, 0, leaf_logo)
+
 
 // FUNCTION 0x406810
 void leaf_logo(void)
 {
-    short n;
-    DWORD size;
-    short j;
-    HGLOBAL lfg;
-    short m;
     short d;
-    DWORD t0;
-    short i;
+    HGLOBAL lfg;
+    short n;
     PALETTEENTRY save[236];
+    short i;
+    short m;
+    short j;
+    DWORD size;
+    DWORD t0;
 
     pal_set_black();
     lfg = pak_load("LEAF.LFG", &size, 0);
@@ -307,6 +346,8 @@ void leaf_logo(void)
     buf_clear_show(g_front_buffer);
 }
 
+CTX(5, 6, opening_wait_until)
+
 
 // FUNCTION 0x407380
 int opening_wait_until(DWORD ms)
@@ -324,6 +365,220 @@ int opening_wait_until(DWORD ms)
         t = GetTickCount();
     } while (g_op_clock + ms > t);
     return r;
+}
+
+
+// FUNCTION 0x4073D0
+int opening(void)
+{
+    int ret;
+    int t;
+    int r;
+    HGLOBAL img[4];
+    int j;
+    char name[80];
+    DWORD size;
+    int i;
+
+    memset(g_op_flares, 0, sizeof(g_op_flares));
+    g_op_name_buf = NULL;
+    ret = 0;
+    input_clear();
+    for (i = 0; i < 4; i++) {
+        str_format(name, "OP%02d.LF2", i);
+        img[i] = pak_load(name, &size, 0);
+        bg_load(49);
+    }
+    lf2_draw(g_back_buffer, img[0], 120, 90, 124);
+    weather_set(4);
+    cd_play(1, 0);
+    g_op_clock = GetTickCount();
+    r = opening_wait_until(g_op_t1[0]);
+    if (!r) {
+        trans_in(0);
+        bg_erase(0);
+        r = opening_wait_until(g_op_t1[1]);
+    }
+    if (!r) {
+        trans_in_dither();
+        lf2_draw(g_back_buffer, img[1], 120, 90, 124);
+        pal_restore();
+        r = opening_wait_until(g_op_t1[2]);
+    }
+    if (!r) {
+        trans_in_dither();
+        bg_erase(0);
+        r = opening_wait_until(g_op_t1[3]);
+    }
+    if (!r) {
+        trans_in_dither();
+        lf2_draw(g_back_buffer, img[2], 120, 90, 124);
+        pal_restore();
+        r = opening_wait_until(g_op_t1[4]);
+    }
+    if (!r) {
+        trans_in_dither();
+        bg_erase(0);
+        r = opening_wait_until(g_op_t1[5]);
+    }
+    if (!r) {
+        trans_in_dither();
+        lf2_draw(g_back_buffer, img[3], 120, 90, 124);
+        pal_restore();
+        r = opening_wait_until(g_op_t1[6]);
+    }
+    if (!r) {
+        trans_in_dither();
+        r = opening_wait_until(g_op_t1[7]);
+    }
+    trans_out(0);
+    weather_stop();
+    for (i = 0; i < 4; i++)
+        handle_free(&img[i]);
+    bg_free();
+    if (!r) {
+        str_format(name, "LIGHT.LFG");
+        img[0] = pak_load(name, &size, 0);
+        lfg_decode_handle(g_back_buffer, img[0], 0, 0);
+        handle_free(&img[0]);
+        for (i = 0; i < 3; i++) {
+            int x, y, w, h;
+
+            x = g_op_flare_src[i][0];
+            y = g_op_flare_src[i][1];
+            w = g_op_flare_wh[i][0];
+            h = g_op_flare_wh[i][1];
+            size = w * h;
+            g_op_flares[i] = mem_alloc(size, name);
+            buf_grab_rect(g_op_flares[i], g_back_buffer, x, y, w, h);
+        }
+        handle_free(&img[0]);
+        str_format(name, "OP_NAME.LF2");
+        img[0] = pak_load(name, &size, 0);
+        lf2_read_header(img[0], &g_op_name_hdr);
+        if (g_op_name_hdr.w & 3) {
+            g_op_name_hdr.w = (g_op_name_hdr.w + 3) & ~3;
+            if (g_op_name_hdr.x + g_op_name_hdr.w > 640)
+                g_op_name_hdr.w = 640 - g_op_name_hdr.x;
+        }
+        buf_fill_rect(g_back_buffer, 0, 0, 639, 479, 230);
+        lf2_draw(g_back_buffer, img[0], 0, 0, 0);
+        handle_free(&img[0]);
+        g_op_name_buf = mem_alloc(g_op_name_hdr.w * g_op_name_hdr.h, name);
+        buf_grab_rect(g_op_name_buf, g_back_buffer, g_op_name_hdr.x, g_op_name_hdr.y, g_op_name_hdr.w, g_op_name_hdr.h);
+        g_op_credit_step = -1;
+        if (!r) {
+            bg_load(19);
+            r = opening_wait_until(g_op_t2_start);
+        }
+    }
+    if (!r) {
+        pal_save();
+        for (i = 0; i < 228; i++) {
+            g_pal_cur[i].peRed = 255;
+            g_pal_cur[i].peGreen = 255;
+            g_pal_cur[i].peBlue = 255;
+        }
+        pal_fade_to_white(1);
+        pal_load_saved();
+        buf_copy(g_front_buffer, g_back_buffer);
+        bg_load(17);
+        if (opening_sky_scroll(24) == 1) {
+            r = 1;
+            pal_dim();
+        }
+        ret = 1;
+    }
+    for (i = 0; i < 3; i++)
+        handle_free(&g_op_flares[i]);
+    handle_free(&g_op_name_buf);
+    if (!r) {
+        r = opening_wait_until(g_op_t2_end);
+        if (r)
+            pal_dim();
+        if (!r) {
+            ret = 0;
+            trans_out(0);
+            weather_stop();
+        }
+    }
+    if (!r) {
+        for (i = 0; i < 8; i++) {
+            j = i * 7;
+            bg_load(g_op_heroines[j]);
+            r = opening_wait_until(g_op_t3[i][0]);
+            if (r)
+                break;
+            trans_in(10);
+            chr_load(g_op_heroines[j + 1], g_op_heroines[j + 2]);
+            r = opening_wait_until(g_op_t3[i][1]);
+            if (r)
+                break;
+            chr_fade_a(3);
+            bg_erase(0);
+            chr_load(g_op_heroines[j + 3], g_op_heroines[j + 4]);
+            r = opening_wait_until(g_op_t3[i][2]);
+            if (r)
+                break;
+            chr_fade_a(3);
+            bg_erase(0);
+            chr_load(g_op_heroines[j + 5], g_op_heroines[j + 6]);
+            r = opening_wait_until(g_op_t3[i][3]);
+            if (r)
+                break;
+            chr_fade_a(3);
+            r = opening_wait_until(g_op_t3[i][4]);
+            if (r)
+                break;
+            trans_out(10);
+        }
+        if (r)
+            trans_out(0);
+    }
+    if (!r) {
+        int cg[7];
+
+        random_byte(1);
+        memcpy(cg, g_op_event_cgs, sizeof(cg));
+        for (i = 0; i < 7; i++) {
+            j = random_byte(2) * 7 / 256;
+            t = cg[i];
+            cg[i] = cg[j];
+            cg[j] = t;
+        }
+        cg[6] = g_op_event_cgs[7];
+        for (i = 0; i < 7; i++) {
+            cg_load_v((BYTE)cg[i]);
+            r = opening_wait_until(g_op_t4[i][0]);
+            if (r)
+                break;
+            trans_in(10);
+            r = opening_wait_until(g_op_t4[i][1]);
+            if (r)
+                break;
+            if (i == 6)
+                break;
+            trans_out(10);
+        }
+        if (r)
+            trans_out(0);
+    }
+    if (!r) {
+        pal_fade_to_white(1);
+        bg_load(17);
+        title_logo();
+        buf_copy(g_front_buffer, g_back_buffer);
+        blit_back_to_front(NULL);
+        weather_set(4);
+        opening_wait_until(g_op_t5_reveal);
+        pal_fade_from_white(3);
+        wait_click();
+        pal_dim();
+        ret = 1;
+    } else {
+        cd_fade_out();
+    }
+    return ret;
 }
 
 
