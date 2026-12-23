@@ -79,7 +79,7 @@ void pal_set_entry(PALETTEENTRY *p, BYTE r, BYTE g, BYTE b)
     p->peBlue = b;
     p->peFlags = PC_RESERVED;
 }
-
+CTX(11, 9, pal_crossfade)
 
 // FUNCTION 0x40E790
 void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
@@ -94,6 +94,7 @@ void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
     int i;
     int w;
     int r;
+    BYTE d;
 
     if (g_skip != 1 && units != 0 && (g_auto_skip != 1 || g_can_skip != 1)) {
         if (g_bpp > 8) {
@@ -126,18 +127,18 @@ void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
                     weather_redraw();
                     r = g_pal_steps - v;
                     for (i = 0; i < 228; i++) {
-                        c = (to[i].peRed * v + from[i].peRed * r) / g_pal_steps;
+                        d = (to[i].peRed * v + from[i].peRed * (g_pal_steps - v)) / g_pal_steps;
                         if (g_disp_state == 3)
-                            c = c * 10 / 15;
-                        g_pal_disp[i].peRed = c;
-                        c = (to[i].peGreen * v + from[i].peGreen * r) / g_pal_steps;
+                            d = d * 10 / 15;
+                        g_pal_disp[i].peRed = d;
+                        d = (to[i].peGreen * v + from[i].peGreen * r) / g_pal_steps;
                         if (g_disp_state == 3)
-                            c = c * 10 / 15;
-                        g_pal_disp[i].peGreen = c;
-                        c = (to[i].peBlue * v + from[i].peBlue * r) / g_pal_steps;
+                            d = d * 10 / 15;
+                        g_pal_disp[i].peGreen = d;
+                        d = (to[i].peBlue * v + from[i].peBlue * r) / g_pal_steps;
                         if (g_disp_state == 3)
-                            c = c * 10 / 15;
-                        g_pal_disp[i].peBlue = c;
+                            d = d * 10 / 15;
+                        g_pal_disp[i].peBlue = d;
                     }
                     AnimatePalette(g_hpal, 0, 236, g_pal_disp);
                     if (g_bpp > 8)
@@ -152,11 +153,11 @@ void pal_crossfade(PALETTEENTRY *from, PALETTEENTRY *to, int units)
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peRed = c;
-                        c = (to[i].peGreen * v + from[i].peGreen * r) / g_pal_steps;
+                        c = (to[i].peGreen * v + from[i].peGreen * (g_pal_steps - v)) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peGreen = c;
-                        c = (to[i].peBlue * v + from[i].peBlue * (g_pal_steps - v)) / g_pal_steps;
+                        c = (to[i].peBlue * v + from[i].peBlue * r) / g_pal_steps;
                         if (g_disp_state == 3)
                             c = c * 10 / 15;
                         g_pal_disp[i].peBlue = c;
@@ -397,7 +398,7 @@ void pal_undim(void)
     g_disp_state = 1;
 }
 
-CTX(0, 3, pal_scale)
+CTX(10, 6, pal_scale)
 
 // FUNCTION 0x40F230
 void pal_scale(short mul, short add)
@@ -429,6 +430,8 @@ void pal_scale(short mul, short add)
         blit_back_to_front(0);
 }
 
+
+CTX(3, 4, pal_scale_all)
 
 // FUNCTION 0x40F360
 void pal_scale_all(short mul, short add)

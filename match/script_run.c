@@ -109,7 +109,7 @@ void    sys_save_merge(void);
 void    staff_roll_credits(WORD kind);
 void    staff_roll_lyrics(WORD kind);
 
-CTX(11, 8, script_run)
+CTX(0, 3, script_run)
 
 // FUNCTION 0x40CA90
 void script_run(void)
@@ -280,27 +280,27 @@ void script_run(void)
             BYTE *v;
 
             v = &g_state.vars[*p];
-            b2 = p[1];
-            b1 = *v;
-            if (b1 + b2 > 255)
-                b1 = 255;
+            b4 = *v;
+            b3 = p[1];
+            if (b4 + p[1] > 255)
+                b4 = 255;
             else
-                b1 += b2;
-            *v = b1;
+                b4 += p[1];
+            *v = b4;
             p += 2;
             break;
         }
         case 0x35: {
             BYTE *v;
 
-            v = &g_state.vars[p[0]];
-            b2 = p[1];
-            b1 = *v;
-            if (b1 <= b2)
-                b1 = 0;
+            v = &g_state.vars[*p];
+            b4 = *v;
+            b3 = p[1];
+            if (b4 <= p[1])
+                b4 = 0;
             else
-                b1 -= b2;
-            *v = b1;
+                b4 -= p[1];
+            *v = b4;
             p += 2;
             break;
         }

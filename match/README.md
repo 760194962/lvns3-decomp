@@ -124,6 +124,8 @@ Notes
   counter other than `i` changed the instruction order in a loop two hundred lines earlier.
 - A jump that lands on a test whose outcome is already known is retargeted one step, once.
   Where a jump goes therefore tells nested `if (!r)` blocks from ones written in a row.
+- In cases 0x34 and 0x35 of `script_run` the operand is stored in a variable but read again
+  as `p[1]`. The compiler joins the reads, and only then picks the original's registers.
 - Random rewrites can change the meaning and still score higher: swapping the sides of
   `a / b <= c` as if it were `b <= c`, or using one variable where the listing has two
   stack slots. Read every change before keeping it.
