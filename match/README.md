@@ -105,6 +105,9 @@ Notes
   expression into every call is one of the first things to try (`album_rate`).
 - When only the order of base and index in `[a+b]` differs, the source is probably
   right already: try every `CTX` value before changing it (`menu_run`, `pak_load`).
+- A test that is always true (`r = 0; if (!r) ...`) disappears from the code but still
+  stops the compiler from reordering across it. `opening` starts its first wait that
+  way, and `name_reading_page` matched once its first load stood behind such a test.
 - Random rewrites can change the meaning and still score higher: swapping the sides of
   `a / b <= c` as if it were `b <= c`, or using one variable where the listing has two
   stack slots. Read every change before keeping it.

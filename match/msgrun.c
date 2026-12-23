@@ -109,21 +109,21 @@ CTX(8, 3, msg_run)
 // FUNCTION 0x4121A0
 BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int scenario)
 {
-    BYTE typing;
-    WORD v2;
-    WORD hang;
-    WORD v3;
-    WORD v4;
-    BYTE no_skip;
     BYTE *mes;
-    BYTE speed;
+    BYTE typing;
+    short i;
+    WORD v3;
+    WORD draw;
+    WORD v4;
+    WORD v2;
+    BYTE no_skip;
     WORD wrapped;
+    WORD hang;
     int count;
+    BYTE speed;
+    WORD v1;
     WORD c;
     PALETTEENTRY save[236];
-    WORD draw;
-    WORD v1;
-    short i;
 
     count = 0;
     if (!g_skip)
@@ -405,8 +405,8 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 WORD a, b;
 
                 a = *p++;
-                b = *p++ * 20;
-                se_play(a, b);
+                b = *p++;
+                se_play(a, b * 20);
                 break;
             }
             case 0xA3:
@@ -429,8 +429,8 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                 WORD a, b;
 
                 a = *p++;
-                b = *p++ * 20;
-                se_fade_in(a, b);
+                b = *p++;
+                se_fade_in(a, b * 20);
                 break;
             }
             case 0xA8:
@@ -613,11 +613,12 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
             case 0xC3:
                 chr_pal_lock(1);
                 v3 = *p++;
-                v1 = *p++;
-                v2 = *p++;
-                v1 = (v1 << 8) + v2;
                 v4 = v3 & 0x0F;
                 v3 &= 0x80;
+                v1 = *p++;
+                v2 = *p++;
+                v1 <<= 8;
+                v1 += v2;
                 if (c != 0xC3 && g_state.chr_id[v4] == v1)
                     break;
                 show_back();
@@ -711,10 +712,10 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                     chr_fade_a(4);
                     for (i = 0; i < 3; i++) {
                         v4 = *p++;
-                        v1 = v4 & 0x0F;
-                        v4 &= 0x80;
                         id = *p++;
                         lo = *p++;
+                        v1 = v4 & 0x0F;
+                        v4 &= 0x80;
                         id = (id << 8) + lo;
                         chr_load(v1, id);
                         if (!v4)
@@ -723,8 +724,8 @@ BYTE *msg_run(WORD left, WORD top, BYTE *p, WORD fg, WORD shadow, int type, int 
                             chr_fade_a(4);
                     }
                 } else {
-                    int loaded[3];
                     int any;
+                    int loaded[3];
 
                     for (i = 0; i < 3; i++)
                         loaded[i] = 0;
