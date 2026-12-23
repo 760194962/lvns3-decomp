@@ -6,44 +6,44 @@ typedef struct {
     WORD x, y, w, h;
 } NameHdr;
 
-extern DWORD g_op_t2_start;
-extern DWORD g_op_t5_reveal;
-extern BYTE g_start_enable[];
-extern int g_op_credit_step;
-extern BYTE * g_start_items[];
-extern PALETTEENTRY g_pal_cur[];
-extern DWORD g_op_clock;
-extern WORD g_script_stop;
-extern WORD g_game_mode;
-extern NameHdr g_op_name_hdr;
-extern HGLOBAL g_event_data;
-extern WORD g_force_fade;
-extern BYTE g_disp_state;
-extern BYTE g_save_slot;
-extern BYTE g_prev_empty;
-extern DWORD g_op_t1[8];
-extern DWORD g_op_t2_end;
-extern int g_op_heroines[8 * 7];
-extern WORD g_weather_draw_only;
-extern WORD g_logo_deltas[5][3];
-extern DWORD g_op_credit_mask[16][4];
-extern WORD g_weather_erase;
-extern int g_op_flare_whitened;
-extern DWORD g_op_t2_title;
-extern HGLOBAL g_op_flares[3];
-extern DWORD g_op_t3[8][5];
 extern WORD g_bpp;
-extern int g_op_flare_wh[3][2];
+extern int g_op_heroines[8 * 7];
+extern DWORD g_op_t3[8][5];
 extern HWND g_hwnd;
-extern DWORD g_op_t4[7][2];
-extern int g_op_event_cgs[8];
-extern int g_op_flare_src[3][2];
+extern PALETTEENTRY g_pal_cur[];
+extern WORD g_logo_deltas[5][3];
+extern HGLOBAL g_event_data;
+extern DWORD g_op_credit_mask[16][4];
 extern HGLOBAL g_op_name_buf;
-extern int g_op_flare_vel[3][2];
-extern WORD g_in_transition;
-extern WORD g_can_skip;
 extern WORD g_pal_steps;
+extern BYTE g_disp_state;
+extern WORD g_weather_erase;
+extern WORD g_script_stop;
+extern int g_op_flare_src[3][2];
+extern int g_op_event_cgs[8];
+extern BYTE g_start_enable[];
+extern int g_op_flare_wh[3][2];
+extern NameHdr g_op_name_hdr;
+extern DWORD g_op_t4[7][2];
+extern DWORD g_op_clock;
+extern BYTE g_prev_empty;
+extern WORD g_game_mode;
+extern int g_op_flare_vel[3][2];
+extern int g_op_flare_whitened;
+extern DWORD g_op_t2_start;
+extern int g_op_credit_step;
 #include "state.h"
+extern DWORD g_op_t2_title;
+extern DWORD g_op_t2_end;
+extern DWORD g_op_t5_reveal;
+extern HGLOBAL g_op_flares[3];
+extern WORD g_can_skip;
+extern BYTE * g_start_items[];
+extern WORD g_weather_draw_only;
+extern WORD g_force_fade;
+extern WORD g_in_transition;
+extern DWORD g_op_t1[8];
+extern BYTE g_save_slot;
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x43948F g_prev_empty
@@ -138,6 +138,8 @@ short   menu_run(BYTE **items, WORD n, BYTE *en, int def, int a, int b, int c);
 CTX(11, 4, game_start_menu)
 
 CTX(5, 4, game_start_menu)
+
+CTX(4, 5, game_start_menu)
 
 
 // FUNCTION 0x406490
@@ -253,104 +255,9 @@ short game_start_menu(void)
     return 0;
 }
 
-CTX(5, 6, leaf_logo_cycle)
-
-CTX(0, 7, leaf_logo_cycle)
-
-CTX(4, 5, leaf_logo_cycle)
-
-CTX(5, 5, leaf_logo_cycle)
-
-CTX(3, 7, leaf_logo_cycle)
-
-
-// FUNCTION 0x4067B0
-void leaf_logo_cycle(PALETTEENTRY *p, short step)
-{
-    int n;
-
-    if (step < 0) {
-        p->peRed = p->peGreen = p->peBlue = 255;
-        return;
-    }
-    n = (short)(step / 5);
-    if (n < 5) {
-        p->peRed += g_logo_deltas[n][0];
-        p->peGreen += g_logo_deltas[n][1];
-        p->peBlue += g_logo_deltas[n][2];
-    }
-}
-
-CTX(10, 3, leaf_logo)
-
-CTX(7, 1, leaf_logo)
-
-CTX(2, 1, leaf_logo)
-
-CTX(6, 0, leaf_logo)
-
-CTX(6, 1, leaf_logo)
-
-
-// FUNCTION 0x406810
-void leaf_logo(void)
-{
-    HGLOBAL lfg;
-    PALETTEENTRY save[236];
-    short d;
-    short n;
-    DWORD size;
-    short m;
-    short j;
-    short i;
-    DWORD t0;
-
-    pal_set_black();
-    lfg = pak_load("LEAF.LFG", &size, 0);
-    buf_fill_rect(g_front_buffer, 0, 0, 639, 479, 15);
-    lfg_decode_handle(g_front_buffer, lfg, 0, 40);
-    handle_free(&lfg);
-    blit_back_to_front(NULL);
-    pal_copy_all(save, g_pal_cur);
-    for (i = 0; i < 16; i++)
-        g_pal_cur[i].peRed = g_pal_cur[i].peGreen = g_pal_cur[i].peBlue = 0;
-    cd_play(0, 0);
-    pal_fade_to_white(2);
-    wait_ticks(10);
-    pal_copy_all(g_pal_cur, save);
-    for (i = 5; i < 16; i++)
-        g_pal_cur[i].peRed = g_pal_cur[i].peGreen = g_pal_cur[i].peBlue = 255;
-    pal_fade_from_white(2);
-    for (n = 0; n < 80; n++) {
-        t0 = tick();
-        if (n == 50)
-            g_pal_cur[14].peRed = g_pal_cur[14].peGreen = g_pal_cur[14].peBlue = 208;
-        for (j = 5; j < 14; j++) {
-            d = n + j - 20;
-            if (d & 1)
-                leaf_logo_cycle(&g_pal_cur[j], (short)(d / 2));
-        }
-        pal_restore();
-        wait_since(t0, 5);
-    }
-    for (m = 0; m < 150; m += 6) {
-        t0 = tick();
-        for (j = 0; j < 6; j++) {
-            d = m - j * 5;
-            if (d >= 0) {
-                buf_fill_rect(g_front_buffer, 0, d, 639, d, 0);
-                buf_fill_rect(g_front_buffer, 0, (short)(479 - d), 639, (short)(479 - d), 0);
-            }
-        }
-        wait_since(t0, 1);
-        blit_back_to_front(NULL);
-    }
-    wait_ticks(90);
-    pal_fade_to_black(2);
-    buf_clear_show(g_front_buffer);
-}
-
 CTX(5, 6, opening_wait_until)
+
+CTX(8, 9, opening_wait_until)
 
 
 // FUNCTION 0x407380
@@ -371,17 +278,19 @@ int opening_wait_until(DWORD ms)
     return r;
 }
 
+CTX(0, 1, opening)
+
 
 // FUNCTION 0x4073D0
 int opening(void)
 {
-    int ret;
-    int i;
-    int j;
     HGLOBAL img[4];
+    int i;
     int r;
-    DWORD size;
+    int ret;
+    int j;
     char name[80];
+    DWORD size;
     int t;
 
     memset(g_op_flares, 0, sizeof(g_op_flares));
@@ -589,20 +498,23 @@ int opening(void)
 // FUNCTION 0x407BE0
 int opening_sky_scroll(int seconds)
 {
-    int     weather;
-    DWORD   row, bytes;
-    int     clicked;
-    HGLOBAL tmp;
-    DWORD   total;
-    BYTE   *sky, *front;
-    DWORD   top;
-    BYTE   *back;
-    DWORD   t0, t;
-    BYTE   *pix;
-    BYTE   *p;
-    WORD   *index;
-    int     i;
+    DWORD bytes;
+    DWORD t0;
+    DWORD t;
+    BYTE *back;
     BITMAPINFOHEADER bih;
+    DWORD top;
+    BYTE *pix;
+    WORD *index;
+    int weather;
+    HGLOBAL tmp;
+    DWORD total;
+    BYTE *front;
+    DWORD row;
+    BYTE *sky;
+    BYTE *p;
+    int i;
+    int clicked;
 
     clicked = 0;
     if (g_force_fade == 1) {
@@ -814,6 +726,8 @@ void opening_flares(int row)
     }
     mem_unlock(g_front_buffer);
 }
+
+CTX(13, 3, opening_credit)
 
 
 // FUNCTION 0x4080F0

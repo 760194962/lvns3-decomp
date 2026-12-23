@@ -71,7 +71,7 @@ extern DWORD g_lf2_height;
 extern BYTE g_lfg_trans;
 extern WORD g_scn_pak_count;
 extern WORD g_dat_pak_count;
-extern int g_lf2_rows;
+extern int g_lf2_cols;
 extern int g_lf2_base;
 extern int g_lf2_left;
 extern HWND g_hwnd;
@@ -79,7 +79,7 @@ extern int g_lf2_ring_pos;
 extern int g_lfg_ring_pos;
 extern int g_lfg_column;
 extern char g_lfg_magic[8];
-extern int g_lf2_cols;
+extern int g_lf2_rows;
 extern BYTE *g_lfg_dst;
 extern int g_lf2_dst_h;
 extern HGLOBAL g_dat_pak_index;
@@ -220,7 +220,7 @@ int lf2_decode(BYTE *dst, PALETTEENTRY *pal, BYTE *img, short dst_w, short dst_h
         ShowCursor(FALSE);
         return 0;
     }
-    g_lf2_left = g_lf2_rows * g_lf2_cols;
+    g_lf2_left = g_lf2_cols * g_lf2_rows;
     if (g_lf2_left <= 0)
         return 0;
     if (use_offset == 1) {

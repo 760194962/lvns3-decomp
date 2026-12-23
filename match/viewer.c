@@ -16,10 +16,10 @@ typedef struct {
     DWORD      checksum;
 } Album;
 
-extern BYTE g_msg_delete_q[];
-extern WORD g_msg_x;
 extern Album g_album;
+extern WORD g_msg_x;
 extern BYTE g_msg_deleted[];
+extern BYTE g_msg_delete_q[];
 extern BYTE *g_viewer_items[6];
 extern WORD g_msg_y;
 // SYMBOL 0x43DCB0 g_album
@@ -53,19 +53,21 @@ CTX(10, 3, album_viewer)
 
 CTX(11, 1, album_viewer)
 
+CTX(9, 0, album_viewer)
+
 
 // FUNCTION 0x4114F0
 int album_viewer(void)
 {
     int stay;
-    int r;
     int shown;
-    int open;
-    int idx;
+    int was;
     int active;
     int cur;
+    int idx;
+    int open;
+    int r;
     BYTE en[6];
-    int was;
     int n;
 
     open = 0;

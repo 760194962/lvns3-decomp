@@ -55,6 +55,11 @@ Notes
   effect in it (`i = 0;` in `backlog.c`).
 - Some calls were written once per branch and merged by the compiler. It shows in
   which import is kept in a register (`_lclose` in `game_main`).
+- `a = b = c = 0` on neighbouring bytes, or a product of two globals, can give the
+  right registers with the addresses swapped. `-d` shows it; swap the operands or
+  the two declarations.
+- Moving a function to its own file is a quick test of whether only the
+  surrounding code is in the way (`logo.c`).
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers

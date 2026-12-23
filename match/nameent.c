@@ -4,18 +4,18 @@
 typedef struct {
     WORD c[6];
 } Name;
-extern BYTE g_msg_nick[];
-#include "state.h"
-extern GameState g_state_c;
 extern WORD g_msg_y;
-extern GameState g_state_b;
-extern WORD g_msg_x;
-extern BYTE g_msg_family[];
-extern BYTE g_msg_given[];
-extern BYTE *g_confirm_items[2];
 extern BYTE g_msg_reading[];
-extern BYTE g_msg_name_ok[];
+#include "state.h"
 extern BYTE g_save_slot;
+extern GameState g_state_c;
+extern BYTE g_msg_family[];
+extern WORD g_msg_x;
+extern BYTE g_msg_given[];
+extern BYTE g_msg_nick[];
+extern BYTE *g_confirm_items[2];
+extern GameState g_state_b;
+extern BYTE g_msg_name_ok[];
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x436F90 g_state_b
@@ -39,19 +39,21 @@ void    save_update_names(int slot);
 
 CTX(3, 6, name_entry)
 
+CTX(9, 7, name_entry)
+
 
 // FUNCTION 0x41F840
 void name_entry(void)
 {
-    Name given;
-    Name family;
-    Name nick;
     int i;
     Name reading;
+    Name family;
+    BYTE en[2];
     int c;
-    WORD  x;
-    BYTE  en[2];
+    Name given;
+    WORD x;
     int r;
+    Name nick;
     int done;
 
     en[0] = 1;

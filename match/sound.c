@@ -1,29 +1,29 @@
 #include "match.h"
 #include <mmsystem.h>
-extern BYTE g_music_to_track[];
-extern HGLOBAL g_se_buf;
-extern char g_str_cd_title[];
-extern DWORD g_se_saved_vol;
 extern MCIDEVICEID g_cd_device;
-extern WORD g_cd_present;
-extern HWND g_hwnd;
-extern WORD g_auto_skip;
-extern WORD g_cd_loop;
-extern WORD g_can_skip;
-extern WORD g_cd_holdoff;
-extern int g_cd_state;
-extern char *g_str_cd_err;
 extern BYTE g_cd_previous;
-extern BYTE g_se_done;
-extern WORD g_se_enabled;
-extern int g_cd_status;
-extern char *g_str_cd_busy;
-#include "state.h"
-extern HWAVEOUT g_waveout;
+extern HWND g_hwnd;
+extern WORD g_cd_holdoff;
+extern char g_str_cd_title[];
+extern char *g_str_cd_err;
 extern DWORD g_se_size;
-extern WAVEHDR g_se_wavehdr;
-extern WAVEFORMATEX g_se_wavefmt;
+extern BYTE g_music_to_track[];
+extern volatile HWAVEOUT g_waveout;
+extern DWORD g_se_saved_vol;
 extern DWORD g_op21_clock;
+extern WORD g_auto_skip;
+extern WAVEFORMATEX g_se_wavefmt;
+extern WAVEHDR g_se_wavehdr;
+extern int g_cd_state;
+extern WORD g_cd_loop;
+extern BYTE g_se_done;
+extern HGLOBAL g_se_buf;
+extern int g_cd_status;
+#include "state.h"
+extern WORD g_cd_present;
+extern WORD g_can_skip;
+extern char *g_str_cd_busy;
+extern WORD g_se_enabled;
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x4250B8 g_str_cd_err
@@ -128,6 +128,8 @@ void cd_poll_loop(void)
         g_cd_holdoff = 10;
     }
 }
+
+CTX(1, 8, cd_play)
 
 
 // FUNCTION 0x401230
@@ -290,6 +292,8 @@ void cd_wait_end(void)
 
 CTX(3, 2, se_play_ex)
 
+CTX(4, 5, se_play_ex)
+
 
 // FUNCTION 0x4016D0
 void se_play_ex(WORD loops, WORD param, int fade)
@@ -321,7 +325,7 @@ void se_play_ex(WORD loops, WORD param, int fade)
         g_se_wavefmt.nBlockAlign = 2;
         g_se_wavefmt.wBitsPerSample = 16;
         g_se_wavefmt.cbSize = 0;
-        if (waveOutOpen(&g_waveout, 0, &g_se_wavefmt, (DWORD)g_hwnd, 0, CALLBACK_WINDOW))
+        if (waveOutOpen((HWAVEOUT *)&g_waveout, 0, &g_se_wavefmt, (DWORD)g_hwnd, 0, CALLBACK_WINDOW))
             return;
         waveOutPrepareHeader(g_waveout, &g_se_wavehdr, sizeof(WAVEHDR));
         if (fade) {
