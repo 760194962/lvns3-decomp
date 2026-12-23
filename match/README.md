@@ -27,6 +27,16 @@ Notes
   globals, loops over its arrays and stores to its members compile differently.
 - `memset(p, 1, n)` on small arrays is what the original uses, not an
   initialiser.
+- `a[i] = 120 + i * 36` in a loop is compiled with a running `short` counter; a
+  hand-written `y += 36` is not the same code.
+- The same call at the end of both branches of an `if` is merged by the compiler,
+  but its shared constants stay visible. If the original pushes them early, the
+  call was written twice.
+- Independent stores of constants are reordered by the compiler, so the order in
+  the listing is not the order in the source.
+- Inline assembly keeps the variables it uses in memory and stops loop
+  optimisation on them. `size` is a reserved word there.
+- `InitCommonControls` is imported by number; `match.py` maps it.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers
