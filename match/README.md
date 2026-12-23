@@ -67,6 +67,18 @@ Notes
 - `(hi << 8) + lo` was read as two plain statements first (`n = *p++; k = *p++;`).
 - Two cases that end in the same call with one different argument were an
   `if`/`else` with two calls; `? :` gives `sbb` code instead.
+- An unused local variable can be all that is missing (`unused` in the sources).
+  It shifts the compiler's internal numbering, like `CTX` does.
+- Only one `CTX` line counts ahead of a function: a second one with the same name
+  declares the same names again and changes nothing.
+- A random search over small rewrites (types, order of declarations and statements,
+  operand order, temporaries) finds the last registers quickly. It must check
+  global addresses and call targets as well, or it settles on a wrong program, and
+  each result has to be read: some rewrites change the meaning.
+- `for (i = 0; i < 46; i++)` with `y = i * 16` differs from `for (i = 0; i < 736;
+  i += 16)`: the compiler turns only one of them into a running sum.
+- An array element used in several places was often written out each time
+  (`g_col_x_blinds[slot % 3]`), without a pointer variable.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers
