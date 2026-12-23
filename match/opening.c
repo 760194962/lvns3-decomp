@@ -296,8 +296,10 @@ int opening(void)
     lf2_draw(g_back_buffer, img[0], 120, 90, 124);
     weather_set(4);
     cd_play(1, 0);
+    r = 0;
     g_op_clock = GetTickCount();
-    r = opening_wait_until(g_op_t1[0]);
+    if (!r)
+        r = opening_wait_until(g_op_t1[0]);
     if (!r) {
         trans_in(0);
         bg_erase(0);

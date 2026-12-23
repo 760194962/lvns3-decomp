@@ -127,7 +127,9 @@ void name_reading_page(int sel, int page)
     rect_set(&g_dirty_rect, 0, 76, 639, 304);
     buf_copy_rect(g_front_buffer, g_back_buffer, &g_dirty_rect);
     memset(g_name_grid, 0, sizeof(g_name_grid));
-    p = g_reading_ptrs[sel];
+    r = 0;
+    if (!r)
+        p = g_reading_ptrs[sel];
     n = g_reading_lens[sel] / 2;
     i = page * 20;
     for (r = 0; r < 8; r++) {
