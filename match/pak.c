@@ -422,42 +422,42 @@ int pak_init(void)
     return 1;
 }
 
-CTX(7, 6, pak_load)
+CTX(3, 5, pak_load)
 
 // FUNCTION 0x40C6B0
 HGLOBAL pak_load(char *name, DWORD *size, int which)
 {
-    int n;
-    OFSTRUCT of;
     int j;
-    HFILE f;
-    int offset;
-    char buf[80];
-    int found;
-    int i;
-    PakEntry *entry;
-    BYTE *p;
     HGLOBAL index;
     HGLOBAL h;
+    int i;
+    int n;
+    int found;
+    BYTE *p;
     int k;
-    char c;
     char *pak;
     char key[12];
     int lo;
     int mid;
     char path[256];
-    int same;
+    char buf[80];
+    PakEntry *entry;
     int count;
     int hi;
+    int offset;
+    OFSTRUCT of;
+    char c;
+    HFILE f;
+    int same;
 
     if (which == 0) {
-        pak = "LVNS3DAT.PAK";
         index = g_dat_pak_index;
         count = g_dat_pak_count;
+        pak = "LVNS3DAT.PAK";
     } else {
-        pak = "LVNS3SCN.PAK";
         index = g_scn_pak_index;
         count = g_scn_pak_count;
+        pak = "LVNS3SCN.PAK";
     }
     str_format(path, "%s\\%s", g_game_dir, name);
     f = OpenFile(path, &of, OF_READ);
@@ -476,9 +476,10 @@ HGLOBAL pak_load(char *name, DWORD *size, int which)
         mem_unlock(h);
     } else {
     entry = (PakEntry *)mem_lock(index);
-    memset(key, ' ', 11);
-    j = 0;
-    for (i = 0; j < 11; j++) {
+    for (found = 0; found < 11; found++)
+        key[found] = ' ';
+    i = 0;
+    for (j = 0; j < 11; j++) {
         c = name[i++];
         if (c != '.') {
             if (c >= 'a' && c <= 'z')
@@ -492,8 +493,8 @@ HGLOBAL pak_load(char *name, DWORD *size, int which)
     lo = 0;
     hi = count;
     while (lo < hi) {
-        same = 1;
         mid = (lo + hi) / 2;
+        same = 1;
         for (k = 0; k < 11; k++) {
             if (entry[mid].name[k] > key[k]) {
                 hi = mid;
@@ -584,7 +585,7 @@ int lfg_decode_handle(HGLOBAL buf, HGLOBAL img, int x, short y)
     return r;
 }
 
-CTX(2, 3, lfg_decode)
+CTX(0, 2, lfg_decode)
 
 // FUNCTION 0x41D700
 int lfg_decode(BYTE *dst, WORD *index, BYTE *img, short dst_w, short dst_h,
