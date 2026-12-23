@@ -37,6 +37,10 @@ Notes
 - Inline assembly keeps the variables it uses in memory and stops loop
   optimisation on them. `size` is a reserved word there.
 - `InitCommonControls` is imported by number; `match.py` maps it.
+- `g_client_w` and `g_client_h` are `volatile`: the original reads them again in
+  every expression.
+- `push 0xffffffff` for a -1 argument means the parameter is `short`; a `WORD`
+  parameter gives `push 0xffff`.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers
