@@ -25,18 +25,18 @@ typedef struct {
     DWORD      checksum;
     BYTE       pad3[8];
 } Album;
-extern HGLOBAL g_front_buffer;
-extern BYTE g_msg_dedup[];
 extern BYTE * g_sort_items[];
+extern HGLOBAL g_front_buffer;
 extern BYTE * g_confirm_items[];
+extern BYTE g_msg_sorted[];
+extern BYTE g_msg_dedup[];
+extern Album g_album;
+extern BYTE * g_slot_names[];
 extern BYTE g_msg_slot_empty[];
 extern BYTE g_glyph_date[];
-extern BYTE * g_slot_names[];
-extern Album g_album;
-extern BYTE g_msg_sorted[];
+#include "state.h"
 extern BYTE g_glyph_end[];
 extern BYTE g_msg_sort_title[];
-#include "state.h"
 
 // SYMBOL 0x434C40 g_state
 // SYMBOL 0x4290D8 g_slot_names
@@ -225,33 +225,35 @@ int album_sort(void)
 
 CTX(8, 7, save_slot_draw)
 
+CTX(9, 7, save_slot_draw)
+
 
 // FUNCTION 0x414980
-void save_slot_draw(short slot, SaveInfo *info, WORD color, WORD shadow)
+void save_slot_draw(short slot, SaveInfo *info, short color, short shadow)
 {
     int i;
-    short y;
-    char buf[80];
     short a;
+    short y;
     short b;
+    char buf[80];
 
     y = slot * 86;
     a = y + 40;
     b = a + 3;
-    if (shadow != 0xFFFF)
+    if (shadow != -1)
         buf_fill_rect(g_front_buffer, 66, a + 2, 577, b + 2, shadow);
     buf_fill_rect(g_front_buffer, 64, a, 575, b, color);
     a = y + 44;
     b = a + 77;
-    if (shadow != 0xFFFF)
+    if (shadow != -1)
         buf_fill_rect(g_front_buffer, 66, a + 2, 69, b + 2, shadow);
     buf_fill_rect(g_front_buffer, 64, a, 67, b, color);
-    if (shadow != 0xFFFF)
+    if (shadow != -1)
         buf_fill_rect(g_front_buffer, 574, a + 2, 577, b + 2, shadow);
     buf_fill_rect(g_front_buffer, 572, a, 575, b, color);
     a = y + 118;
     b = a + 3;
-    if (shadow != 0xFFFF)
+    if (shadow != -1)
         buf_fill_rect(g_front_buffer, 66, a + 2, 577, b + 2, shadow);
     buf_fill_rect(g_front_buffer, 64, a, 575, b, color);
     y += 56;
