@@ -241,44 +241,44 @@ CTX(7, 5, game_init_globals)
 // FUNCTION 0x4031F0
 void game_init_globals(void)
 {
-    int i;
+    int i, n;
 
     g_audio_lock = 0;
     g_unk_43C250 = 1;
-    g_modal_active = 0;
     g_auto_skip = 0;
+    g_modal_active = 0;
     g_se_enabled = 1;
     g_cd_present = 1;
     g_fast_datetime = 1;
     g_weather_enable = 1;
-    g_unk_43B658 = 0;
     g_auto_cursor = 1;
     g_force_fade = 0;
     g_mouse_down = 0;
     g_input_flags = 0;
-    g_key_edge = 0;
+    g_unk_43B658 = 0;
     g_script_stop = 0;
-    g_key_state = 0;
     g_fb_width = 640;
-    g_cd_unk = 0;
     g_client_w = 640;
-    g_unk_43B664 = 0;
     g_timer_ticks = 0;
+    g_key_edge = 0;
     g_fb_height = 480;
     g_client_h = 480;
+    g_key_state = 0;
+    g_cd_unk = 0;
     g_game_mode = 0;
-    g_disp_state = 0;
+    g_unk_43B664 = 0;
     g_skip = 0;
-    g_unk_43C636 = 0;
     g_can_skip = 0;
-    g_cd_drive = 0;
     g_timer_cd2 = 0;
-    g_bg_buf = 0;
     g_timer_cd1 = 0;
-    g_font = 0;
+    g_disp_state = 0;
+    g_unk_43C636 = 0;
+    g_cd_drive = 0;
+    g_bg_buf = 0;
     g_text_speed = 1;
-    g_dat_pak_index = 0;
+    g_font = 0;
     g_in_transition = 0;
+    g_dat_pak_index = 0;
     g_script_scn = 0;
     g_se_buf = 0;
     g_msg_data = 0;
@@ -289,24 +289,27 @@ void game_init_globals(void)
     g_unk_43B64C = 0;
     g_font_choice = 0;
     g_unk_43BA34 = 0;
-    g_state.bg_shown = g_state.bg_stored = g_state.cg_v = g_state.cg_h = 0xFF;
+    g_state.cg_h = 0xFF;
+    g_state.cg_v = 0xFF;
+    g_state.bg_stored = 0xFF;
+    g_state.bg_shown = 0xFF;
     for (i = 0; i < 6; i++)
-        g_state.chr_order[i] = g_state.chr_id[i] = 0xFFFF;
+        g_state.chr_id[i] = g_state.chr_order[i] = 0xFFFF;
     g_chr_pal_slot[0] = g_chr_pal_slot[1] = -1;
     g_chr_pal_locked[0] = g_chr_pal_locked[1] = -1;
-    g_state.se_current = 0xFF;
-    g_state.hist_count = g_state.hist_pos = 0;
     g_have_prev = 0;
     g_state.se_state = 0;
+    g_state.se_current = 0xFF;
+    g_state.hist_count = g_state.hist_pos = 0;
     memset(g_state.vars, 0, 210);
     memset(g_state_save.vars, 0, 210);
     memset(g_state.seen, 0, sizeof(g_state.seen));
     memset(g_state_save.seen, 0, sizeof(g_state_save.seen));
-    for (i = 0; i < 236; i++) {
-        g_pal_default[i].peRed = 0xFF;
-        g_pal_default[i].peGreen = 0xFF;
-        g_pal_default[i].peBlue = 0xFF;
-        g_pal_default[i].peFlags = PC_RESERVED;
+    for (n = 0; n < 236; n++) {
+        g_pal_default[n].peRed = 0xFF;
+        g_pal_default[n].peGreen = 0xFF;
+        g_pal_default[n].peBlue = 0xFF;
+        g_pal_default[n].peFlags = PC_RESERVED;
     }
     pal_set_text_colors();
     pal_copy_all(g_pal_cur, g_pal_default);
@@ -468,6 +471,8 @@ BOOL CALLBACK enum_find_instance(HWND w, LPARAM lp)
     return g_instance_found == 0;
 }
 
+
+CTX(3, 0, WinMain)
 
 // FUNCTION 0x417070
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)

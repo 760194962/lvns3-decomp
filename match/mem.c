@@ -1,5 +1,7 @@
 #include "match.h"
 
+// FLAGS /O2 /Gy /Op
+
 // SYMBOL 0x43074E g_mem_count
 // SYMBOL 0x430750 g_mem_table
 // SYMBOL 0x41DD20 str_format
@@ -31,7 +33,7 @@ int mem_init(void)
     }
     return 1;
 }
-CTX(0, 6, mem_alloc)
+CTX(0, 7, mem_alloc)
 
 // FUNCTION 0x41CBC0
 HGLOBAL mem_alloc(DWORD size, char *tag)

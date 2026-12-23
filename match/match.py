@@ -7,6 +7,7 @@ A function is marked in the source with a line  // FUNCTION 0x403A70
 right above it. Files in src/auto need no mark; match/auto.txt lists the ones that
 match as they are. A match means every byte is equal, and every relocated field
 (calls, globals, jump tables) points at the same address as in the original.
+A line  // FLAGS /O2 /Gy /Op  in a file replaces the default options for that file.
 Names resolve through symbols/*.csv, src/auto file names and // SYMBOL lines.
 """
 import argparse, csv, glob, os, re, struct, subprocess, sys, tempfile
@@ -125,6 +126,8 @@ def run(files, vc, exe, flags, diff=None, quiet=False):
     good, total, okbytes = [], 0, 0
     for path in files:
         text = open(path, encoding="utf-8").read()
+        own = re.search(r"^// FLAGS (.+)$", text, re.M)
+        own = own and own[1]
         for a, n in re.findall(r"// SYMBOL (0x[0-9A-F]+) (\w+)", text):
             symbols[n] = int(a, 16)
         want = [(int(a, 16), n) for a, n in
@@ -137,7 +140,7 @@ def run(files, vc, exe, flags, diff=None, quiet=False):
         with tempfile.TemporaryDirectory() as td:
             obj = os.path.join(td, "o.obj")
             r = subprocess.run([os.path.join(vc, "bin", "CL.EXE"), "/nologo", "/c", "/W3" if not quiet else "/w",
-                                *flags.split(), "/Fo" + obj, os.path.abspath(path)],
+                                *(flags or own or DEFAULT_FLAGS).split(), "/Fo" + obj, os.path.abspath(path)],
                                cwd=td, env=env, capture_output=True, text=True, errors="replace")
             if r.returncode:
                 print(r.stdout + r.stderr)
@@ -221,7 +224,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--vc", default=os.environ.get("MSVC420"))
     ap.add_argument("--exe", default=os.environ.get("LVNS3_EXE"))
-    ap.add_argument("--flags", default=DEFAULT_FLAGS)
+    ap.add_argument("--flags")
     ap.add_argument("-d", "--diff", help="show the difference for this function, or all")
     ap.add_argument("files", nargs="*")
     a = ap.parse_args()

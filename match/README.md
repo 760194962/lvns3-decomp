@@ -92,9 +92,15 @@ Notes
   declarations of the file too. `menu_run` and `name_input` both moved closer that way.
 - A shared tail in the listing (`push h; jmp` into the end of another path) points to
   `if / else` followed by common statements, not to an early `return` (`pak_load`).
-- `game_init_globals` stores its globals in the order of the listing when they are
-  declared `volatile`. Without that the compiler moves the 32-bit stores forward. The
-  constants still load about three stores too early, so the declarations are not proven.
+- `game_init_globals` needs no `volatile`. For the Pentium the compiler interleaves
+  16-bit stores with 8- and 32-bit ones, so the listing is not the order of the source.
+  A search over statement orders found one that comes out as in the original. Orders that
+  the compiler maps to the same code can't be told apart, so this is one of several.
+- `mem.c` is built with `/Op` (its `// FLAGS` line). With it all 10 functions match;
+  without it `mem_lock_once` keeps two registers swapped in every form that was tried.
+  Other files can't have had it: `cd_wait_end`, `se_play_ex`, `blood_drip` and
+  `pal_fade_to_white` match only without it. That `mem.c` was a separately built module
+  is a guess from this.
 - `memset` is not always what the source said. A loop that fills an array one element
   at a time compiles to the same block fill, but the code around it differs:
   `mem_free`, `mem_free_all` and `pak_load` only matched with the loop.
