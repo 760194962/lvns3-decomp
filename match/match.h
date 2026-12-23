@@ -8,7 +8,7 @@ extern RECT    g_dirty_rect;
 extern HGLOBAL g_front_buffer;
 extern HGLOBAL g_back_buffer;
 
-void  pump_messages(void);
+int   pump_messages(void);
 void *mem_lock(HGLOBAL h);
 void  mem_unlock(HGLOBAL h);
 

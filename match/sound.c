@@ -1,6 +1,31 @@
 #include "match.h"
 #include <mmsystem.h>
+extern BYTE g_music_to_track[];
+extern HGLOBAL g_se_buf;
+extern char g_str_cd_title[];
+extern DWORD g_se_saved_vol;
+extern MCIDEVICEID g_cd_device;
+extern WORD g_cd_present;
+extern HWND g_hwnd;
+extern WORD g_auto_skip;
+extern WORD g_cd_loop;
+extern WORD g_can_skip;
+extern WORD g_cd_holdoff;
+extern int g_cd_state;
+extern char *g_str_cd_err;
+extern BYTE g_cd_previous;
+extern BYTE g_se_done;
+extern WORD g_se_enabled;
+extern int g_cd_status;
+extern char *g_str_cd_busy;
+#include "state.h"
+extern HWAVEOUT g_waveout;
+extern DWORD g_se_size;
+extern WAVEHDR g_se_wavehdr;
+extern WAVEFORMATEX g_se_wavefmt;
+extern DWORD g_op21_clock;
 
+// SYMBOL 0x434C40 g_state
 // SYMBOL 0x4250B8 g_str_cd_err
 // SYMBOL 0x4250BC g_str_cd_busy
 // SYMBOL 0x4250C0 g_str_cd_title
@@ -10,35 +35,12 @@
 // SYMBOL 0x43C634 g_cd_holdoff
 // SYMBOL 0x43C630 g_cd_device
 // SYMBOL 0x434880 g_cd_state
-// SYMBOL 0x434D42 g_cd_current
-// SYMBOL 0x434D43 g_se_current
-// SYMBOL 0x434D44 g_se_state
-// SYMBOL 0x434D46 g_se_loops
-// SYMBOL 0x434D48 g_se_param
 // SYMBOL 0x43B65C g_se_enabled
 // SYMBOL 0x43B644 g_se_done
 // SYMBOL 0x43C620 g_se_buf
 // SYMBOL 0x43C644 g_se_size
 // SYMBOL 0x43BDFC g_can_skip
 
-extern HWND         g_hwnd;
-extern char        *g_str_cd_err, *g_str_cd_busy;
-extern char         g_str_cd_title[];
-extern BYTE         g_music_to_track[];
-extern WORD         g_cd_loop, g_cd_holdoff, g_cd_present;
-extern int          g_cd_status, g_cd_state;
-extern MCIDEVICEID  g_cd_device;
-extern BYTE         g_cd_current, g_cd_previous;
-extern DWORD        g_se_saved_vol;
-extern BYTE         g_se_current, g_se_state, g_se_done;
-extern WORD         g_se_loops, g_se_param, g_se_enabled;
-extern HGLOBAL      g_se_buf;
-extern DWORD        g_se_size;
-extern HWAVEOUT     g_waveout;
-extern WAVEHDR      g_se_wavehdr;
-extern WAVEFORMATEX g_se_wavefmt;
-extern WORD         g_can_skip, g_auto_skip;
-extern DWORD        g_op21_clock;
 
 int     str_format(char *buf, char *fmt, ...);
 void    wait_ticks(short n);
@@ -53,6 +55,7 @@ void se_stop(void);
 void se_unload(void);
 void se_wave_close(void);
 
+
 // FUNCTION 0x401000
 void cd_open(int quiet)
 {
@@ -63,7 +66,7 @@ void cd_open(int quiet)
 
     auxGetNumDevs();
     if (!quiet)
-        g_cd_current = 0xFF;
+        g_state.cd_current = 0xFF;
     g_cd_status = 4;
     g_cd_state = 0;
     op.lpstrDeviceType = "cdaudio";
@@ -92,6 +95,7 @@ void cd_open(int quiet)
     }
 }
 
+
 // FUNCTION 0x401140
 void cd_close(void)
 {
@@ -104,25 +108,27 @@ void cd_close(void)
     }
 }
 
+
 // FUNCTION 0x401190
 void cd_poll_loop(void)
 {
     MCI_STATUS_PARMS st;
     BYTE             n;
 
-    if (g_cd_present && g_cd_status == 4 && g_cd_current != 0xFF && g_cd_loop == 1 && g_cd_state == 1
+    if (g_cd_present && g_cd_status == 4 && g_state.cd_current != 0xFF && g_cd_loop == 1 && g_cd_state == 1
         && g_cd_holdoff == 0) {
         st.dwItem = MCI_STATUS_MODE;
         st.dwCallback = (DWORD)g_hwnd;
         mciSendCommand(g_cd_device, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&st);
         if (st.dwReturn == MCI_MODE_STOP) {
-            n = g_cd_current;
+            n = g_state.cd_current;
             cd_stop();
             cd_play(n, 1);
         }
         g_cd_holdoff = 10;
     }
 }
+
 
 // FUNCTION 0x401230
 void cd_play(BYTE n, int loop)
@@ -131,14 +137,14 @@ void cd_play(BYTE n, int loop)
     MCI_PLAY_PARMS   play;
     MCI_STATUS_PARMS st;
     MCI_SEEK_PARMS   seek;
-    BYTE             track, min, sec, frame;
+    BYTE             track, from, min, sec, frame;
 
     if (n == 0xFF)
         return;
-    if (n == g_cd_current && g_cd_state == 1)
+    if (n == g_state.cd_current && g_cd_state == 1)
         return;
     if (!g_cd_present) {
-        g_cd_current = n;
+        g_state.cd_current = n;
         g_cd_state = 1;
         g_cd_loop = 1;
         return;
@@ -146,14 +152,14 @@ void cd_play(BYTE n, int loop)
     if (g_cd_status == 0)
         cd_open(1);
     if (g_cd_status != 4) {
-        g_cd_current = n;
+        g_state.cd_current = n;
         g_cd_state = 1;
         g_cd_loop = 1;
         return;
     }
     if (g_cd_state == 1)
         cd_stop();
-    g_cd_current = n;
+    g_state.cd_current = n;
     track = g_music_to_track[n] + 1;
     set.dwCallback = (DWORD)g_hwnd;
     set.dwTimeFormat = MCI_FORMAT_TMSF;
@@ -167,7 +173,7 @@ void cd_play(BYTE n, int loop)
     st.dwItem = MCI_STATUS_LENGTH;
     st.dwTrack = track + 1;
     mciSendCommand(g_cd_device, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK, (DWORD)&st);
-    track = track + 1;
+    from = track + 1;
     min = MCI_MSF_MINUTE(st.dwReturn);
     sec = MCI_MSF_SECOND(st.dwReturn);
     frame = MCI_MSF_FRAME(st.dwReturn);
@@ -195,37 +201,36 @@ void cd_play(BYTE n, int loop)
     set.dwTimeFormat = MCI_FORMAT_TMSF;
     mciSendCommand(g_cd_device, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD)&set);
     play.dwCallback = (DWORD)g_hwnd;
-    play.dwFrom = track;
-    play.dwTo = (((frame << 16) | min) << 8) | (sec << 16) | track;
+    play.dwFrom = from;
+    play.dwTo = (((frame << 16) | min) << 8) | (sec << 16) | from;
     if (!mciSendCommand(g_cd_device, MCI_PLAY, MCI_NOTIFY | MCI_FROM | MCI_TO, (DWORD)&play))
         g_cd_state = 1;
     g_cd_holdoff = 10;
     g_cd_loop = (WORD)loop;
 }
 
+
 // FUNCTION 0x401490
 void cd_stop(void)
 {
     MCI_GENERIC_PARMS gp;
-    int               cur;
 
     if (g_cd_state) {
         if (g_cd_status == 4 && g_cd_present) {
             gp.dwCallback = (DWORD)g_hwnd;
             mciSendCommand(g_cd_device, MCI_STOP, MCI_NOTIFY, (DWORD)&gp);
             g_cd_state = 0;
-            cur = g_cd_current;
-            g_cd_current = 0xFF;
-            g_cd_previous = cur;
+            g_cd_previous = g_state.cd_current;
+            g_state.cd_current = 0xFF;
         } else {
             g_cd_state = 0;
-            cur = g_cd_current;
-            g_cd_current = 0xFF;
-            g_cd_previous = cur;
+            g_cd_previous = g_state.cd_current;
+            g_state.cd_current = 0xFF;
         }
     }
 }
-CTX(0, 7, cd_fade_out)
+
+CTX(0, 3, cd_fade_out)
 
 // FUNCTION 0x401520
 void cd_fade_out(void)
@@ -237,7 +242,7 @@ void cd_fade_out(void)
     DWORD vol;
 
     if (g_cd_state) {
-        if (g_cd_status == 4 && g_cd_present && g_cd_current != 0xFF) {
+        if (g_cd_status == 4 && g_cd_present && g_state.cd_current != 0xFF) {
             auxGetDevCaps(0, &caps, sizeof(caps));
             if (caps.dwSupport & AUXCAPS_VOLUME) {
                 if (caps.dwSupport & AUXCAPS_LRVOLUME) {
@@ -262,13 +267,14 @@ void cd_fade_out(void)
     }
 }
 
+
 // FUNCTION 0x401610
 void cd_wait_end(void)
 {
     MCI_STATUS_PARMS st;
 
     if (g_cd_state == 1) {
-        if (g_cd_status == 4 && g_cd_present == 1 && g_cd_current != 0xFF && g_cd_loop == 0) {
+        if (g_cd_status == 4 && g_cd_present == 1 && g_state.cd_current != 0xFF && g_cd_loop == 0) {
             while (1) {
                 st.dwCallback = (DWORD)g_hwnd;
                 st.dwItem = MCI_STATUS_MODE;
@@ -282,16 +288,20 @@ void cd_wait_end(void)
     }
 }
 
+CTX(3, 2, se_play_ex)
+
+
 // FUNCTION 0x4016D0
 void se_play_ex(WORD loops, WORD param, int fade)
 {
-    DWORD l, r;
-    int   i;
+    DWORD r;
+    int i;
+    DWORD l;
 
     g_se_saved_vol = 0;
-    if (g_se_current == 0xFF)
+    if (g_state.se_current == 0xFF)
         return;
-    if (g_se_state)
+    if (g_state.se_state)
         se_stop();
     if (g_se_enabled == 1) {
         g_se_wavehdr.lpData = mem_wire(g_se_buf);
@@ -317,8 +327,8 @@ void se_play_ex(WORD loops, WORD param, int fade)
         if (fade) {
             waveOutGetVolume(g_waveout, &g_se_saved_vol);
             if (g_se_saved_vol) {
-                l = LOWORD(g_se_saved_vol);
                 r = HIWORD(g_se_saved_vol);
+                l = LOWORD(g_se_saved_vol);
                 waveOutSetVolume(g_waveout, 0);
             }
         }
@@ -342,18 +352,18 @@ void se_play_ex(WORD loops, WORD param, int fade)
             }
         }
     }
-    g_se_state = 1;
-    g_se_loops = loops;
-    g_se_param = param;
+    g_state.se_state = 1;
+    g_state.se_loops = loops;
+    g_state.se_param = param;
 }
-CTX(2, 1, se_stop)
+
 
 // FUNCTION 0x401930
 void se_stop(void)
 {
     DWORD t0;
 
-    if (g_se_state) {
+    if (g_state.se_state) {
         if (g_se_enabled == 1) {
             g_se_done = 0;
             se_wave_close();
@@ -369,10 +379,11 @@ void se_stop(void)
     }
 }
 
+
 // FUNCTION 0x4019A0
 void se_wave_close(void)
 {
-    if (g_se_state) {
+    if (g_state.se_state) {
         if (g_se_enabled == 1) {
             waveOutReset(g_waveout);
             if (g_se_saved_vol)
@@ -381,31 +392,34 @@ void se_wave_close(void)
             waveOutClose(g_waveout);
             mem_unwire(g_se_buf);
         }
-        g_se_state = 0;
+        g_state.se_state = 0;
     }
 }
+
 
 // FUNCTION 0x401A20
 void se_load(BYTE id)
 {
     char name[64];
 
-    if (g_se_state)
+    if (g_state.se_state)
         se_stop();
-    if (g_se_current != 0xFF)
+    if (g_state.se_current != 0xFF)
         se_unload();
-    g_se_current = id;
+    g_state.se_current = id;
     str_format(name, "TH_VD%02d.P16", id);
     g_se_buf = pak_load(name, &g_se_size, 0);
     g_se_size &= ~1;
 }
+
 
 // FUNCTION 0x401D00
 void se_fade_in(WORD loops, WORD param)
 {
     se_play_ex(loops, param, 1);
 }
-CTX(1, 3, op21_wait_ms)
+
+CTX(0, 3, op21_wait_ms)
 
 // FUNCTION 0x401E60
 DWORD *op21_wait_ms(DWORD *pc)

@@ -1,4 +1,5 @@
 #include "match.h"
+#include "state.h"
 
 CTX_TYPES(1)
 
@@ -9,21 +10,10 @@ CTX_TYPES(1)
 #define KEY_LEN 179
 
 typedef struct {
-    BYTE  key[0xB4];
-    WORD  names[5][6];
-    BYTE  f0[0x2C];
-    DWORD checksum;
-    BYTE  vars[210];
-    BYTE  clears[12];
-    BYTE  seen[512];
-    BYTE  rest[0x2344 - 0x3FE];
-} GameState;
-
-typedef struct {
     BYTE b[sizeof(GameState)];
 } GsBytes;
 
-extern GameState  g_state, g_state_prev;
+extern GameState  g_state_prev;
 extern GsBytes   *g_gs_now, *g_gs_prev, *g_gs_tmp, *g_gs_save;
 extern BYTE       g_have_prev;
 
@@ -75,7 +65,7 @@ short save_decode(BYTE *s)
 // FUNCTION 0x4053F0
 void save_inherit_flags(void)
 {
-    memcpy(g_state.vars, g_state_prev.vars, sizeof(g_state.vars));
+    memcpy(g_state.vars, g_state_prev.vars, 210);
     memset(g_state.vars, 0, 80);
     memcpy(g_state.seen, g_state_prev.seen, sizeof(g_state.seen));
 }

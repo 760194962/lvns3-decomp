@@ -21,6 +21,10 @@ Notes
   file. The unused declarations made by `CTX(...)` and `CTX_TYPES(...)` only
   reproduce that state. They should become unnecessary once the neighbouring
   functions are written.
+- The order in which globals are declared matters: the compiler loads operands
+  in that order. Prefer reordering declarations over adding `CTX`.
+- Everything from 0x434C40 on belongs to one structure (`state.h`). As separate
+  globals, loops over its arrays and stores to its members compile differently.
 - `memset(p, 1, n)` on small arrays is what the original uses, not an
   initialiser.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
