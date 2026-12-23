@@ -647,17 +647,16 @@ void script_run(void)
             for (i = 0; i < sizeof(GameState); i++)
                 ((BYTE *)tmp)[i] = g_gs_now[i];
             save_read_slot(g_save_slot);
-            k = 80;
             if (tmp->vars[0x9A] == 1) {
-                for (; k < 140; k++)
-                    g_state_save.vars[k] = tmp->vars[k];
+                for (i = 80; i < 140; i++)
+                    g_state_save.vars[i] = tmp->vars[i];
                 for (k = 0; k < 512; k++)
                     g_state_save.seen[k] = tmp->seen[k];
                 g_state_save.vars[0x99] = 0;
                 g_state_save.vars[0x8F] = 1;
             } else {
-                for (; k < 140; k++)
-                    g_state_save.vars[k] = tmp->vars[k];
+                for (i = 80; i < 140; i++)
+                    g_state_save.vars[i] = tmp->vars[i];
                 for (k = 0; k < 512; k++)
                     g_state_save.seen[k] = tmp->seen[k];
                 if (g_state_save.vars[0x99] != 0xFF)

@@ -422,7 +422,7 @@ int pak_init(void)
     return 1;
 }
 
-CTX(12, 6, pak_load)
+CTX(7, 6, pak_load)
 
 // FUNCTION 0x40C6B0
 HGLOBAL pak_load(char *name, DWORD *size, int which)
@@ -474,9 +474,7 @@ HGLOBAL pak_load(char *name, DWORD *size, int which)
         _lread(f, p, n);
         _lclose(f);
         mem_unlock(h);
-        *size = n;
-        return h;
-    }
+    } else {
     entry = (PakEntry *)mem_lock(index);
     memset(key, ' ', 11);
     j = 0;
@@ -562,6 +560,7 @@ HGLOBAL pak_load(char *name, DWORD *size, int which)
         p[i] -= g_pak_key[i % 11];
     mem_unlock(h);
     mem_unlock(index);
+    }
     *size = n;
     return h;
 }
@@ -585,7 +584,7 @@ int lfg_decode_handle(HGLOBAL buf, HGLOBAL img, int x, short y)
     return r;
 }
 
-CTX(4, 2, lfg_decode)
+CTX(2, 3, lfg_decode)
 
 // FUNCTION 0x41D700
 int lfg_decode(BYTE *dst, WORD *index, BYTE *img, short dst_w, short dst_h,

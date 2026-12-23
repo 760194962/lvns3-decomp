@@ -88,6 +88,16 @@ Notes
   colour as a signed `short`.
 - Two uses of one stack slot can mean one variable in the source: `album_sort` counts
   the outer duplicate loop and the days with the same one.
+- When a rewrite looks right but the registers do not, shuffle the *global*
+  declarations of the file too. `menu_run` and `name_input` both moved closer that way.
+- A shared tail in the listing (`push h; jmp` into the end of another path) points to
+  `if / else` followed by common statements, not to an early `return` (`pak_load`).
+- `game_init_globals` stores its globals in the order of the listing when they are
+  declared `volatile`. Without that the compiler moves the 32-bit stores forward. The
+  constants still load about three stores too early, so the declarations are not proven.
+- Random rewrites can change the meaning and still score higher: swapping the sides of
+  `a / b <= c` as if it were `b <= c`, or using one variable where the listing has two
+  stack slots. Read every change before keeping it.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers

@@ -1,19 +1,19 @@
 /* Menu engine used by every selection screen */
 #include "match.h"
+void    msg_run(short x, short y, BYTE *msg, WORD fg, WORD shadow, int a, int b);
 extern HGLOBAL g_back_buffer;
 extern WORD g_script_stop;
 extern WORD g_auto_cursor;
-extern HWND g_hwnd;
 extern WORD g_fb_height;
+void    cursor_set_pos(WORD x, WORD y);
 extern BYTE g_disp_state;
 extern WORD g_mouse_y;
 extern WORD g_game_mode;
 extern HGLOBAL g_front_buffer;
 extern volatile WORD g_client_w;
-extern WORD g_fb_width;
 #include "state.h"
-extern WORD g_mouse_x;
-extern volatile WORD g_client_h;
+extern WORD g_fb_width;
+void    rect_union(RECT *dst, RECT *src);
 
 // SYMBOL 0x434C40 g_state
 
@@ -23,15 +23,15 @@ extern volatile WORD g_client_h;
 #define SCALE_X(v) ((v) * g_client_w / g_fb_width)
 #define SCALE_Y(v) ((v) * g_client_h / g_fb_height)
 
-void    msg_run(short x, short y, BYTE *msg, WORD fg, WORD shadow, int a, int b);
+extern WORD g_mouse_x;
+extern volatile WORD g_client_h;
+void    wait_ticks(int n);
 void    rect_set(RECT *r, int x0, int y0, int x1, int y1);
 void    rect_copy(RECT *dst, RECT *src);
-void    rect_union(RECT *dst, RECT *src);
 void    blit_back_to_front(RECT *r);
 void    buf_copy(HGLOBAL dst, HGLOBAL src);
-void    cursor_set_pos(WORD x, WORD y);
-void    wait_ticks(int n);
 void    pal_fade_black_to_dim(int n);
+extern HWND g_hwnd;
 void    pal_dim(void);
 void    pal_undim(void);
 void    input_clear(void);
@@ -39,20 +39,20 @@ void    wait_confirm(void);
 void    rclick_menu(void);
 void    msg_redraw(BYTE *msg);
 
-CTX(11, 9, menu_run)
-
 // FUNCTION 0x4157D0
 short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, short game, short jump)
 {
-    short pos[12][2];
-    char first;
-    RECT rc[12];
-    short color;
-    WORD x;
     BYTE *p;
-    WORD y;
-    short cur;
     short i;
+    char first;
+    WORD x;
+    short pos[12][2];
+    BYTE unused218;
+    short cur;
+    WORD mx, my, tx, ty;
+    short color;
+    RECT rc[12];
+    WORD y;
 
     ShowCursor(TRUE);
     g_skip = 0;
@@ -66,9 +66,10 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
         if (first) {
             for (i = 0; i < n; i++) {
                 rect_set(&g_dirty_rect, 640, 480, 0, 0);
-                color = 0xE6;
                 if (enable[i])
-                    color = i == cur ? 0xE5 : 0xE6;
+                    color = cur == i ? 0xE5 : 0xE6;
+                else
+                    color = 0xE6;
                 p = items[i];
                 for (;;) {
                     if (*p == 0xB9) {
@@ -84,8 +85,8 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                     } else
                         break;
                 }
-                pos[i][0] = MSG_X;
-                pos[i][1] = MSG_Y;
+                pos[i][0] = *(short *)&g_state.vars[212];
+                pos[i][1] = *(short *)&g_state.vars[214];
                 g_skip = 0;
                 msg_run(MSG_X, MSG_Y, p, color, 0xE4, 0, 0);
                 rect_copy(&rc[i], &g_dirty_rect);
@@ -96,8 +97,8 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                 rect_union(&g_dirty_rect, &rc[i]);
             blit_back_to_front(&g_dirty_rect);
             if (g_auto_cursor && jump && GetFocus() == g_hwnd) {
-                WORD mx, my, tx, ty, cx, cy;
                 short k;
+                WORD cx, cy;
 
                 mx = g_mouse_x;
                 my = g_mouse_y;
@@ -105,24 +106,24 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                     tx = rc[0].left - 16;
                     ty = (rc[0].top + rc[0].bottom) / 2;
                 } else {
-                    tx = rc[cur].left + 8;
+                    tx = 8 + rc[cur].left;
                     ty = (rc[cur].top + rc[cur].bottom) / 2;
                 }
                 for (k = 0; k < 16; k++) {
                     if (mx != g_mouse_x || my != g_mouse_y)
                         break;
-                    cx = g_client_w * tx / g_fb_width;
-                    cy = g_client_h * ty / g_fb_height;
+                    cx = tx * g_client_w / g_fb_width;
+                    cy = ty * g_client_h / g_fb_height;
                     if (abs(g_mouse_x - cx) <= 1 && abs(g_mouse_y - cy) <= 1)
                         break;
                     mx = (cx + g_mouse_x) / 2;
-                    my = (cy + g_mouse_y) / 2;
+                    my = (g_mouse_y + cy) / 2;
                     cursor_set_pos(mx, my);
                     wait_ticks(1);
                 }
                 if (k >= 16) {
-                    mx = g_client_w * tx / g_fb_width;
-                    my = g_client_h * ty / g_fb_height;
+                    mx = tx * g_client_w / g_fb_width;
+                    my = ty * g_client_h / g_fb_height;
                     cursor_set_pos(mx, my);
                 }
             }
@@ -137,8 +138,9 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                 msg_run(pos[def][0], pos[def][1], items[def], 0xE6, 0xE4, 0, 0);
             }
             if (cur >= 0) {
+                color = enable[cur] ? 0xE5 : 0xE6;
                 g_skip = 0;
-                msg_run(pos[cur][0], pos[cur][1], items[cur], enable[cur] ? 0xE5 : 0xE6, 0xE4, 0, 0);
+                msg_run(pos[cur][0], pos[cur][1], items[cur], color, 0xE4, 0, 0);
             }
             blit_back_to_front(&g_dirty_rect);
         }
@@ -154,12 +156,12 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
             if (cur == -1)
                 cur = n - 1;
             else {
-                cur = cur + n - 1;
+                cur += n - 1;
                 if (cur >= n)
-                    cur -= n;
+                    cur = cur - n;
             }
             x = SCALE_X((WORD)(rc[cur].left + 8));
-            y = SCALE_Y((WORD)((rc[cur].top + rc[cur].bottom) / 2));
+            y = SCALE_Y((WORD)((rc[cur].bottom + rc[cur].top) / 2));
             cursor_set_pos(x, y);
         } else if (g_input_flags & 6) {
             if (cur == -1)
