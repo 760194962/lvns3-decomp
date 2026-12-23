@@ -60,6 +60,13 @@ Notes
   the two declarations.
 - Moving a function to its own file is a quick test of whether only the
   surrounding code is in the way (`logo.c`).
+- Big `switch` functions shared a few variables between their cases (`b1`..`b4` in
+  `script_run`, `h`, `menu`, `i` in `WndProc`): declare them for the whole function,
+  not per case. A value that lands in another register in one case may be
+  settled by which of the shared variables another case uses.
+- `(hi << 8) + lo` was read as two plain statements first (`n = *p++; k = *p++;`).
+- Two cases that end in the same call with one different argument were an
+  `if`/`else` with two calls; `? :` gives `sbb` code instead.
 - `auto.txt` lists files in `src/auto/` that already match as they are;
   `match.py` checks them too when no files are named.
 - A function that does not match yet has the same logic but different registers

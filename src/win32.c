@@ -747,7 +747,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             if (!g_in_transition) {
                 HMENU hmenu = GetMenu(hwnd);
                 if (g_weather_enable) {
+                    BYTE kind = g_weather; /* kept for when it is switched on again */
                     weather_stop();
+                    g_weather = kind;
                     g_weather_enable = 0;
                     CheckMenuItem(hmenu, 40025, MF_UNCHECKED);
                 } else {
@@ -922,6 +924,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         g_key_suppress = 0;
         if (game_init() == 1)
             game_main(); /* does not return */
+        game_exit(NULL); /* initialization failed */
         return 0;
 
     default:
