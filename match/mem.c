@@ -66,7 +66,6 @@ HGLOBAL mem_alloc(DWORD size, char *tag)
     g_mem_count++;
     return h;
 }
-
 // FUNCTION 0x41CCB0
 int mem_free(HGLOBAL h)
 {
@@ -83,7 +82,8 @@ int mem_free(HGLOBAL h)
             }
             g_mem_table[i].h = 0;
             g_mem_table[i].size = 0;
-            memset(g_mem_table[i].tag, ' ', 16);
+            for (j = 0; j < 16; j++)
+                g_mem_table[i].tag[j] = ' ';
             g_mem_count--;
             break;
         }
@@ -129,7 +129,7 @@ void *mem_lock_once(HGLOBAL h)
         p = GlobalLock(h);
     return p;
 }
-CTX(2, 8, mem_size)
+CTX(2, 5, mem_size)
 
 // FUNCTION 0x41CE20
 DWORD mem_size(HGLOBAL h)
@@ -145,17 +145,19 @@ DWORD mem_size(HGLOBAL h)
     }
     return n;
 }
+CTX(1, 0, mem_free_all)
 
 // FUNCTION 0x41CE70
 int mem_free_all(void)
 {
-    short i;
+    short i, j;
 
     for (i = 0; i < g_mem_count; i++) {
         mem_free(g_mem_table[i].h);
         g_mem_table[i].h = 0;
         g_mem_table[i].size = 0;
-        memset(g_mem_table[i].tag, ' ', 16);
+        for (j = 0; j < 16; j++)
+            g_mem_table[i].tag[j] = ' ';
     }
     return 1;
 }
