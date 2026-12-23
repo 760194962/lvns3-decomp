@@ -66,25 +66,25 @@ int     album_char_id(AlbumEntry *e);
 void    album_save(void);
 void    wait_confirm(void);
 
-CTX(5, 8, album_sort)
+CTX(2, 4, album_sort)
 
 // FUNCTION 0x410BC0
 int album_sort(void)
 {
-    int ret;
-    int same;
-    int k;
     int n;
-    BYTE en[3];
     short dedup;
-    AlbumEntry *q;
-    int day;
-    Album tmp;
-    int i;
-    AlbumEntry *p;
-    AlbumEntry *a;
+    int same;
+    int ret;
     int j;
+    int i;
+    int day;
     short mode;
+    int k;
+    AlbumEntry *q;
+    AlbumEntry *p;
+    Album tmp;
+    AlbumEntry *a;
+    BYTE en[3];
 
     ret = 0;
     memset(en, 1, 3);
@@ -110,25 +110,29 @@ int album_sort(void)
         for (i = 0; i < g_album.count; i++)
             tmp.entries[i].mark = 1;
         if (dedup == 0) {
-            for (day = 0; day < n; day++) {
-                if (tmp.entries[day].mark) {
-                    q = &tmp.entries[day];
-                    for (j = day + 1; j < n; j++) {
-                        same = 1;
-                        if (q->bg != tmp.entries[j].bg || q->cg_v != tmp.entries[j].cg_v || q->cg_h != tmp.entries[j].cg_h)
-                            same = 0;
-                        if (same) {
-                            for (k = 0; k < 6; k++) {
-                                if (tmp.entries[j].chr_order[k] != q->chr_order[k] || tmp.entries[j].chr_id[k] != q->chr_id[k]) {
-                                    same = 0;
-                                    break;
+            day = 0;
+            if (day < g_album.count) {
+                do {
+                    if (tmp.entries[day].mark) {
+                        q = &tmp.entries[day];
+                        for (j = day + 1; j < n; j++) {
+                            same = 1;
+                            if (q->bg != tmp.entries[j].bg || q->cg_v != tmp.entries[j].cg_v || q->cg_h != tmp.entries[j].cg_h)
+                                same = 0;
+                            if (same) {
+                                for (k = 0; k < 6; k++) {
+                                    if (tmp.entries[j].chr_order[k] != q->chr_order[k] || tmp.entries[j].chr_id[k] != q->chr_id[k]) {
+                                        same = 0;
+                                        break;
+                                    }
                                 }
+                                if (same)
+                                    tmp.entries[j].mark = 0;
                             }
-                            if (same)
-                                tmp.entries[j].mark = 0;
                         }
                     }
-                }
+                    day++;
+                } while (day < n);
             }
         }
         g_album.count = 0;
