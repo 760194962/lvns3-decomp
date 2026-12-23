@@ -1,19 +1,19 @@
 /* Menu engine used by every selection screen */
 #include "match.h"
-void    msg_run(short x, short y, BYTE *msg, WORD fg, WORD shadow, int a, int b);
+void    cursor_set_pos(WORD x, WORD y);
+void    input_clear(void);
+void    pal_undim(void);
 extern HGLOBAL g_back_buffer;
 extern WORD g_script_stop;
-extern WORD g_auto_cursor;
-extern WORD g_fb_height;
-void    cursor_set_pos(WORD x, WORD y);
-extern BYTE g_disp_state;
 extern WORD g_mouse_y;
+void    wait_ticks(int n);
 extern WORD g_game_mode;
-extern HGLOBAL g_front_buffer;
 extern volatile WORD g_client_w;
-#include "state.h"
 extern WORD g_fb_width;
+extern HWND g_hwnd;
+#include "state.h"
 void    rect_union(RECT *dst, RECT *src);
+extern WORD g_fb_height;
 
 // SYMBOL 0x434C40 g_state
 
@@ -24,35 +24,36 @@ void    rect_union(RECT *dst, RECT *src);
 #define SCALE_Y(v) ((v) * g_client_h / g_fb_height)
 
 extern WORD g_mouse_x;
-extern volatile WORD g_client_h;
-void    wait_ticks(int n);
-void    rect_set(RECT *r, int x0, int y0, int x1, int y1);
-void    rect_copy(RECT *dst, RECT *src);
-void    blit_back_to_front(RECT *r);
-void    buf_copy(HGLOBAL dst, HGLOBAL src);
 void    pal_fade_black_to_dim(int n);
-extern HWND g_hwnd;
+void    rect_copy(RECT *dst, RECT *src);
+void    msg_run(short x, short y, BYTE *msg, WORD fg, WORD shadow, int a, int b);
+extern volatile WORD g_client_h;
+extern HGLOBAL g_front_buffer;
 void    pal_dim(void);
-void    pal_undim(void);
-void    input_clear(void);
+extern BYTE g_disp_state;
+void    buf_copy(HGLOBAL dst, HGLOBAL src);
+void    rect_set(RECT *r, int x0, int y0, int x1, int y1);
+extern WORD g_auto_cursor;
 void    wait_confirm(void);
+void    blit_back_to_front(RECT *r);
 void    rclick_menu(void);
 void    msg_redraw(BYTE *msg);
+
+CTX(0, 1, menu_run)
 
 // FUNCTION 0x4157D0
 short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, short game, short jump)
 {
-    BYTE *p;
-    short i;
-    char first;
-    WORD x;
     short pos[12][2];
-    BYTE unused218;
+    BYTE *p;
+    char first;
+    short i;
+    short y;
     short cur;
-    WORD mx, my, tx, ty;
-    short color;
+    WORD color;
+    WORD x;
     RECT rc[12];
-    WORD y;
+    WORD tx, mx, my, ty;
 
     ShowCursor(TRUE);
     g_skip = 0;
@@ -80,7 +81,7 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                         p++;
                         MSG_Y = *p;
                         p++;
-                        MSG_Y += *p << 8;
+                        MSG_Y += (*p << 8);
                         p++;
                     } else
                         break;
@@ -97,26 +98,26 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                 rect_union(&g_dirty_rect, &rc[i]);
             blit_back_to_front(&g_dirty_rect);
             if (g_auto_cursor && jump && GetFocus() == g_hwnd) {
-                short k;
                 WORD cx, cy;
+                short k;
 
                 mx = g_mouse_x;
                 my = g_mouse_y;
                 if (cur == -1) {
                     tx = rc[0].left - 16;
-                    ty = (rc[0].top + rc[0].bottom) / 2;
+                    ty = (rc[0].bottom + rc[0].top) / 2;
                 } else {
                     tx = 8 + rc[cur].left;
                     ty = (rc[cur].top + rc[cur].bottom) / 2;
                 }
-                for (k = 0; k < 16; k++) {
-                    if (mx != g_mouse_x || my != g_mouse_y)
+                for (k = 0; 16 > k; k++) {
+                    if (mx != g_mouse_x || g_mouse_y != my)
                         break;
                     cx = tx * g_client_w / g_fb_width;
                     cy = ty * g_client_h / g_fb_height;
                     if (abs(g_mouse_x - cx) <= 1 && abs(g_mouse_y - cy) <= 1)
                         break;
-                    mx = (cx + g_mouse_x) / 2;
+                    mx = (g_mouse_x + cx) / 2;
                     my = (g_mouse_y + cy) / 2;
                     cursor_set_pos(mx, my);
                     wait_ticks(1);
@@ -127,13 +128,13 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                     cursor_set_pos(mx, my);
                 }
             }
-            if (g_disp_state == 0)
+            if (0 == g_disp_state)
                 pal_fade_black_to_dim(1);
             input_clear();
         }
         if (cur != def) {
             rect_set(&g_dirty_rect, 640, 480, 0, 0);
-            if (def >= 0) {
+            if (0 <= def) {
                 g_skip = 0;
                 msg_run(pos[def][0], pos[def][1], items[def], 0xE6, 0xE4, 0, 0);
             }
@@ -160,10 +161,10 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                 if (cur >= n)
                     cur = cur - n;
             }
-            x = SCALE_X((WORD)(rc[cur].left + 8));
+            x = SCALE_X((WORD)(8 + rc[cur].left));
             y = SCALE_Y((WORD)((rc[cur].bottom + rc[cur].top) / 2));
             cursor_set_pos(x, y);
-        } else if (g_input_flags & 6) {
+        } else if (6 & g_input_flags) {
             if (cur == -1)
                 cur = 0;
             else {
@@ -172,7 +173,7 @@ short menu_run(BYTE **items, short n, BYTE *enable, short def, short cancel, sho
                     cur -= n;
             }
             x = SCALE_X((WORD)(rc[cur].left + 8));
-            y = SCALE_Y((WORD)((rc[cur].top + rc[cur].bottom) / 2));
+            y = SCALE_Y((WORD)((rc[cur].bottom + rc[cur].top) / 2));
             cursor_set_pos(x, y);
         }
         if (g_input_flags & 0x10) {
