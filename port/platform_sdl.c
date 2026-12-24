@@ -1818,7 +1818,7 @@ static int find_cue_in_dir(const char *dir, char *out, size_t outlen)
 static int try_load_exe_from_dir_or_disc(const char *dir, const char *explicit_exe,
                                          char *errbuf, size_t errlen)
 {
-    static const char *const names[] = { "LVNS3.org", "LVNS3.EXE", "LVNS3.EX" };
+    static const char *const names[] = { "LVNS3.EXE", "LVNS3.EX" };
     uint8_t *buf = NULL;
     size_t   len = 0;
     char     path[1024];
@@ -1834,7 +1834,7 @@ static int try_load_exe_from_dir_or_disc(const char *dir, const char *explicit_e
     }
 
     /* 1. Try loose EXE files in game dir */
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
         if (find_in_dir(dir, names[i], path, sizeof path)) {
             buf = read_whole_file(path, &len);
             if (buf) {
@@ -1849,7 +1849,7 @@ static int try_load_exe_from_dir_or_disc(const char *dir, const char *explicit_e
 
     /* 2. Try reading LVNS3.EXE / LVNS3.EX directly from the BIN/CUE ISO9660 track */
     if (s_has_disc) {
-        for (i = 1; i < 3; i++) {
+        for (i = 0; i < 2; i++) {
             buf = disc_read_file(&s_disc, names[i], &len);
             if (buf) {
                 if (exe_data_load(buf, len, errbuf, errlen) == 0) {
@@ -1862,7 +1862,7 @@ static int try_load_exe_from_dir_or_disc(const char *dir, const char *explicit_e
     }
 
     snprintf(errbuf, errlen,
-             "Could not locate original 1997 LVNS3.EXE / LVNS3.org in %s or CD image", dir);
+             "Could not locate original 1997 LVNS3.EXE / LVNS3.EX in %s or CD image", dir);
     return -1;
 }
 

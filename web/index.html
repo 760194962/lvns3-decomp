@@ -633,7 +633,7 @@
       let exeBytes = null;
       let srcDesc = '';
 
-      // 1) Check if user directly dropped LVNS3.EXE / LVNS3.org
+      // 1) Check if user directly dropped LVNS3.EXE / LVNS3.EX
       const directExe = droppedFiles.find(f => /^lvns3\.(exe|ex)$/i.test(f.name));
       if (directExe) {
         exeBytes = new Uint8Array(await directExe.arrayBuffer());

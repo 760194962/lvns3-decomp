@@ -22,7 +22,7 @@ No game files are included. You need your own copy of the 1997 CD.
 > Win95-specific workarounds for FM-Towns display corruption and certain sound cards
 > (`th_ex104.txt`), plus 8 audio global bytes at `0x4250B8` and the `@ Version 1.04`
 > string. No game logic, scripts, or asset tables changed, so v1.04 is intentionally
-> not merged into the SDL2/Switch port; keep the stock 1.00 `LVNS3.org` / `LVNS3.EX`
+> not merged into the SDL2/Switch port; keep the stock 1.00 `LVNS3.EXE` (`LVNS3.EX` on the disc)
 > for `port/exe_data.c`.
 
 ## Layout

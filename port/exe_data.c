@@ -606,7 +606,7 @@ int exe_data_load(const uint8_t *exe, size_t len, char *errbuf, size_t errlen)
         if (memcmp(exe + EXE_DATA_RAW + (0x427600u - EXE_DATA_VA), "LEAF256\0", 8) != 0 ||
             memcmp(exe + EXE_DATA_RAW + (0x427658u - EXE_DATA_VA), "LEAFPACK", 8) != 0) {
             snprintf(errbuf, errlen,
-                     "Unrecognized LVNS3.EXE (need original 1997 CD LVNS3.EXE / LVNS3.org)");
+                     "Unrecognized LVNS3.EXE (need original 1997 CD LVNS3.EXE / LVNS3.EX)");
             return -1;
         }
     }

@@ -5,8 +5,8 @@ in LVNS3.EXE. This proves the source is right, where `src/` is only checked by
 reading and testing. The port does not use this folder.
 
 All 287 game functions match. (`match.py` prints 306, because 19 of them are both
-here and in `auto.txt`.) The C runtime is not included, and the check is made function
-by function; the folder does not link an executable.
+here and in `auto.txt`.) `link.py` links them into a complete executable that is
+identical to the original.
 
 The executable's linker version is 4.20 and Visual C++ 4.2 with `/O2 /Gy`
 reproduces its code. You need your own copy of the compiler and of the
@@ -18,6 +18,11 @@ original executable; neither is included here.
 The first form lists every function, `-d` shows how one differs. A function
 counts as matching when all bytes are equal and all calls, globals and string
 literals resolve to the same addresses or contents as in the original.
+
+    py match/link.py --vc <MSVC 4.2 folder> --exe <LVNS3.EXE>
+
+builds `build/match/lvns3.exe` and compares it with the original, which has to be the
+program from the disc (`LVNS3.EX` there), without a no-CD patch. See "Linking" below.
 
 `regs/` has a tool that shows and steers the register choice (`regs/README.md`).
 
@@ -162,3 +167,35 @@ Notes
     tabs. Testing `kana_only` as a pointer there gives it, with the same instructions. The original
     may have had something else in that place; many sources compile to the same bytes.
   - `CTX` lines between the locals then give each one its number.
+
+Linking
+
+`link.py` compiles everything, puts the functions at their places in one object file and
+links it with the libraries of Visual C++ 4.2. The result has the SHA-1 of the original.
+What comes from where:
+
+- The game's code is compiled from the sources here and in `src/auto`.
+- The tables and texts (`.data`) and the resources are copied from the original at build
+  time, because they are the game's content and not in this repository. The linker still
+  lays them out and relocates them.
+- The C library is the compiler's `LIBC.LIB`; all of it came out identical.
+- The 16 time stamps (header and resource directories) are copied from the original. They
+  are the only bytes set after linking.
+
+Three things about the original's build showed up on the way:
+
+- It was built with the Japanese Visual C++. Its `USER32.LIB` has `WINNLSEnableIME`,
+  which the English one lacks, and its import libraries hold other hints. `link.py`
+  makes copies of the libraries with both corrected.
+- LINK sorts the imports by DLL with `qsort`, and which function of one DLL comes first
+  is left to the algorithm. The `MSVCRT40.dll` of today's Windows sorts differently.
+  `qsort.c` has the old steps, and `link.py` gives a private copy of LINK a small DLL
+  with it. The names in the import section are not sorted, so they tell the order the
+  linker started from.
+- With that, the import table only comes out right if the linker also met one more import
+  of KERNEL32 and two more of USER32 and dropped them again. `.reloc` agrees: its size
+  counts 100 references more than it holds. So the sources had at least one function that
+  nothing called. Which imports those were can't be told; `link.py` uses arbitrary ones.
+
+The object file is put together by hand, with the functions in the original's order and
+addresses. How the functions were spread over source files is not known.
