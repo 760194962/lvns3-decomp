@@ -124,7 +124,7 @@ void    trans_in_push(BYTE dir, BYTE units);                            /* 0x41C
 short   sin_deg(short deg);                                             /* 0x41C9E0 */
 void    chr_load(WORD slot, WORD id);                                   /* 0x421560 */
 void    chr_pal_lock(int lock);                                         /* 0x4218C0 */
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
 void    backlog_run(void);                                              /* 0x40E170 */
 int     port_auto_is_active(void);
 void    port_auto_set_active(int on);
@@ -1528,7 +1528,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
     int need_redraw = 0;
     WORD blink = 0;
     short auto_timer = 0;
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
     DWORD auto_t0 = GetTickCount();
     int auto_was_on = port_auto_is_active();
 #endif
@@ -1558,12 +1558,12 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         }
 
         t0 = GetTickCount();
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
         g_port_in_dialogue = (allow_rclick && g_game_mode == 4) ? 1 : 0;
 #endif
         do {
             pump_messages();
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             if (g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE | INP_BACKLOG))
                 break;
 #else
@@ -1579,7 +1579,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         }
 
         if (g_input_flags & INP_OK) {
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             if (allow_rclick && g_game_mode == 4)
                 port_auto_set_active(0);
 #endif
@@ -1589,7 +1589,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         if (g_input_flags & INP_CANCEL) {
             if (!allow_rclick || g_game_mode != 4)
                 break;
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             port_auto_set_active(0);
             g_port_in_dialogue = 0;
 #endif
@@ -1598,7 +1598,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
             break;
         }
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
         if (g_input_flags & INP_BACKLOG) {
             input_clear();
             if (allow_rclick && g_game_mode == 4 && g_hist_count >= 2) {
@@ -1614,7 +1614,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
 #endif
 
         if (g_input_flags & INP_SPACE) {
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             if (allow_rclick && g_game_mode == 4)
                 port_auto_set_active(0);
 #endif
@@ -1629,7 +1629,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
             break;
         }
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
         {
             int auto_now = (allow_rclick && g_game_mode == 4) ? port_auto_is_active() : 0;
             if (debug_menu_is_open() || (auto_now && !auto_was_on))
@@ -1646,7 +1646,7 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         pump_messages();
     }
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
     g_port_in_dialogue = 0;
 #endif
 

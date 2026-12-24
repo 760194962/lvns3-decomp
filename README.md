@@ -40,6 +40,8 @@ No game files are included. You need your own copy of the 1997 CD.
 - `docs/` — file formats and behaviour notes written out in prose. Open ideas are in
   `docs/future-work.md`.
 - `tools/decompile.py` — regenerates `src/auto/` from your EXE.
+- `tools/cross/` — runs the original and the port side by side without a window and compares
+  every step (`tools/cross/README.md`).
 
 ## Modules (`src/`)
 

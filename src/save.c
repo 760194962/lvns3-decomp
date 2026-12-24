@@ -526,7 +526,7 @@ void backlog_run(void)
         wait_ticks(2);
         btn = (g_mouse_y < (g_client_h >> 1)) ? 0 : 1;
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
         if (g_input_flags & (INP_CANCEL | INP_SPACE | INP_BACKLOG))
             break;
 #else
@@ -816,7 +816,7 @@ void save_slot_draw(short slot, const SaveInfo *info, WORD color, WORD shadow)
 /* The original steps from the slot drawn last (prev_sel). If the pointer moved
  * in the same poll as UP/DOWN that is not the slot under it, and the result can
  * be -2, -1 or 5: an out-of-bounds read. The port steps from the pointer. */
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
 #define SLOT_STEP_FROM hover
 #else
 #define SLOT_STEP_FROM prev_sel
@@ -849,7 +849,7 @@ WORD save_slot_menu(short mode)
     }
     blit_back_to_front(NULL);
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
     /* Jump straight onto the default slot (see menu_run) */
     if (g_auto_cursor) {
         i = (sel == 0xFFFF) ? 0 : (short)sel;
@@ -926,7 +926,7 @@ WORD save_slot_menu(short mode)
             sel = hover;
             if (sel != 0xFFFF)
                 break;
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             if (g_port_ok_from_pad) {   /* nothing highlighted: move there first */
                 i = (g_save_slot < 5) ? g_save_slot : 0;
                 cursor_set_pos((int)(g_client_w * (rects[i].right - 16)) / g_fb_width,

@@ -1620,6 +1620,12 @@ void chr_fade_a(int delay)
     }
     front_pix = (BYTE *)mem_lock(g_front_buffer) + LVNS3_DIB_PIXELS;
     back_pix  = (BYTE *)mem_lock(g_back_buffer)  + LVNS3_DIB_PIXELS;
+#ifdef PORT_EXTRAS
+    /* When only one bank changes and the other has no character, the original mixes
+     * the other from uninitialised memory: random colours (0A91 and 0A93 when jumped to directly). */
+    memcpy(pal_from, &g_pal_cur[PAL_CHR_BANK0], sizeof pal_from);
+    memcpy(pal_to, &g_pal_cur[PAL_CHR_BANK0], sizeof pal_to);
+#endif
 
     /* Prepare source/destination palettes for character banks 0 (0..47) and 1 (48..95) */
     if (g_chr_pal_locked[0] != 0xFFFFFFFF) {
@@ -1740,6 +1746,10 @@ void chr_fade_b(BYTE slot, int delay)
     }
     front_pix = (BYTE *)mem_lock(g_front_buffer) + LVNS3_DIB_PIXELS;
     back_pix  = (BYTE *)mem_lock(g_back_buffer)  + LVNS3_DIB_PIXELS;
+#ifdef PORT_EXTRAS
+    memcpy(pal_from, &g_pal_cur[PAL_CHR_BANK0], sizeof pal_from);
+    memcpy(pal_to, &g_pal_cur[PAL_CHR_BANK0], sizeof pal_to);
+#endif
 
     if (g_chr_pal_locked[0] != 0xFFFFFFFF) {
         chr_palette(&pal_from[0], (int)g_chr_pal_locked[0] / 256);

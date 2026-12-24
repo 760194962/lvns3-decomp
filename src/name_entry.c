@@ -277,7 +277,7 @@ int name_input(WORD *name_io, int name_idx, int kana_only)
                            (int)(ty * g_client_h) / g_fb_height);
     }
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
     g_port_free_cursor = 1;
 #endif
     last_key_tick = GetTickCount();
@@ -454,7 +454,7 @@ int name_input(WORD *name_io, int name_idx, int kana_only)
         }
     }
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
     g_port_free_cursor = 0;
 #endif
     if (confirmed) {

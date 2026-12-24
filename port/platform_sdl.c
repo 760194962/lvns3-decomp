@@ -79,6 +79,7 @@ static uint32_t     s_argb[LVNS3_WIDTH * LVNS3_HEIGHT];
 static BYTE         s_vram_idx[LVNS3_WIDTH * LVNS3_HEIGHT]; /* last blitted 8-bit screen (top-down, post-pal_idx) */
 static PALETTEENTRY s_hw_pal[256];
 static int          s_dirty_present = 1;
+static RECT         s_inval;              /* what InvalidateRect() marked: only that is copied to the screen */
 static int          s_cursor_count = 0;   /* Win32 ShowCursor() counter */
 #ifdef __SWITCH__
 static int          s_cursor_visible = 0;
@@ -620,12 +621,13 @@ static void render_front_to_argb(void)
     for (i = 0; i < 256; i++)
         idx_map[i] = (BYTE)((g_front_pal_idx ? g_front_pal_idx[i] : (WORD)i) & 0xFF);
 
-    for (y = 0; y < LVNS3_HEIGHT; y++) {
+    for (y = s_inval.top; y < s_inval.bottom; y++) {
         const BYTE *src = g_front_pixels + (LVNS3_HEIGHT - 1 - y) * LVNS3_WIDTH;
         BYTE       *dst = s_vram_idx + y * LVNS3_WIDTH;
-        for (x = 0; x < LVNS3_WIDTH; x++)
+        for (x = s_inval.left; x < s_inval.right; x++)
             dst[x] = idx_map[src[x]];
     }
+    memset(&s_inval, 0, sizeof s_inval);
 
     render_vram_to_argb();
 }
@@ -739,6 +741,8 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
     bh = (int)lpbmi->bmiHeader.biHeight;
     if (bw <= 0 || bh <= 0) return 0;
 
+    /* like GDI: the source pixel under the middle of the destination pixel */
+#define STRETCH(d, src, dst) (((2 * (d) + 1) * (src)) / (2 * (dst)))
     if (iUsage == DIB_PAL_COLORS) {
         const WORD *pal_idx = (const WORD *)((const BYTE *)lpbmi + sizeof(BITMAPINFOHEADER));
         for (i = 0; i < 256; i++) {
@@ -750,14 +754,14 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
             int ty = yDest + dy;
             int row;
             if (ty < 0 || ty >= LVNS3_HEIGHT) continue;
-            row = ySrc + SrcHeight - 1 - ((dy * SrcHeight) / DestHeight);
+            row = ySrc + SrcHeight - 1 - STRETCH(dy, SrcHeight, DestHeight);
             if (row < 0 || row >= bh) continue;
             for (dx = 0; dx < DestWidth; dx++) {
                 int tx = xDest + dx;
                 int sx;
                 BYTE px;
                 if (tx < 0 || tx >= LVNS3_WIDTH) continue;
-                sx = xSrc + (dx * SrcWidth) / DestWidth;
+                sx = xSrc + STRETCH(dx, SrcWidth, DestWidth);
                 if (sx < 0 || sx >= bw) continue;
                 px = bits[row * bw + sx];
                 s_vram_idx[ty * LVNS3_WIDTH + tx] = (BYTE)(pal_idx[px] & 0xFF);
@@ -774,14 +778,14 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
             int ty = yDest + dy;
             int row;
             if (ty < 0 || ty >= LVNS3_HEIGHT) continue;
-            row = ySrc + SrcHeight - 1 - ((dy * SrcHeight) / DestHeight);
+            row = ySrc + SrcHeight - 1 - STRETCH(dy, SrcHeight, DestHeight);
             if (row < 0 || row >= bh) continue;
             for (dx = 0; dx < DestWidth; dx++) {
                 int tx = xDest + dx;
                 int sx;
                 BYTE px;
                 if (tx < 0 || tx >= LVNS3_WIDTH) continue;
-                sx = xSrc + (dx * SrcWidth) / DestWidth;
+                sx = xSrc + STRETCH(dx, SrcWidth, DestWidth);
                 if (sx < 0 || sx >= bw) continue;
                 px = bits[row * bw + sx];
                 s_vram_idx[ty * LVNS3_WIDTH + tx] = px;
@@ -802,7 +806,25 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
 
 BOOL lvns3_InvalidateRect(HWND hWnd, const RECT *lpRect, BOOL bErase)
 {
-    (void)hWnd; (void)lpRect; (void)bErase;
+    RECT r = { 0, 0, LVNS3_WIDTH, LVNS3_HEIGHT };
+
+    (void)hWnd; (void)bErase;
+    if (lpRect) {
+        if (lpRect->left   > r.left)   r.left   = lpRect->left;
+        if (lpRect->top    > r.top)    r.top    = lpRect->top;
+        if (lpRect->right  < r.right)  r.right  = lpRect->right;
+        if (lpRect->bottom < r.bottom) r.bottom = lpRect->bottom;
+    }
+    if (r.left < r.right && r.top < r.bottom) {
+        if (s_inval.left >= s_inval.right) {
+            s_inval = r;
+        } else {
+            if (r.left   < s_inval.left)   s_inval.left   = r.left;
+            if (r.top    < s_inval.top)    s_inval.top    = r.top;
+            if (r.right  > s_inval.right)  s_inval.right  = r.right;
+            if (r.bottom > s_inval.bottom) s_inval.bottom = r.bottom;
+        }
+    }
     s_dirty_present = 1;
     return TRUE;
 }
@@ -831,8 +853,15 @@ UINT     lvns3_RealizePalette(HDC hdc) { (void)hdc; s_dirty_present = 1; return 
 /* =========================================================================
  * 4. Misc Win32 APIs (Time, Cursor, Menu, Sync, Config/Registry, wsprintfA)
  * ========================================================================= */
+#ifdef LVNS3_CROSSCHECK
+static DWORD cross_waiting(void);       /* tools/cross */
+#endif
+
 DWORD lvns3_GetTickCount(void)
 {
+#ifdef LVNS3_CROSSCHECK
+    s_virt_ms += cross_waiting();
+#endif
     if (s_headless)
         return s_virt_ms;
     return (DWORD)SDL_GetTicks();
@@ -844,6 +873,10 @@ void lvns3_GetLocalTime(LPSYSTEMTIME st)
     struct tm *t;
     if (!st) return;
     memset(st, 0, sizeof *st);
+#ifdef LVNS3_CROSSCHECK
+    st->wYear = 1997; st->wMonth = 5; st->wDay = 23; st->wDayOfWeek = 5; st->wHour = 12;
+    return;
+#endif
     now = time(NULL);
     t = localtime(&now);
     if (!t) return;
@@ -1447,6 +1480,10 @@ static void pump_test_script(void)
     }
 }
 
+#ifdef LVNS3_CROSSCHECK
+#include "../tools/cross/port.h"
+#endif
+
 void pump_messages(void)
 {
     int had_event = 0;
@@ -1458,7 +1495,14 @@ void pump_messages(void)
 #endif
 
     if (s_headless) {
+#ifdef LVNS3_CROSSCHECK
+        if (cross_whole() && !cross_log)
+            cross_start(), cross_on = 1;
+#endif
         s_virt_ms += 10;
+#ifdef LVNS3_CROSSCHECK
+        cross_pump();
+#endif
         pump_test_script();
         if (s_virt_ms > 600000u)
             game_exit(NULL);
@@ -1654,19 +1698,19 @@ void pump_messages(void)
         }
     }
 
-    random_byte(2);
-    poll_keys_and_pad();
-    cd_poll_loop();
-
-    /* 80 ms periodic weather tick (matches Win32 SetTimer(g_hwnd, 1, 80, NULL)) */
+    /* 80 ms periodic weather tick, ahead of the rest like the original's messages
+     * (Win32 SetTimer(g_hwnd, 1, 80, NULL)) */
     now = lvns3_GetTickCount();
     if (now - s_last_timer_ms >= 80) {
         s_last_timer_ms = now;
         if (g_weather && !g_in_transition)
             weather_redraw();
     }
+    random_byte(2);
+    poll_keys_and_pad();
+    cd_poll_loop();
 
-    if (s_dirty_present && (!s_headless && now - s_last_present_ms >= 14))
+    if (s_dirty_present && (s_headless || now - s_last_present_ms >= 14))
         present_front();
 #ifdef __SWITCH__
     /* Docking switches the display without any event from SDL, and the TV stays
@@ -1958,12 +2002,14 @@ static void init_buffers_and_globals(void)
     memset(g_seen_flags, 0, 512);
     memset(g_gs_save + 0x1FE, 0, 512);
 
+#ifndef LVNS3_PLAIN     /* the original leaves them empty until a new game or a load */
     /* Load default hero names (藤田 / 浩之 / ヒロ / ひろゆき / ヒロユキ) */
     for (i = 0; i < 5; i++) {
         name_load_default(g_hero_names[i], i);
         memcpy(g_gs_prev + 0xB4 + i * 12, g_hero_names[i], 12);
         memcpy(g_gs_save + 0xB4 + i * 12, g_hero_names[i], 12);
     }
+#endif
 
     /* Default white palette + text colors at 0xE4..0xEB */
     for (i = 0; i < PAL_COUNT; i++) {
@@ -2187,9 +2233,17 @@ int main(int argc, char **argv)
     /* Enter the original decompiled game_main() (0x40DD80) */
     s_in_game = 1;
     if (setjmp(s_exit_jmp) == 0) {
+#ifdef LVNS3_CROSSCHECK
+        cross_clock(1000);
+        if (!cross_whole())
+            cross_main();
+#endif
         game_main();
     }
     s_in_game = 0;
+#ifdef LVNS3_CROSSCHECK
+    cross_end("the program ended");
+#endif
 
 cleanup:
     cd_close();

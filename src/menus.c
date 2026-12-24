@@ -132,7 +132,7 @@ int confirm_dialog(const BYTE *question)
  * Parses leading 0xB9 (x = arg*8) and 0xBA (y = u16) positioning codes,
  * records each item's dirty bounding box for hit-testing, glides the mouse
  * cursor when g_auto_cursor && auto_move, and returns 0..count-1 or 0xFFFF. */
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
 /* Item to highlight when a menu has no default. Yes/no prompts start on いいえ, so
  * pressing A twice never confirms something like wiping the album. */
 static int port_default_item(const BYTE **items, WORD count, const BYTE *enabled)
@@ -195,7 +195,7 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                 rect_union(&g_dirty_rect, &item_rc[i]);
             blit_back_to_front(&g_dirty_rect);
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             /* Jump straight onto the default item: a glide can be cut short by a drifting
              * stick. Story choices keep the original spot left of the first item. */
             if (g_auto_cursor && auto_move) {
@@ -290,7 +290,7 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
         if (g_input_flags & INP_CANCEL) {
             input_clear();
             if (in_choice && g_game_mode == 4) {
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
                 g_port_in_dialogue = 0;
 #endif
                 rclick_menu();
@@ -311,7 +311,7 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
             }
         } else if (g_input_flags & INP_OK) {
             input_clear();
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
             /* A with nothing highlighted only moves there; a second press confirms */
             if (cur == 0xFFFF && g_port_ok_from_pad) {
                 int t = port_default_item(items, count, enabled);
@@ -340,7 +340,7 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                 blit_back_to_front(&g_dirty_rect);
                 redraw = 1;
             }
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
         } else if (g_input_flags & INP_BACKLOG) {
             input_clear();
             if (in_choice && g_game_mode == 4 && g_hist_count >= 2) {
@@ -356,13 +356,13 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
             }
 #endif
         }
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
         g_port_in_dialogue = (in_choice && g_game_mode == 4) ? 1 : 0;
 #endif
         pump_messages();
     }
 
-#ifdef LVNS3_PORT
+#ifdef PORT_EXTRAS
     g_port_in_dialogue = 0;
 #endif
     g_skip = 0;

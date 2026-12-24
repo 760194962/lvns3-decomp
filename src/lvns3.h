@@ -19,6 +19,13 @@
 #include <mmsystem.h>
 #endif
 
+/* PORT_EXTRAS marks what the port deliberately does otherwise than the original:
+ * backlog button, auto mode, skipping the opening at any time, pointer straight to the
+ * default entry, defined colours where it reads uninitialised memory. -DLVNS3_PLAIN leaves all of it out, for tools/cross. */
+#if defined(LVNS3_PORT) && !defined(LVNS3_PLAIN)
+#define PORT_EXTRAS
+#endif
+
 /* Framebuffer geometry & DIB header offset (BITMAPINFOHEADER + 256 RGBQUAD) */
 #define LVNS3_WIDTH      640
 #define LVNS3_HEIGHT     480
