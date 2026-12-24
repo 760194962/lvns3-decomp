@@ -19,6 +19,8 @@ The first form lists every function, `-d` shows how one differs. A function
 counts as matching when all bytes are equal and all calls, globals and string
 literals resolve to the same addresses or contents as in the original.
 
+`regs/` has a tool that shows and steers the register choice (`regs/README.md`).
+
 Notes
 
 - The compiler's register choice depends on what it has seen earlier in the

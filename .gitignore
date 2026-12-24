@@ -17,3 +17,4 @@ build/
 build-switch/
 dist/
 __pycache__/
+*.solved.c

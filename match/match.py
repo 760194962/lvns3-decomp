@@ -10,7 +10,7 @@ match as they are. A match means every byte is equal, and every relocated field
 A line  // FLAGS /O2 /Gy /Op  in a file replaces the default options for that file.
 Names resolve through symbols/*.csv, src/auto file names and // SYMBOL lines.
 """
-import argparse, csv, glob, os, re, struct, subprocess, sys, tempfile
+import argparse, csv, functools, glob, os, re, struct, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FLAGS = "/O2 /Gy"
@@ -59,6 +59,7 @@ class Exe:
                 return self.base + rva + off - ro
 
 
+@functools.lru_cache(None)
 def load_symbols():
     s = {}
     for f in glob.glob(os.path.join(ROOT, "symbols", "*.csv")):
@@ -119,8 +120,8 @@ def disasm(code, va):
             for l in t.splitlines() if re.match(r"\s+[0-9a-f]+:", l)]
 
 
-def run(files, vc, exe, flags, diff=None, quiet=False):
-    symbols = load_symbols()
+def run(files, vc, exe, flags, diff=None, quiet=False, include=None, codes=None):
+    symbols = dict(load_symbols())
     env = dict(os.environ, INCLUDE=os.path.join(vc, "include"), LIB=os.path.join(vc, "lib"),
                PATH=os.path.join(vc, "bin") + os.pathsep + os.environ["PATH"])
     good, total, okbytes = [], 0, 0
@@ -140,7 +141,8 @@ def run(files, vc, exe, flags, diff=None, quiet=False):
         with tempfile.TemporaryDirectory() as td:
             obj = os.path.join(td, "o.obj")
             r = subprocess.run([os.path.join(vc, "bin", "CL.EXE"), "/nologo", "/c", "/W3" if not quiet else "/w",
-                                *(flags or own or DEFAULT_FLAGS).split(), "/Fo" + obj, os.path.abspath(path)],
+                                *(flags or own or DEFAULT_FLAGS).split(), "/Fo" + obj,
+                                *(["/I" + os.path.abspath(include)] if include else []), os.path.abspath(path)],
                                cwd=td, env=env, capture_output=True, text=True, errors="replace")
             if r.returncode:
                 print(r.stdout + r.stderr)
@@ -201,6 +203,8 @@ def run(files, vc, exe, flags, diff=None, quiet=False):
             orig = exe.rd(va, len(code))
             tail = exe.rd(va + len(code), 1)[0]
             aligned = (va + len(code)) % 16 == 0
+            if codes is not None:
+                codes[name] = bytes(code), va
             ok = bytes(code) == orig and not notes and (aligned or tail in (0x90, 0xCC))
             if ok:
                 good.append(name)
