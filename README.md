@@ -37,7 +37,8 @@ No game files are included. You need your own copy of the 1997 CD.
   (`0x401000`–`0x4218F0`). Every function keeps its original virtual address in a comment.
 - `match/` — byte-matching sources: with Visual C++ 4.2 all **287 / 287** game functions compile
   to the same bytes as in the original (`match/README.md`). The port does not use them.
-- `docs/` — file formats and behaviour notes written out in prose.
+- `docs/` — file formats and behaviour notes written out in prose. Open ideas are in
+  `docs/future-work.md`.
 - `tools/decompile.py` — regenerates `src/auto/` from your EXE.
 
 ## Modules (`src/`)
