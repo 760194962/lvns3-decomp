@@ -57,11 +57,13 @@ enum {
 
 #define DBG_ITEM_COUNT      8
 #define SET_ITEM_COUNT      8
+#define SET_ITEM_CONTROLS   7
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
 static int  s_view           = DBG_VIEW_DEBUG;
 static int  s_cur            = 0;
+static int  s_settings_cur   = 0;
 static int  s_capturing      = 0;
 static int  s_bookmark_sel   = 0;
 static WORD s_jump_scn       = 0x0001;
@@ -291,16 +293,25 @@ int debug_menu_is_open(void)          { return s_open; }
 int debug_menu_is_capturing(void)     { return s_open && s_view == DBG_VIEW_CONTROLS && s_capturing; }
 int debug_force_skip_enabled(void)    { return port_get_force_skip(); }
 
+/* The settings open where they were left, until the program ends; left from the
+ * controls, at the entry that leads there. The debug menu starts at the top. */
+static void menu_close(void)
+{
+    if (s_view == DBG_VIEW_SETTINGS)      s_settings_cur = s_cur;
+    else if (s_view == DBG_VIEW_CONTROLS) s_settings_cur = SET_ITEM_CONTROLS;
+    s_open = 0;
+    s_capturing = 0;
+}
+
 void debug_menu_open_settings(void)
 {
     if (s_open) {
-        s_open = 0;
-        s_capturing = 0;
+        menu_close();
         return;
     }
     s_open = 1;
     s_view = DBG_VIEW_SETTINGS;
-    s_cur = 0;
+    s_cur = s_settings_cur;
     s_capturing = 0;
     s_status_msg[0] = '\0';
 }
@@ -308,8 +319,7 @@ void debug_menu_open_settings(void)
 void debug_menu_toggle(void)
 {
     if (s_open) {
-        s_open = 0;
-        s_capturing = 0;
+        menu_close();
         return;
     }
     s_open = 1;
@@ -415,7 +425,7 @@ static void settings_input(int action)
                 port_set_fast_datetime(!port_get_fast_datetime());
             } else if (s_cur == 6) {
                 port_set_scale_mode((port_get_scale_mode() + 1) % 3);
-            } else if (s_cur == 7) {
+            } else if (s_cur == SET_ITEM_CONTROLS) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
                 s_capturing = 0;
@@ -430,7 +440,7 @@ static void settings_input(int action)
                 snprintf(s_status_msg, sizeof s_status_msg, "CONTROLS RESET TO DEFAULTS");
             } else {
                 s_view = DBG_VIEW_SETTINGS;
-                s_cur = 7;
+                s_cur = SET_ITEM_CONTROLS;
                 s_status_msg[0] = '\0';
             }
         }
@@ -439,10 +449,10 @@ static void settings_input(int action)
         if (s_view == DBG_VIEW_CONTROLS) {
             s_capturing = 0;
             s_view = DBG_VIEW_SETTINGS;
-            s_cur = 7;
+            s_cur = SET_ITEM_CONTROLS;
             s_status_msg[0] = '\0';
         } else {
-            s_open = 0;
+            menu_close();
         }
         break;
     }
