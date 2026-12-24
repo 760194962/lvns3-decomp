@@ -38,7 +38,7 @@ void cd_open(int quiet)
     g_cd_loop = 1;
     open.dwCallback = (DWORD_PTR)g_hwnd;
     open.lpstrDeviceType = "cdaudio";
-    err = mciSendCommandA(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_SHAREABLE, (DWORD_PTR)&open);
+    err = mciSendCommandA(0, MCI_OPEN, MCI_NOTIFY | MCI_OPEN_TYPE, (DWORD_PTR)&open);
     if (err) {
         g_cd_device = 0;
         g_cd_status = 0;

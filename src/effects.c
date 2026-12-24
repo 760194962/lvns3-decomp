@@ -651,6 +651,7 @@ void weather_petals_step(int light)
  *   n   : advance var 0xAE from previous value to n, stepping clock faces */
 void time_set(int t)
 {
+    const int fast = g_fast_datetime; /* read once: toggling mid-animation has no effect */
     char    name[80];
     DWORD   len;
     HGLOBAL h;
@@ -716,7 +717,7 @@ void time_set(int t)
     DrawMenuBar(g_hwnd);
     pal_undim();
 
-    if (g_fast_datetime)
+    if (fast)
         prev = t;
     for (i = prev; i <= t; i++) {
         str_format(name, s_fmt_clock, i);
@@ -727,7 +728,7 @@ void time_set(int t)
         if (i == prev) {
             chr_fade_b(2, 4);
             wait_ticks_or_click(30);
-        } else if (g_fast_datetime) {
+        } else if (fast) {
             show_back_col(2);
         } else {
             chr_fade_b(2, 1);
@@ -772,6 +773,7 @@ void time_set(int t)
  *   n   : advance to day n with 8-frame page-flip animation + SE 5 */
 void date_set(int day)
 {
+    const int fast = g_fast_datetime; /* read once: toggling mid-animation has no effect */
     char    name[32];
     HGLOBAL flip_frames[8];
     HGLOBAL h;
@@ -854,7 +856,7 @@ void date_set(int day)
         flip_frames[k] = pak_load(name, &len, 0);
     }
 
-    if (g_fast_datetime)
+    if (fast)
         prev = g_vars[0xAB];
 
     date_render_page(prev, 0);
@@ -868,7 +870,7 @@ void date_set(int day)
     trans_in(30);
     fill_buffer(g_back_buffer);
 
-    if (!g_fast_datetime) {
+    if (!fast) {
         saved_se = 0xFF;
         if (!g_se_state) {
             saved_se = g_se_current;

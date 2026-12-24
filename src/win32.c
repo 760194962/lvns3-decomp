@@ -700,10 +700,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 cur = g_cd_present;
                 reg_save_config();
                 if (g_cd_present != prev) {
+                    BYTE track = g_cd_current; /* cd_stop() clears it */
                     g_cd_present = prev;
                     cd_stop();
                     g_cd_present = cur;
-                    cd_play(g_cd_current, 1);
+                    cd_play(track, 1);
                 }
                 g_audio_toggle_lock--;
             }
@@ -1195,9 +1196,9 @@ void check_display_mode(void)
                 if (res == DISP_CHANGE_SUCCESSFUL &&
                     ChangeDisplaySettingsA(&dm, CDS_UPDATEREGISTRY) == DISP_CHANGE_RESTART) {
                     ExitWindowsEx(EWX_REBOOT, 0);
-                    ShowCursor(FALSE);
                 }
             }
+            ShowCursor(FALSE);
         }
     } else if (GetDeviceCaps(hdc, BITSPIXEL) < 8) {
         dm.dmSize       = sizeof(DEVMODEA); /* 156 */

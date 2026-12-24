@@ -366,7 +366,7 @@ BYTE *place_choice_run(BYTE *pc)
     BYTE slot_map[12];
     BYTE msg_ids[12];
     BYTE enabled[12];
-    WORD rel_jumps[12];
+    short rel_jumps[12];
     const BYTE *items[12];
     const BYTE *msg_base;
     WORD count = 0;
@@ -379,7 +379,7 @@ BYTE *place_choice_run(BYTE *pc)
         if (msg_id) {
             slot_map[count]  = (BYTE)i;
             msg_ids[count]   = msg_id;
-            rel_jumps[count] = (WORD)(stride * g_vars[0xBD + i]); /* 0x434E1D */
+            rel_jumps[count] = (short)(stride * g_vars[0xBD + i]); /* 0x434E1D */
             count++;
         }
     }
@@ -514,7 +514,7 @@ void script_run(void)
 
         case 0x2A: /* 0 args: jump to daily hub scenario (0x0031 + day), entry 1 */
             mem_unwire(g_event_data);
-            script_load((WORD)(g_vars[0xAB] + 49), 1); /* 0x434E0B + 49 */
+            script_load((WORD)((BYTE)(g_vars[0xAB] + 1) + 48), 1); /* 0x434E0B + 49 */
             base = (BYTE *)mem_wire(g_event_data);
             g_script_pos = *(const WORD *)(base + 4);  /* entry 1 */
             pc = base + g_script_pos;

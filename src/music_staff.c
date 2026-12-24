@@ -162,8 +162,9 @@ int staff_wait_click(DWORD ms)
 int staff_wait_until(DWORD ms)
 {
     input_clear();
-    while (GetTickCount() < g_staff_clock + ms)
+    do {
         pump_messages();
+    } while (GetTickCount() < g_staff_clock + ms);
     return 0;
 }
 

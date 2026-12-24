@@ -1274,8 +1274,8 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
             }
         }
 
-        /* Pump Win32 messages on every control code, or every 101 glyphs */
-        if (!is_glyph || ++pump_cnt > 100) {
+        /* Pump Win32 messages on every control code, or at the 102nd glyph in a row */
+        if (!is_glyph || pump_cnt++ > 100) {
             pump_messages();
             pump_cnt = 0;
             if (g_skip == 1 && (g_input_flags & (INP_OK | INP_CANCEL))) {

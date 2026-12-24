@@ -194,10 +194,15 @@ static void trans_tiles_path(int out)
             copy_tile16(dst, src, cx, cy);
             rect_expand(&g_dirty_rect, cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16);
             if (!(++batch & 7)) {
-                if (!out) wait_since(t0, 2);
-                blit_step(w, &g_dirty_rect);
-                if (out) wait_since(t0, 2);
-                t0 = tick();
+                if (out) {
+                    blit_step(w, &g_dirty_rect);
+                    wait_since(t0, 2);
+                    t0 = tick();
+                } else { /* here the blit counts towards the next step's time */
+                    wait_since(t0, 2);
+                    t0 = tick();
+                    blit_step(w, &g_dirty_rect);
+                }
                 rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
             }
             if (cx < tx)      cx++;
@@ -251,10 +256,15 @@ static void trans_tiles_random(int out)
         copy_tile16(dst, src, tx, ty);
         rect_expand(&g_dirty_rect, tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16);
         if (!(i & 31)) {
-            if (!out) wait_since(t0, 1);
-            blit_step(w, &g_dirty_rect);
-            if (out) wait_since(t0, 1);
-            t0 = tick();
+            if (out) {
+                blit_step(w, &g_dirty_rect);
+                wait_since(t0, 1);
+                t0 = tick();
+            } else {
+                wait_since(t0, 1);
+                t0 = tick();
+                blit_step(w, &g_dirty_rect);
+            }
             rect_set(&g_dirty_rect, LVNS3_WIDTH, LVNS3_HEIGHT, 0, 0);
         }
     }
@@ -795,11 +805,11 @@ void trans_in_slide(int dir, int units)
     }
 
     buf_copy(g_front_buffer, g_back_buffer);
+    blit_back_to_front(NULL);
     mem_unlock(g_front_buffer);
     mem_unlock(g_back_buffer);
     DrawMenuBar(g_hwnd);
     weather_resume(w);
-    blit_back_to_front(NULL);
     g_in_transition = 0;
 }
 
