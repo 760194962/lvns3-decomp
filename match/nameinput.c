@@ -1,26 +1,33 @@
 /* Name entry: typing one name with the mouse */
 #include "match.h"
 
-void    buf_copy_rect(HGLOBAL dst, HGLOBAL src, RECT *r);
-void    input_clear(void);
-extern BYTE g_key_state;
-extern HWND g_hwnd;
-extern BYTE *g_name_buttons[4];
-extern WORD g_auto_cursor;
-void    name_lower(int mode, int sel, int page);
-extern volatile WORD g_client_h;
-extern WORD g_mouse_x;
-extern WORD g_fb_width;
-extern WORD g_fb_height;
-extern WORD g_mouse_y;
-void    rect_set(RECT *r, int left, int top, int right, int bottom);
-void    name_stroke_page(int sel, int page);
-void    name_draw(short *name, int cur);
+CTX(0, 6, g)
+
 // SYMBOL 0x42ABF8 g_name_prompts
 // SYMBOL 0x42AC48 g_name_buttons
 // SYMBOL 0x42AC98 g_name_tabs
 // SYMBOL 0x42F5C0 g_name_grid
 // SYMBOL 0x42F540 g_name_lower_grid
+
+void    buf_copy_rect(HGLOBAL dst, HGLOBAL src, RECT *r);
+void    input_clear(void);
+extern BYTE g_key_state;
+extern BYTE *g_name_buttons[4];
+extern WORD g_auto_cursor;
+void    name_lower(int mode, int sel, int page);
+CTX(1, 8, g0)
+extern volatile WORD g_client_h;
+CTX(1, 4, g1)
+extern WORD g_mouse_x;
+extern HWND g_hwnd;
+extern WORD g_fb_width;
+extern WORD g_fb_height;
+CTX(1, 8, g2)
+extern WORD g_mouse_y;
+CTX(1, 4, g3)
+void    rect_set(RECT *r, int left, int top, int right, int bottom);
+void    name_stroke_page(int sel, int page);
+void    name_draw(short *name, int cur);
 
 void    rect_copy(RECT *dst, RECT *src);
 extern BYTE *g_default_names[4];
@@ -33,45 +40,72 @@ void    wait_ticks(short n);
 void    cursor_set_pos(short x, short y);
 void    name_reading_page(int sel, int page);
 void    blit_back_to_front(RECT *r);
+CTX(2, 5, g4)
 extern volatile WORD g_client_w;
+CTX(0, 7, g5)
 void    buf_fill_rect(HGLOBAL h, short x0, short y0, short x1, short y1, WORD colour);
 BYTE   *msg_run(WORD x, WORD y, BYTE *p, WORD fg, WORD shadow, int a, int b);
 int     str_format(char *buf, char *fmt, ...);
 void    name_kana_page(int page);
 
-CTX(13, 2, name_input)
+CTX(6, 7, name_input)
 // FUNCTION 0x41FC60
 int name_input(WORD *name, int which, int kana_only)
 {
-    char text[20];
-    short n;
-    short buf[6];
-    RECT button_rc[4];
-    RECT tab_rc[4];
-    short n2;
-    RECT grid_rc;
-    int cell;
-    int mode;
-    int low;
-    int button;
-    int click;
-    int page;
-    RECT name_rc;
+    /* The CTX counts give each variable the number it needs: the compiler
+     * breaks ties between registers by that number modulo 32. */
+    CTX(2, 3, v0)
     int tab;
-    int c;
-    int sel;
+    RECT button_rc[4];
+    CTX(3, 1, v1)
+    int mode;
+    CTX(2, 3, v2)
+    short key_y;
+    CTX(2, 0, v3)
+    int j;
+    CTX(1, 5, v4)
     int cur;
-    int i;
+    RECT tab_rc[4];
+    CTX(2, 8, v5)
+    int sel;
+    CTX(1, 6, v6)
+    int c;
+    CTX(2, 3, v7)
     short y;
+    short buf[6];
+    int unused_1;               /* only their size counts */
+    int unused_0;
+    RECT name_rc;
+    CTX(0, 1, v8)
+    int click;
+    CTX(2, 4, v9)
+    short key_x;
+    CTX(2, 3, v10)
+    int i;
+    CTX(0, 8, v11)
     short x;
+    CTX(2, 1, v12)
+    short over;
+    CTX(2, 6, v13)
+    int page;
+    CTX(0, 1, v14)
+    int m;
+    RECT grid_rc;
+    CTX(2, 0, v15)
+    int low;
+    char text[20];
+    CTX(1, 6, v16)
+    int cell;
+    CTX(2, 4, v17)
+    short over_button;
+    CTX(1, 3, v18)
+    int button;
 
     for (i = 0; i < 6; i++) {
-        int k;
-
-        k = name[i];
-        if (k == 0xFFFF)
-            k = 0x102;
-        buf[i] = k;
+        c = name[i];
+        if (c == 0xFFFF)
+            c = 0x102;
+        buf[i] = c;
     }
     cur = 0;
     msg_run(0, 0, g_name_prompts[which], 229, 228, 0, 0);
@@ -106,13 +140,22 @@ int name_input(WORD *name, int which, int kana_only)
     blit_back_to_front(NULL);
     rect_set(&grid_rc, 0, 76, 639, 304);
     if (g_auto_cursor && GetFocus() == g_hwnd) {
-        short ty, dy, tx, dx;
+        CTX(1, 1, v19)
+        short ty;
+        CTX(0, 1, v20)
+        short dy;
+        CTX(3, 0, v21)
+        short tx;
+        CTX(0, 5, v22)
+        short dx;
+        CTX(0, 7, v23)
+        int k;
 
         x = g_mouse_x;
         y = g_mouse_y;
         tx = tab_rc[3].left + 8;
         ty = (tab_rc[3].top + tab_rc[3].bottom) / 2;
-        for (i = 0; i < 16; i++) {
+        for (k = 0; k < 16; k++) {
             if (x != g_mouse_x || y != g_mouse_y)
                 break;
             dx = tx * g_client_w / g_fb_width;
@@ -124,7 +167,7 @@ int name_input(WORD *name, int which, int kana_only)
             cursor_set_pos(x, y);
             wait_ticks(1);
         }
-        if (i >= 16)
+        if (k >= 16)
         {
             dx = tx * g_client_w / g_fb_width;
             dy = ty * g_client_h / g_fb_height;
@@ -132,39 +175,40 @@ int name_input(WORD *name, int which, int kana_only)
         }
     }
     {
-        unsigned t0;
+        CTX(2, 4, v24)
+        unsigned last_tick;
 
-        t0 = GetTickCount();
+        last_tick = GetTickCount();
         while (1) {
             pump_messages();
-            if (abs(GetTickCount() - t0) > 10) {
-                t0 = GetTickCount();
-                x = g_mouse_x;
-                y = g_mouse_y;
+            if (abs(GetTickCount() - last_tick) > 10) {
+                last_tick = GetTickCount();
+                key_x = g_mouse_x;
+                key_y = g_mouse_y;
                 if (g_key_state & 1) {
-                    if (y > 8)
-                        y = y - 8;
+                    if (key_y > 8)
+                        key_y = key_y - 8;
                     else
-                        y = 0;
+                        key_y = 0;
                 }
                 if (g_key_state & 2) {
-                    x = x + 8;
-                    if (x >= 640)
-                        x = 639;
+                    key_x = key_x + 8;
+                    if (key_x >= 640)
+                        key_x = 639;
                 }
                 if (g_key_state & 4) {
-                    y = y + 8;
-                    if (y >= 480)
-                        y = 479;
+                    key_y = key_y + 8;
+                    if (key_y >= 480)
+                        key_y = 479;
                 }
                 if (g_key_state & 8) {
-                    if (x > 8)
-                        x = x - 8;
+                    if (key_x > 8)
+                        key_x = key_x - 8;
                     else
-                        x = 0;
+                        key_x = 0;
                 }
-                if (g_mouse_x != (WORD)x || g_mouse_y != (WORD)y)
-                    cursor_set_pos(x, y);
+                if (g_mouse_x != (WORD)key_x || g_mouse_y != (WORD)key_y)
+                    cursor_set_pos(key_x, key_y);
             }
             click = 0;
             if (g_input_flags & 0x20) {
@@ -173,29 +217,29 @@ int name_input(WORD *name, int which, int kana_only)
             }
             if (g_input_flags & 0x10)
                 break;
-            n = -1;
+            over_button = -1;
             for (i = 0; i < 4; i++) {
                 if (g_client_w * button_rc[i].left / g_fb_width <= g_mouse_x &&
                     g_client_w * button_rc[i].right / g_fb_width >= g_mouse_x &&
                     g_client_h * button_rc[i].top / g_fb_height <= g_mouse_y &&
                     g_client_h * button_rc[i].bottom / g_fb_height >= g_mouse_y) {
-                    n = i;
+                    over_button = i;
                     break;
                 }
             }
-            if (n != button) {
+            if (over_button != button) {
                 rect_set(&g_dirty_rect, 640, 480, 0, 0);
                 if (button != -1) {
                     msg_run(0, 0, g_name_buttons[button], 229, 228, 0, 0);
                     button = -1;
                 }
-                if (n != -1) {
-                    button = n;
+                if (over_button != -1) {
+                    button = over_button;
                     msg_run(0, 0, g_name_buttons[button], 232, 228, 0, 0);
                 }
                 blit_back_to_front(&g_dirty_rect);
             }
-            if (n != -1 && click == 1) {
+            if (over_button != -1 && click == 1) {
                 switch (button) {
                 case 0:
                     if (cur > 0) {
@@ -227,39 +271,41 @@ int name_input(WORD *name, int which, int kana_only)
                 case 3:
                     buf_copy_rect(g_front_buffer, g_back_buffer, &name_rc);
                     cur = 0;
-                    for (i = 0; i < 6; i++)
-                        buf[i] = (g_default_names[which][i * 2] << 8) + g_default_names[which][i * 2 + 1];
+                    for (j = 0; j < 6; j++)
+                        buf[j] = (g_default_names[which][j * 2] << 8) + g_default_names[which][j * 2 + 1];
                     rect_set(&g_dirty_rect, 640, 480, 0, 0);
                     name_draw(buf, cur);
                     blit_back_to_front(&g_dirty_rect);
                     break;
                 }
             }
-            n = -1;
-            for (i = 0; i < 4; i++) {
-                if (kana_only == 0 || i == 0 || i == 3) {
-                    if (g_client_w * tab_rc[i].left / g_fb_width <= g_mouse_x &&
-                        g_client_w * tab_rc[i].right / g_fb_width >= g_mouse_x &&
-                        tab_rc[i].top * g_client_h / g_fb_height <= g_mouse_y &&
-                        g_client_h * tab_rc[i].bottom / g_fb_height >= g_mouse_y) {
-                        n = i;
+            over = -1;
+            for (j = 0; j < 4; j++) {
+                /* tested as a pointer: same instruction, but the compiler sets up
+                 * one more temporary, which the register choice further on needs */
+                if ((void *)kana_only == NULL || j == 0 || j == 3) {
+                    if (g_client_w * tab_rc[j].left / g_fb_width <= g_mouse_x &&
+                        g_client_w * tab_rc[j].right / g_fb_width >= g_mouse_x &&
+                        tab_rc[j].top * g_client_h / g_fb_height <= g_mouse_y &&
+                        g_client_h * tab_rc[j].bottom / g_fb_height >= g_mouse_y) {
+                        over = j;
                         break;
                     }
                 }
             }
-            if (tab != n) {
+            if (tab != over) {
                 rect_set(&g_dirty_rect, 640, 480, 0, 0);
                 if (tab != -1) {
                     msg_run(0, 0, g_name_tabs[tab], 229, 228, 0, 0);
                     tab = -1;
                 }
-                if (n != -1) {
-                    tab = n;
+                if (over != -1) {
+                    tab = over;
                     msg_run(0, 0, g_name_tabs[tab], 232, 228, 0, 0);
                 }
                 blit_back_to_front(&g_dirty_rect);
             }
-            if (n != -1 && click == 1) {
+            if (over != -1 && click == 1) {
                 if (tab == 3) {
                     if (buf[0] != 0x102)
                         break;
@@ -276,15 +322,17 @@ int name_input(WORD *name, int which, int kana_only)
                 }
             }
             if (mode == 1) {
-                n = -1;
+                CTX(2, 2, v25)
+                short over_low;
+                over_low = -1;
                 if (g_client_w * 32 / g_fb_width <= g_mouse_x && g_client_w * 592 / g_fb_width > g_mouse_x &&
                     g_client_h * 326 / g_fb_height <= g_mouse_y && g_client_h * 410 / g_fb_height > g_mouse_y) {
-                    x = g_mouse_x * g_fb_width / g_client_w - 32;
-                    y = g_mouse_y * g_fb_height / g_client_h - 326;
+                    x = g_fb_width * g_mouse_x / g_client_w - 32;
+                    y = g_fb_height * g_mouse_y / g_client_h - 326;
                     if (x % 28 < 24 && y % 28 < 24)
-                        n = x / 28 + y / 28 * 20;
+                        over_low = x / 28 + y / 28 * 20;
                 }
-                if (low != n) {
+                if (low != over_low) {
                     rect_set(&g_dirty_rect, 640, 480, 0, 0);
                     if (low != -1) {
                         x = low % 20 * 28 + 32;
@@ -292,30 +340,30 @@ int name_input(WORD *name, int which, int kana_only)
                         text_draw_glyph(x, y, g_name_lower_grid[low], 229, 228);
                         low = -1;
                     }
-                    if (n != -1) {
-                        low = n;
+                    if (over_low != -1) {
+                        low = over_low;
                         x = low % 20 * 28 + 32;
                         y = low / 20 * 28 + 326;
                         text_draw_glyph(x, y, g_name_lower_grid[low], 232, 228);
                     }
                     blit_back_to_front(&g_dirty_rect);
                 }
-                if (n != -1 && click == 1 && g_name_lower_grid[low] != 0 && sel != low) {
+                if (over_low != -1 && click == 1 && g_name_lower_grid[low] != 0 && sel != low) {
                     page = 0;
                     sel = low;
                     name_reading_page(sel, 0);
                     blit_back_to_front(&g_dirty_rect);
                 }
             } else if (mode == 2) {
-                n = -1;
+                over = -1;
                 if (g_client_w * 32 / g_fb_width <= g_mouse_x && g_client_w * 608 / g_fb_width > g_mouse_x &&
                     g_client_h * 326 / g_fb_height <= g_mouse_y && g_client_h * 410 / g_fb_height > g_mouse_y) {
                     x = g_fb_width * g_mouse_x / g_client_w - 32;
                     y = g_fb_height * g_mouse_y / g_client_h - 326;
                     if (x % 72 < 48 && y % 28 < 24)
-                        n = y / 28 * 8 + x / 72;
+                        over = y / 28 * 8 + x / 72;
                 }
-                if (low != n) {
+                if (low != over) {
                     rect_set(&g_dirty_rect, 640, 480, 0, 0);
                     if (low != -1) {
                         x = low % 8 * 72 + 32;
@@ -324,8 +372,8 @@ int name_input(WORD *name, int which, int kana_only)
                         msg_run(x, y, (BYTE *)text, 229, 228, 0, 0);
                         low = -1;
                     }
-                    if (n != -1) {
-                        low = n;
+                    if (over != -1) {
+                        low = over;
                         x = low % 8 * 72 + 32;
                         y = low / 8 * 28 + 326;
                         str_format(text, "%c%c%!2d%c", 0xB6, 0, low + 1, 0xAF);
@@ -333,88 +381,93 @@ int name_input(WORD *name, int which, int kana_only)
                     }
                     blit_back_to_front(&g_dirty_rect);
                 }
-                if (n != -1 && click == 1 && sel != low) {
+                if (over != -1 && click == 1 && sel != low) {
                     sel = low;
                     page = 0;
                     name_stroke_page(sel, 0);
                     blit_back_to_front(&g_dirty_rect);
                 }
             }
-            n2 = -1;
-            if (g_client_w * 32 / g_fb_width <= g_mouse_x && g_client_w * 620 / g_fb_width > g_mouse_x &&
-                g_client_h * 76 / g_fb_height <= g_mouse_y && g_client_h * 300 / g_fb_height > g_mouse_y) {
-                x = g_fb_width * g_mouse_x / g_client_w - 32;
-                y = g_fb_height * g_mouse_y / g_client_h - 76;
-                if (x % 28 < 24 && y % 28 < 24)
-                    n2 = y / 28 * 21 + x / 28;
-            }
-            if (cell != n2) {
-                rect_set(&g_dirty_rect, 640, 480, 0, 0);
-                if (cell != -1) {
-                    x = cell % 21 * 28 + 32;
-                    y = cell / 21 * 28 + 76;
-                    text_draw_glyph(x, y, g_name_grid[cell], 229, 228);
-                    cell = -1;
+            {
+                CTX(1, 7, v26)
+                int glyph;
+
+                over = -1;
+                if (g_client_w * 32 / g_fb_width <= g_mouse_x && g_client_w * 620 / g_fb_width > g_mouse_x &&
+                    g_client_h * 76 / g_fb_height <= g_mouse_y && g_client_h * 300 / g_fb_height > g_mouse_y) {
+                    x = g_fb_width * g_mouse_x / g_client_w - 32;
+                    y = g_fb_height * g_mouse_y / g_client_h - 76;
+                    if (x % 28 < 24 && y % 28 < 24)
+                        over = y / 28 * 21 + x / 28;
                 }
-                if (n2 != -1) {
-                    cell = n2;
-                    x = cell % 21 * 28 + 32;
-                    y = cell / 21 * 28 + 76;
-                    text_draw_glyph(x, y, g_name_grid[cell], 232, 228);
-                }
-                blit_back_to_front(&g_dirty_rect);
-            }
-            if (n2 != -1 && click == 1) {
-                c = g_name_grid[n2];
-                if (c == 251) {
-                    buf_copy_rect(g_front_buffer, g_back_buffer, &grid_rc);
-                    page--;
-                    switch (mode) {
-                    case 0:
-                        name_kana_page(page);
-                        break;
-                    case 1:
-                        name_reading_page(sel, page);
-                        break;
-                    case 2:
-                        name_stroke_page(sel, page);
-                        break;
+                if (cell != over) {
+                    rect_set(&g_dirty_rect, 640, 480, 0, 0);
+                    if (cell != -1) {
+                        x = cell % 21 * 28 + 32;
+                        y = cell / 21 * 28 + 76;
+                        text_draw_glyph(x, y, g_name_grid[cell], 229, 228);
+                        cell = -1;
+                    }
+                    if (over != -1) {
+                        cell = over;
+                        x = cell % 21 * 28 + 32;
+                        y = cell / 21 * 28 + 76;
+                        text_draw_glyph(x, y, g_name_grid[cell], 232, 228);
                     }
                     blit_back_to_front(&g_dirty_rect);
-                    cell = -1;
-                } else if (c == 252) {
-                    buf_copy_rect(g_front_buffer, g_back_buffer, &grid_rc);
-                    page++;
-                    switch (mode) {
-                    case 0:
-                        name_kana_page(page);
-                        break;
-                    case 1:
-                        name_reading_page(sel, page);
-                        break;
-                    case 2:
-                        name_stroke_page(sel, page);
-                        break;
+                }
+                if (over != -1 && click == 1) {
+                    glyph = g_name_grid[over];
+                    if (glyph == 251) {
+                        buf_copy_rect(g_front_buffer, g_back_buffer, &grid_rc);
+                        page--;
+                        switch (mode) {
+                        case 0:
+                            name_kana_page(page);
+                            break;
+                        case 1:
+                            name_reading_page(sel, page);
+                            break;
+                        case 2:
+                            name_stroke_page(sel, page);
+                            break;
+                        }
+                        blit_back_to_front(&g_dirty_rect);
+                        cell = -1;
+                    } else if (glyph == 252) {
+                        buf_copy_rect(g_front_buffer, g_back_buffer, &grid_rc);
+                        page++;
+                        switch (mode) {
+                        case 0:
+                            name_kana_page(page);
+                            break;
+                        case 1:
+                            name_reading_page(sel, page);
+                            break;
+                        case 2:
+                            name_stroke_page(sel, page);
+                            break;
+                        }
+                        blit_back_to_front(&g_dirty_rect);
+                        cell = -1;
+                    } else if (glyph != 0) {
+                        buf[cur] = glyph;
+                        if (cur < 5)
+                            cur++;
+                        buf_copy_rect(g_front_buffer, g_back_buffer, &name_rc);
+                        name_draw(buf, cur);
+                        blit_back_to_front(&g_dirty_rect);
                     }
-                    blit_back_to_front(&g_dirty_rect);
-                    cell = -1;
-                } else if (c != 0) {
-                    buf[cur] = c;
-                    if (cur < 5)
-                        cur++;
-                    buf_copy_rect(g_front_buffer, g_back_buffer, &name_rc);
-                    name_draw(buf, cur);
-                    blit_back_to_front(&g_dirty_rect);
                 }
             }
         }
     }
     if (click) {
-        for (i = 0; i < 6; i++) {
-            c = buf[i];
+        for (m = 0; m < 6; m++) {
+            c = buf[m];
             if (c == 0x102)
                 c = 0xFFFF;
-            name[i] = c;
+            name[m] = c;
         }
     }
     return click;

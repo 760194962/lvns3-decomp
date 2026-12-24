@@ -4,6 +4,10 @@ Functions rewritten so that the original compiler produces the same bytes as
 in LVNS3.EXE. This proves the source is right, where `src/` is only checked by
 reading and testing. The port does not use this folder.
 
+All 287 game functions match. (`match.py` prints 306, because 19 of them are both
+here and in `auto.txt`.) The C runtime is not included, and the check is made function
+by function; the folder does not link an executable.
+
 The executable's linker version is 4.20 and Visual C++ 4.2 with `/O2 /Gy`
 reproduces its code. You need your own copy of the compiler and of the
 original executable; neither is included here.
@@ -143,3 +147,16 @@ Notes
   a thousand; if some pair of places is never right together, the statements are still wrong.
   `WndProc` was found this way (`LOWORD(wParam)` in the `switch` and the index, `EndPaint` in
   each paint branch, `rect_set` on `win_w` rather than on its copy).
+- How the compiler (C2.EXE) breaks those ties, read from its disassembly while solving `name_input`:
+  - Variables sit in 32 buckets, by symbol number modulo 32. Within a bucket they keep the order
+    of first use. Going through the buckets, every live range gets the next id.
+  - Colouring picks the range with the lowest cost * 100 / neighbours, and takes `eax ecx edx esi
+    edi ebx ebp` in that order. On a tie, the lower id modulo 32 gets the earlier register.
+  - Temporaries the compiler makes itself (shared expressions, running pointers) are in the same
+    buckets, by their place in the stack frame. So one temporary more or less, even one that
+    leaves no code, moves all later ones. The total size of the locals moves them as well.
+  - With this the registers can be worked out without compiling. For `name_input` that showed that
+    no order of declarations could work until there was one more temporary, in the loop over the
+    tabs. Testing `kana_only` as a pointer there gives it, with the same instructions. The original
+    may have had something else in that place; many sources compile to the same bytes.
+  - `CTX` lines between the locals then give each one its number.

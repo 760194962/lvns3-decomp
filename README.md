@@ -35,6 +35,8 @@ No game files are included. You need your own copy of the 1997 CD.
 - `src/` (other than `auto/`) — hand-cleaned, syntax-checked readable C (`gcc -Wall -Wextra`),
   organized into 16 modules plus `src/lvns3.h`, covering 100% of the 287 game functions
   (`0x401000`–`0x4218F0`). Every function keeps its original virtual address in a comment.
+- `match/` — byte-matching sources: with Visual C++ 4.2 all **287 / 287** game functions compile
+  to the same bytes as in the original (`match/README.md`). The port does not use them.
 - `docs/` — file formats and behaviour notes written out in prose.
 - `tools/decompile.py` — regenerates `src/auto/` from your EXE.
 
