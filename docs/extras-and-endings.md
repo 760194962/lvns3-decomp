@@ -71,6 +71,7 @@ and composer strings at `0x429808[u16_at_0x425BA8[i]]`.
 - When `HKCU\SoftWare\Leaf\ToHeart\Ninomae` is non-zero (`0x406E50`), items 8
   (１つ前の選択肢に戻る, restoring `0x4392E0` saved by `0x40FC20`/`0x40FC50`)
   and 9 (好感度チェック `0x406ED0`, displaying `var[0x14..0x1B]`) are shown.
+  More on this switch and other leftovers: `docs/leftovers.md`.
 - Seen scripts are tracked in the 512-byte bitset `0x434E3E` (save offset `0x1FE`);
   `0x402C70` sets `g_can_skip` (`0x43BDFC`) when entering a seen script or
   scripts `32..127`, enabling fast-skip (`g_skip` `0x43BE70` / `g_auto_skip` `0x43C264`).
