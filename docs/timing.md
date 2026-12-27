@@ -88,7 +88,7 @@ n=3、10 以上的长等待差别在 8% 以内。
 
 1. 第 2 节:在原版里实际量打字(整页字数 ÷ 用时)、转场 7,确认 15.6 ms 的推算;绘制耗时超过一格时原版会更慢。
 2. 第 1 节:转场 19、2 修后在游戏里对照原版看一次。
-3. Switch:开了 VSYNC,`blit_back_to_front` 经 `UpdateWindow` 有 12 ms 节流,一步画两次的擦除动画(`src/gfx.c:1496` 起)可能每步多等一帧。需在机器上量。
+3. Switch:开了 VSYNC,`blit_back_to_front` 经 `UpdateWindow` 有 12 ms 节流,一步画两次的擦除动画(`src/gfx.c:1504` 起)可能每步多等一帧。需在机器上量。
 4. 1997 年实机的节奏:无法从本机推断,验证方法见 [future-work.md](future-work.md)。
 
 ## 覆盖范围
