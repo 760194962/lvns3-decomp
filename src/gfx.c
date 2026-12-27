@@ -668,6 +668,14 @@ void pal_fade_from_black(short units)
     g_disp_state = DISP_NORMAL;
 }
 
+#ifdef PORT_EXTRAS
+/* During the Leaf logo a key ends a fade where it is; the caller then sets the colours */
+int g_port_fade_skip = 0;
+#define FADE_CUT() (g_port_fade_skip && (g_input_flags & (INP_OK | INP_CANCEL | INP_SPACE)))
+#else
+#define FADE_CUT() 0
+#endif
+
 /* 0x40F6C0: bytecode 72: fade palette from normal to black over units x 800 ms */
 void pal_fade_to_black(short units)
 {
@@ -716,7 +724,7 @@ void pal_fade_to_black(short units)
             }
             prev_step = step;
             pump_messages();
-        } while (running);
+        } while (running && !FADE_CUT());
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;
@@ -777,7 +785,7 @@ void pal_fade_from_white(short units)
             }
             prev_step = step;
             pump_messages();
-        } while (running);
+        } while (running && !FADE_CUT());
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;
@@ -838,7 +846,7 @@ void pal_fade_to_white(short units)
             }
             prev_step = step;
             pump_messages();
-        } while (running);
+        } while (running && !FADE_CUT());
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;

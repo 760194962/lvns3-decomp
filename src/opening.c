@@ -6,6 +6,7 @@
 #include "lvns3.h"
 #ifdef PORT_EXTRAS
 void lvns3_port_debug_dispatch(void);
+extern int g_port_fade_skip;
 static int op_skip_check(void)
 {
     if (g_input_flags & (INP_OK | INP_CANCEL | INP_SPACE)) {
@@ -157,6 +158,7 @@ void leaf_logo(void)
 #ifdef PORT_EXTRAS
     int skipped = 0;
     input_clear();
+    g_port_fade_skip = 1;
 #endif
 
     pal_set_black();
@@ -225,7 +227,10 @@ void leaf_logo(void)
         wait_ticks(1);
         if (op_skip_check()) { skipped = 1; goto logo_done; }
     }
+    pal_fade_to_black(2);
+    if (op_skip_check()) skipped = 1;
 logo_done:
+    g_port_fade_skip = 0;
     if (skipped) {
         cd_stop();
         pal_set_black();
@@ -235,8 +240,8 @@ logo_done:
     }
 #else
     wait_ticks(90);
-#endif
     pal_fade_to_black(2);
+#endif
     buf_clear_show(g_front_buffer);
 }
 

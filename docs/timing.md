@@ -73,7 +73,7 @@ n=3、10 以上的长等待差别在 8% 以内。
 
 - **天气**:`SetTimer(…, 80)` 本机实测平均 94.0 ms;`port/platform_sdl.c:1789` 是 80 ms。转场中的推进条件 `> 80` 同理(原版 93.8 ms,移植版 81 ms)。
 - **等 CD 放完** `cd_wait_end`:原版每 600 ms 查一次,移植版每 100 ms,移植版最多早约 0.5 s。影响很小。
-- **Leaf logo 末尾停顿**:移植版为了能跳过,把 `wait_ticks(90)` 拆成 90 个 `wait_ticks(1)`(`src/opening.c:224`),约 1.04 s 对 0.91 s。
+- **Leaf logo 末尾停顿**:移植版为了能跳过,把 `wait_ticks(90)` 拆成 90 个 `wait_ticks(1)`(`src/opening.c:227`),约 1.04 s 对 0.91 s。
 
 ## 核对一致
 
