@@ -39,7 +39,8 @@ builds, see `match/README.md`) and the game's files. The game folder is only rea
 - Real time: both get the same made-up clock. See `docs/timing.md`.
 - The port's own input, scaling to the screen and sound output (`port/`).
 - What the port does otherwise on purpose. In `src/` this is inside `#ifdef PORT_EXTRAS`;
-  `-DLVNS3_PLAIN` (`--plain`, always for `title` and `calls`) leaves it out.
+  `-DLVNS3_PLAIN` (`--plain`, always for `title` and `calls`) leaves it out. Down going on in story
+  text is left out of every comparison build, since the made-up input presses down as well.
 - One quirk is avoided by the input rather than compared: when an arrow key comes right after the
   pointer moved, the original's bookmark menu steps from the wrong entry, even to one that does
   not exist.

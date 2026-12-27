@@ -139,8 +139,10 @@ int  wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow
 /* Story text has no use for the arrows: down goes on like A */
 static void text_down_is_ok(void)
 {
+#ifndef LVNS3_CROSSCHECK        /* tools/cross presses down in the original too */
     if (g_game_mode == 4 && (g_input_flags & INP_DOWN))
         g_input_flags = (WORD)((g_input_flags & ~INP_DOWN) | INP_OK);
+#endif
 }
 #endif
 void buf_clear_hi_bit(HGLOBAL buf);
