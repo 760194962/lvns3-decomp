@@ -114,6 +114,7 @@ static int          s_auto_speed_ms = 2000;
 static int          s_force_skip = 0;
 static int          s_scale_mode = 0; /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
 static int          s_stick_pointer = 0; /* the left stick moves the pointer instead of being a d-pad */
+static int          s_touch_on = 1;      /* the touch screen counts */
 static BYTE         s_stick_dir[2];     /* the arrow the left and the right stick give now, 0 = none */
 static int          s_pad_bind[PORT_ACT_COUNT];
 static int          s_key_bind[PORT_ACT_COUNT];
@@ -973,8 +974,8 @@ static void cfg_save(void)
             (unsigned)g_font_choice, (unsigned)g_cd_present, (unsigned)g_se_enabled,
             (unsigned)g_auto_skip, (unsigned)g_auto_cursor,
             (unsigned)g_weather_enable, (unsigned)g_fast_datetime);
-    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\nstick_pointer=%d\n",
-            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode, s_stick_pointer);
+    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\nstick_pointer=%d\ntouch=%d\n",
+            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode, s_stick_pointer, s_touch_on);
     fprintf(f, "pad_bind=%d,%d,%d,%d,%d,%d\n",
             s_pad_bind[0], s_pad_bind[1], s_pad_bind[2],
             s_pad_bind[3], s_pad_bind[4], s_pad_bind[5]);
@@ -1009,6 +1010,7 @@ static void cfg_load(void)
         else if (sscanf(line, "force_skip=%d", &iv) == 1) s_force_skip = iv ? 1 : 0;
         else if (sscanf(line, "scale_mode=%d", &iv) == 1 && iv >= 0 && iv <= 2) s_scale_mode = iv;
         else if (sscanf(line, "stick_pointer=%d", &iv) == 1) s_stick_pointer = iv ? 1 : 0;
+        else if (sscanf(line, "touch=%d", &iv) == 1) s_touch_on = iv ? 1 : 0;
         else if (sscanf(line, "pad_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
             int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
             for (i = 0; i < 6; i++) {
@@ -1100,6 +1102,13 @@ int port_get_stick_pointer(void) { return s_stick_pointer; }
 void port_set_stick_pointer(int on)
 {
     s_stick_pointer = on ? 1 : 0;
+    cfg_save();
+}
+
+int port_get_touch(void) { return s_touch_on; }
+void port_set_touch(int on)
+{
+    s_touch_on = on ? 1 : 0;
     cfg_save();
 }
 
@@ -1485,6 +1494,10 @@ static void touch_update(int fingers, int wx, int wy)
     static int s_multi = 0;     /* a second finger was down since the first one landed */
     static int s_ignore = 0;    /* landed in the settings menu, which has no touch */
 
+    if (!s_touch_on) {          /* switched off in the menu, so nothing is held down here */
+        s_prev = s_multi = s_ignore = 0;
+        return;
+    }
     if (debug_menu_is_open() && (fingers || s_prev)) {
         s_ignore = 1;
         g_mouse_down &= (WORD)~INP_OK;
@@ -1628,12 +1641,14 @@ void pump_messages(void)
                 }
                 break;
             case SDL_MOUSEMOTION: {
+                if (!s_touch_on && ev.motion.which == SDL_TOUCH_MOUSEID) break;  /* SDL makes these from touches */
                 int rx = ev.motion.x, ry = ev.motion.y;
                 s_show_sw_cursor = 0;
                 win_to_game_xy(rx, ry, &g_mouse_x, &g_mouse_y);
                 break;
             }
             case SDL_MOUSEBUTTONDOWN:
+                if (!s_touch_on && ev.button.which == SDL_TOUCH_MOUSEID) break;
                 if (debug_menu_is_open()) break;
                 win_to_game_xy(ev.button.x, ev.button.y, &g_mouse_x, &g_mouse_y);
                 if (ev.button.button == SDL_BUTTON_LEFT)
@@ -1642,6 +1657,7 @@ void pump_messages(void)
                     g_mouse_down |= INP_CANCEL;
                 break;
             case SDL_MOUSEBUTTONUP:
+                if (!s_touch_on && ev.button.which == SDL_TOUCH_MOUSEID) break;
                 if (debug_menu_is_open()) {
                     if (ev.button.button == SDL_BUTTON_RIGHT) {
                         debug_menu_input(5);

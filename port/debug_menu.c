@@ -56,8 +56,8 @@ enum {
 };
 
 #define DBG_ITEM_COUNT      8
-#define SET_ITEM_COUNT      9
-#define SET_ITEM_CONTROLS   8
+#define SET_ITEM_COUNT      10
+#define SET_ITEM_CONTROLS   9
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
@@ -413,6 +413,8 @@ static void settings_input(int action)
                 port_set_scale_mode(m);
             } else if (s_cur == 7) {
                 port_set_stick_pointer(!port_get_stick_pointer());
+            } else if (s_cur == 8) {
+                port_set_touch(!port_get_touch());
             }
         }
         break;
@@ -429,6 +431,8 @@ static void settings_input(int action)
                 port_set_scale_mode((port_get_scale_mode() + 1) % 3);
             } else if (s_cur == 7) {
                 port_set_stick_pointer(!port_get_stick_pointer());
+            } else if (s_cur == 8) {
+                port_set_touch(!port_get_touch());
             } else if (s_cur == SET_ITEM_CONTROLS) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
@@ -699,7 +703,8 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         snprintf(lines[5], sizeof lines[5], "DATE/TIME   : <%s>", port_get_fast_datetime() ? "FAST" : "NORMAL");
         snprintf(lines[6], sizeof lines[6], "SCALE MODE  : <%s>", s_scale_names[sm]);
         snprintf(lines[7], sizeof lines[7], "LEFT STICK  : <%s>", port_get_stick_pointer() ? "POINTER" : "D-PAD");
-        snprintf(lines[8], sizeof lines[8], "CONTROLS    : [CONFIGURE]");
+        snprintf(lines[8], sizeof lines[8], "TOUCH SCREEN: <%s>", port_get_touch() ? "ON" : "OFF");
+        snprintf(lines[9], sizeof lines[9], "CONTROLS    : [CONFIGURE]");
         count = SET_ITEM_COUNT;
 
         for (i = 0; i < count; i++) {
