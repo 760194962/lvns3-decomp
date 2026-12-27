@@ -1571,6 +1571,7 @@ static void pump_test_script(void)
         case 4: g_input_flags |= INP_CANCEL; break;
         case 5: g_input_flags |= INP_DOWN; break;
         case 6: g_input_flags |= INP_UP; break;
+        case 17: g_input_flags |= INP_BACKLOG; break;
         case 7: { /* dump */
             char path[640];
             snprintf(path, sizeof path, "%s/%s.bmp",
@@ -2040,6 +2041,7 @@ static void load_test_script(const char *path)
         else if (strcmp(cmd, "cancel") == 0)   { ev->kind = 4; s_test_count++; }
         else if (strcmp(cmd, "down") == 0)     { ev->kind = 5; s_test_count++; }
         else if (strcmp(cmd, "up") == 0)       { ev->kind = 6; s_test_count++; }
+        else if (strcmp(cmd, "backlog") == 0)  { ev->kind = 17; s_test_count++; }
         else if (strcmp(cmd, "dump") == 0 && sscanf(line, "%u %*s %63s", &t, arg) == 2) {
             ev->kind = 7; snprintf(ev->name, sizeof ev->name, "%s", arg); s_test_count++;
         } else if (strcmp(cmd, "quit") == 0)   { ev->kind = 8; s_test_count++; }
