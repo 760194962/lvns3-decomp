@@ -113,6 +113,8 @@ static int          s_auto_active = 0;
 static int          s_auto_speed_ms = 2000;
 static int          s_force_skip = 0;
 static int          s_scale_mode = 0; /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
+static int          s_stick_pointer = 0; /* the left stick moves the pointer instead of being a d-pad */
+static BYTE         s_stick_dir[2];     /* the arrow the left and the right stick give now, 0 = none */
 static int          s_pad_bind[PORT_ACT_COUNT];
 static int          s_key_bind[PORT_ACT_COUNT];
 static int          s_binds_inited = 0;
@@ -120,7 +122,9 @@ static DWORD        s_last_timer_ms = 0;
 static DWORD        s_last_present_ms = 0;
 static DWORD        s_last_blit_ms = 0;
 static DWORD        s_last_stick_ms = 0;
+#ifndef __SWITCH__
 static int          s_active_fingers = 0;
+#endif
 int                 g_port_in_dialogue = 0;
 int                 g_port_ok_from_pad = 0;
 int                 g_port_free_cursor = 0;
@@ -969,8 +973,8 @@ static void cfg_save(void)
             (unsigned)g_font_choice, (unsigned)g_cd_present, (unsigned)g_se_enabled,
             (unsigned)g_auto_skip, (unsigned)g_auto_cursor,
             (unsigned)g_weather_enable, (unsigned)g_fast_datetime);
-    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\n",
-            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode);
+    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\nstick_pointer=%d\n",
+            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode, s_stick_pointer);
     fprintf(f, "pad_bind=%d,%d,%d,%d,%d,%d\n",
             s_pad_bind[0], s_pad_bind[1], s_pad_bind[2],
             s_pad_bind[3], s_pad_bind[4], s_pad_bind[5]);
@@ -1004,6 +1008,7 @@ static void cfg_load(void)
         else if (sscanf(line, "auto_ms=%d", &iv) == 1 && iv >= 500 && iv <= 5000) s_auto_speed_ms = iv;
         else if (sscanf(line, "force_skip=%d", &iv) == 1) s_force_skip = iv ? 1 : 0;
         else if (sscanf(line, "scale_mode=%d", &iv) == 1 && iv >= 0 && iv <= 2) s_scale_mode = iv;
+        else if (sscanf(line, "stick_pointer=%d", &iv) == 1) s_stick_pointer = iv ? 1 : 0;
         else if (sscanf(line, "pad_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
             int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
             for (i = 0; i < 6; i++) {
@@ -1088,6 +1093,13 @@ void port_set_scale_mode(int mode)
     if (mode < 0 || mode > 2) mode = 0;
     s_scale_mode = mode;
     apply_scale_mode();
+    cfg_save();
+}
+
+int port_get_stick_pointer(void) { return s_stick_pointer; }
+void port_set_stick_pointer(int on)
+{
+    s_stick_pointer = on ? 1 : 0;
     cfg_save();
 }
 
@@ -1279,6 +1291,33 @@ static void port_toggle_skip(void)
     }
 }
 
+/* A stick as a d-pad, one arrow at a time: from half-way out until it is back within a
+ * third, or until it lies clearly more in another direction. */
+static void stick_update(int which, int x, int y)
+{
+    BYTE was = s_stick_dir[which], dir = 0;
+    int  ax = abs(x), ay = abs(y);
+    int  along = was == INP_UP ? -y : was == INP_DOWN ? y : was == INP_LEFT ? -x : was == INP_RIGHT ? x : 0;
+    int  across = (was & (INP_UP | INP_DOWN)) ? ax : ay;
+
+    if (along > 10900 && across * 2 <= along * 3)
+        dir = was;
+    else if (ax > 16000 || ay > 16000)
+        dir = ax > ay ? (x < 0 ? INP_LEFT : INP_RIGHT) : (y < 0 ? INP_UP : INP_DOWN);
+    s_stick_dir[which] = dir;
+
+    if (dir && dir != was && debug_menu_is_open() && !debug_menu_is_capturing()) {
+        debug_menu_input(dir == INP_UP ? 0 : dir == INP_DOWN ? 1 : dir == INP_LEFT ? 2 : 3);
+        s_dirty_present = 1;
+    }
+}
+
+/* the arrows the sticks hold down in the game */
+static BYTE stick_keys(void)
+{
+    return (BYTE)((s_stick_pointer ? 0 : s_stick_dir[0]) | s_stick_dir[1]);
+}
+
 static void poll_keys_and_pad(void)
 {
     BYTE cur = 0;
@@ -1296,6 +1335,10 @@ static void poll_keys_and_pad(void)
         static int s_hide_prev = 0;     /* pad HIDE button held at the last poll */
         static int s_alt_enter = 0;     /* Enter went down with Alt (full screen) */
         int        hide_now = 0;
+        stick_update(0, s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_LEFTX) : 0,
+                        s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_LEFTY) : 0);
+        stick_update(1, s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_RIGHTX) : 0,
+                        s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_RIGHTY) : 0);
         if (debug_menu_is_open()) {
             g_key_state = 0;
             s_key_prev = 0xFF;
@@ -1341,7 +1384,8 @@ static void poll_keys_and_pad(void)
                 int dpad = SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_UP)
                         || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)
                         || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN)
-                        || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+                        || SDL_GameControllerGetButton(s_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT)
+                        || stick_keys();
                 if (dpad && !s_dpad_prev && s_show_sw_cursor != g_port_free_cursor) {
                     s_show_sw_cursor = g_port_free_cursor;
                     s_dirty_present = 1;
@@ -1374,7 +1418,7 @@ static void poll_keys_and_pad(void)
                 s_pad_skip_held = zr && !zl;
             }
 
-            if ((abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
+            if (s_stick_pointer && (abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
                 int nx = (int)g_mouse_x + (abs(lx) > 6000 ? lx / 4500 : 0);
                 int ny = (int)g_mouse_y + (abs(ly) > 6000 ? ly / 4500 : 0);
                 if (nx < 0) nx = 0;
@@ -1414,6 +1458,8 @@ static void poll_keys_and_pad(void)
         }
     }
 
+    if (!debug_menu_is_open())
+        cur |= stick_keys();
     g_key_state = cur;
     edge = (BYTE)(~s_key_prev & cur);
     s_key_prev = cur;
@@ -1532,6 +1578,7 @@ static void pump_test_script(void)
         case 12: port_toggle_skip(); break;
         case 13: debug_menu_open_settings(); break;
         case 14: debug_menu_input(ev->x); break;   /* d-pad style key into the open menu */
+        case 16: stick_update(atoi(ev->name), ev->x, ev->y); break;
         case 15: touch_update(atoi(ev->name), ev->x, ev->y); break;
         }
     }
@@ -1990,6 +2037,9 @@ static void load_test_script(const char *path)
             ev->kind = 11; ev->x = x; s_test_count++;
         } else if (strcmp(cmd, "touch") == 0 && sscanf(line, "%u %*s %63s %d %d", &t, arg, &x, &y) == 4) {
             ev->kind = 15; ev->x = x; ev->y = y;    /* fingers, x, y */
+            snprintf(ev->name, sizeof ev->name, "%s", arg); s_test_count++;
+        } else if (strcmp(cmd, "stick") == 0 && sscanf(line, "%u %*s %63s %d %d", &t, arg, &x, &y) == 4) {
+            ev->kind = 16; ev->x = x; ev->y = y;    /* 0 left / 1 right, x, y (-32768..32767) */
             snprintf(ev->name, sizeof ev->name, "%s", arg); s_test_count++;
         }
     }

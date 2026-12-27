@@ -56,8 +56,8 @@ enum {
 };
 
 #define DBG_ITEM_COUNT      8
-#define SET_ITEM_COUNT      8
-#define SET_ITEM_CONTROLS   7
+#define SET_ITEM_COUNT      9
+#define SET_ITEM_CONTROLS   8
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
@@ -411,6 +411,8 @@ static void settings_input(int action)
             } else if (s_cur == 6) {
                 int m = (port_get_scale_mode() + (step > 0 ? 1 : 2)) % 3;
                 port_set_scale_mode(m);
+            } else if (s_cur == 7) {
+                port_set_stick_pointer(!port_get_stick_pointer());
             }
         }
         break;
@@ -425,6 +427,8 @@ static void settings_input(int action)
                 port_set_fast_datetime(!port_get_fast_datetime());
             } else if (s_cur == 6) {
                 port_set_scale_mode((port_get_scale_mode() + 1) % 3);
+            } else if (s_cur == 7) {
+                port_set_stick_pointer(!port_get_stick_pointer());
             } else if (s_cur == SET_ITEM_CONTROLS) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
@@ -663,7 +667,7 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
 {
     char hdr[80];
     char scn_desc[48];
-    char lines[DBG_ITEM_COUNT][80];
+    char lines[SET_ITEM_COUNT][80];     /* the longest of the three lists */
     int count, i;
 
     if (!s_open || !argb)
@@ -694,7 +698,8 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
         snprintf(lines[4], sizeof lines[4], "SEEN TEXT   : <%s>", port_get_auto_skip() ? "FAST" : "NORMAL");
         snprintf(lines[5], sizeof lines[5], "DATE/TIME   : <%s>", port_get_fast_datetime() ? "FAST" : "NORMAL");
         snprintf(lines[6], sizeof lines[6], "SCALE MODE  : <%s>", s_scale_names[sm]);
-        snprintf(lines[7], sizeof lines[7], "CONTROLS    : [CONFIGURE]");
+        snprintf(lines[7], sizeof lines[7], "LEFT STICK  : <%s>", port_get_stick_pointer() ? "POINTER" : "D-PAD");
+        snprintf(lines[8], sizeof lines[8], "CONTROLS    : [CONFIGURE]");
         count = SET_ITEM_COUNT;
 
         for (i = 0; i < count; i++) {

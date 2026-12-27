@@ -71,6 +71,8 @@ void port_set_fast_datetime(int on);
 
 int  port_get_scale_mode(void);
 void port_set_scale_mode(int mode);
+int  port_get_stick_pointer(void);
+void port_set_stick_pointer(int on);
 
 int  port_get_pad_bind(int act);
 void port_set_pad_bind(int act, int sdl_btn);
