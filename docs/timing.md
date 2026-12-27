@@ -73,7 +73,7 @@ n=3、10 以上的长等待差别在 8% 以内。
 
 - **天气**:`SetTimer(…, 80)` 本机实测平均 94.0 ms;`port/platform_sdl.c:1789` 是 80 ms。转场中的推进条件 `> 80` 同理(原版 93.8 ms,移植版 81 ms)。
 - **等 CD 放完** `cd_wait_end`:原版每 600 ms 查一次,移植版每 100 ms,移植版最多早约 0.5 s。影响很小。
-- **Leaf logo 末尾停顿**:移植版为了能跳过,把 `wait_ticks(90)` 拆成 90 个 `wait_ticks(1)`(`src/opening.c:227`),约 1.04 s 对 0.91 s。
+- **Leaf logo 末尾停顿**:移植版为了能跳过,把 `wait_ticks(90)` 拆成 90 个 `wait_ticks(1)`(`src/opening.c:226`),约 1.04 s 对 0.91 s。
 
 ## 核对一致
 
@@ -88,7 +88,7 @@ n=3、10 以上的长等待差别在 8% 以内。
 
 1. 第 2 节:在原版里实际量打字(整页字数 ÷ 用时)、转场 7,确认 15.6 ms 的推算;绘制耗时超过一格时原版会更慢。
 2. 第 1 节:转场 19、2 修后在游戏里对照原版看一次。
-3. Switch:开了 VSYNC,`blit_back_to_front` 经 `UpdateWindow` 有 12 ms 节流,一步画两次的擦除动画(`src/gfx.c:1504` 起)可能每步多等一帧。需在机器上量。
+3. Switch:开了 VSYNC,`blit_back_to_front` 经 `UpdateWindow` 有 12 ms 节流,一步画两次的擦除动画(`src/gfx.c:1515` 起)可能每步多等一帧。需在机器上量。
 4. 1997 年实机的节奏:无法从本机推断,验证方法见 [future-work.md](future-work.md)。
 
 ## 覆盖范围

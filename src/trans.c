@@ -392,6 +392,8 @@ void trans_in_dither(void)
             continue;
         blit_step(w, NULL);
         wait_since(t0, wait_n);
+        if (FADE_CUT())
+            break;
     }
     mem_unlock(g_front_buffer);
     mem_unlock(g_back_buffer);
@@ -589,6 +591,8 @@ static void trans_col16(int out)
         if (g_bpp > 8 && !(k & 1)) continue;
         blit_step(w, NULL);
         wait_since(t0, 4);
+        if (FADE_CUT())
+            break;
     }
     mem_unlock(g_front_buffer);
     if (!out) mem_unlock(g_back_buffer);

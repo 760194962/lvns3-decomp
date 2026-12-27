@@ -26,6 +26,14 @@
 #define PORT_EXTRAS
 #endif
 
+/* During the Leaf logo and the opening a key ends the fade or transition that is running */
+#ifdef PORT_EXTRAS
+extern int g_port_fade_skip;
+#define FADE_CUT() (g_port_fade_skip && (g_input_flags & (INP_OK | INP_CANCEL | INP_SPACE)))
+#else
+#define FADE_CUT() 0
+#endif
+
 /* Framebuffer geometry & DIB header offset (BITMAPINFOHEADER + 256 RGBQUAD) */
 #define LVNS3_WIDTH      640
 #define LVNS3_HEIGHT     480

@@ -6,7 +6,6 @@
 #include "lvns3.h"
 #ifdef PORT_EXTRAS
 void lvns3_port_debug_dispatch(void);
-extern int g_port_fade_skip;
 static int op_skip_check(void)
 {
     if (g_input_flags & (INP_OK | INP_CANCEL | INP_SPACE)) {
@@ -519,6 +518,8 @@ int opening_sky_scroll(int seconds)
     if (!clicked)
         opening_wait_until(g_op_t2_title);
     trans_in(12);
+    if (FADE_CUT())     /* the title stays, so it has to be whole */
+        show_back();
     return clicked;
 }
 
@@ -534,6 +535,9 @@ int opening(void)
     g_op_flares[0] = g_op_flares[1] = g_op_flares[2] = NULL;
     g_op_name_buf = NULL;
     input_clear();
+#ifdef PORT_EXTRAS
+    g_port_fade_skip = 1;       /* game_main turns it off */
+#endif
 
     for (i = 0; i < 4; i++) {
         str_format(name, "OP%02d.LF2", i);
@@ -924,6 +928,9 @@ void game_main(void)
 
     leaf_logo();
     title_ready = opening();
+#ifdef PORT_EXTRAS
+    g_port_fade_skip = 0;
+#endif
     g_game_mode = 0;
     g_skip = 0;
 
@@ -962,6 +969,9 @@ void game_main(void)
             cd_stop();
             se_stop();
             title_ready = opening();
+#ifdef PORT_EXTRAS
+            g_port_fade_skip = 0;
+#endif
             if (!title_ready) {
                 title_ready = 1;
                 pal_set_black();

@@ -607,6 +607,11 @@ void pal_undim(void)
     g_disp_state = DISP_NORMAL;
 }
 
+#ifdef PORT_EXTRAS
+int g_port_fade_skip = 0;
+static int s_cut_level = 0;     /* brightness a cut fade-in had reached; the next fade-out starts there */
+#endif
+
 /* 0x40F550: bytecode 73: fade palette from black to normal over units x 800 ms */
 void pal_fade_from_black(short units)
 {
@@ -655,7 +660,10 @@ void pal_fade_from_black(short units)
             }
             prev_step = step;
             pump_messages();
-        } while (running);
+        } while (running && !FADE_CUT());
+#ifdef PORT_EXTRAS
+        s_cut_level = running ? step : 0;
+#endif
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;
@@ -667,14 +675,6 @@ void pal_fade_from_black(short units)
     }
     g_disp_state = DISP_NORMAL;
 }
-
-#ifdef PORT_EXTRAS
-/* During the Leaf logo a key ends a fade where it is; the caller then sets the colours */
-int g_port_fade_skip = 0;
-#define FADE_CUT() (g_port_fade_skip && (g_input_flags & (INP_OK | INP_CANCEL | INP_SPACE)))
-#else
-#define FADE_CUT() 0
-#endif
 
 /* 0x40F6C0: bytecode 72: fade palette from normal to black over units x 800 ms */
 void pal_fade_to_black(short units)
@@ -700,6 +700,11 @@ void pal_fade_to_black(short units)
         prev_step = g_pal_steps;
         total_ms = (DWORD)(units * 800);
         t0 = GetTickCount();
+#ifdef PORT_EXTRAS
+        if (s_cut_level)
+            t0 -= total_ms * (DWORD)(g_pal_steps - s_cut_level) / (DWORD)g_pal_steps;
+        s_cut_level = 0;
+#endif
         do {
             elapsed = GetTickCount() - t0;
             if (g_skip)
@@ -725,6 +730,8 @@ void pal_fade_to_black(short units)
             prev_step = step;
             pump_messages();
         } while (running && !FADE_CUT());
+        if (running)
+            pal_scale_all(0, 0);
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;
@@ -786,6 +793,8 @@ void pal_fade_from_white(short units)
             prev_step = step;
             pump_messages();
         } while (running && !FADE_CUT());
+        if (running)
+            pal_restore();
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;
@@ -847,6 +856,8 @@ void pal_fade_to_white(short units)
             prev_step = step;
             pump_messages();
         } while (running && !FADE_CUT());
+        if (running)
+            pal_scale_all((short)g_pal_steps, (short)g_pal_steps);
         if (saved_weather) {
             g_weather_draw_only = 1;
             g_weather = saved_weather;
@@ -1716,6 +1727,8 @@ void chr_fade_a(int delay)
         }
         if (g_bpp <= 8 || (step & 1))
             wait_since(t0, delay);
+        if (FADE_CUT())
+            break;
     }
 
     mem_unlock(g_front_buffer);
