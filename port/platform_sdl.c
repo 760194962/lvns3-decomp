@@ -121,7 +121,6 @@ static DWORD        s_last_present_ms = 0;
 static DWORD        s_last_blit_ms = 0;
 static DWORD        s_last_stick_ms = 0;
 static int          s_active_fingers = 0;
-static int          s_two_finger_tap = 0;
 int                 g_port_in_dialogue = 0;
 int                 g_port_ok_from_pad = 0;
 int                 g_port_free_cursor = 0;
@@ -1432,6 +1431,63 @@ static void toggle_fullscreen(void)
     s_dirty_present = 1;
 }
 
+/* The touch screen: how many fingers are on it now and where the first one is, in window
+ * pixels. One finger points and clicks when it lifts, two are a right click. */
+static void touch_update(int fingers, int wx, int wy)
+{
+    static int s_prev = 0;
+    static int s_multi = 0;     /* a second finger was down since the first one landed */
+    static int s_ignore = 0;    /* landed in the settings menu, which has no touch */
+
+    if (debug_menu_is_open() && (fingers || s_prev)) {
+        s_ignore = 1;
+        g_mouse_down &= (WORD)~INP_OK;
+    }
+    if (!s_ignore) {
+        if (fingers == 1 && !s_multi) {
+            win_to_game_xy(wx, wy, &g_mouse_x, &g_mouse_y);
+            if (!s_prev) {
+                g_mouse_down |= INP_OK;
+                if (s_show_sw_cursor) {     /* the finger is the pointer */
+                    s_show_sw_cursor = 0;
+                    s_dirty_present = 1;
+                }
+            }
+        } else if (fingers > 1) {
+            s_multi = 1;
+            g_mouse_down &= (WORD)~INP_OK;
+        } else if (!fingers && s_prev) {
+            if (s_multi) {
+                g_input_flags |= INP_CANCEL;
+            } else if (g_mouse_down & INP_OK) {
+                g_input_flags |= INP_OK;
+                g_port_ok_from_pad = 0;
+            }
+            g_mouse_down &= (WORD)~INP_OK;
+        }
+    }
+    if (!fingers)
+        s_multi = s_ignore = 0;
+    s_prev = fingers;
+}
+
+#ifdef __SWITCH__
+/* Not through SDL's finger events: when a finger moves, switch-sdl2 (2.28) reports it under
+ * its place in the list instead of its number, which makes up one more finger that never
+ * lifts, and after that no tap counts as a single one. */
+static void touch_poll(void)
+{
+    HidTouchScreenState st = { 0 };
+    int ww = 1280, wh = 720;
+
+    if (!hidGetTouchScreenStates(&st, 1))
+        return;
+    SDL_GetRendererOutputSize(s_ren, &ww, &wh);
+    touch_update(st.count, (int)(st.touches[0].x * (unsigned)ww / 1280),
+                 (int)(st.touches[0].y * (unsigned)wh / 720));
+}
+#endif
+
 static void pump_test_script(void)
 {
     while (s_test_idx < s_test_count && s_virt_ms >= s_test_events[s_test_idx].at_ms) {
@@ -1476,6 +1532,7 @@ static void pump_test_script(void)
         case 12: port_toggle_skip(); break;
         case 13: debug_menu_open_settings(); break;
         case 14: debug_menu_input(ev->x); break;   /* d-pad style key into the open menu */
+        case 15: touch_update(atoi(ev->name), ev->x, ev->y); break;
         }
     }
 }
@@ -1558,42 +1615,20 @@ void pump_messages(void)
                     g_mouse_down &= (WORD)~INP_CANCEL;
                 }
                 break;
-            case SDL_FINGERDOWN: {
+#ifndef __SWITCH__          /* there touch_poll() asks the screen itself */
+            case SDL_FINGERDOWN:
+            case SDL_FINGERMOTION:
+            case SDL_FINGERUP: {
                 int ww = LVNS3_WIDTH, wh = LVNS3_HEIGHT;
                 SDL_GetRendererOutputSize(s_ren, &ww, &wh);
-                s_active_fingers++;
-                if (s_active_fingers >= 2) {
-                    s_two_finger_tap = 1;
-                    g_mouse_down &= (WORD)~INP_OK;
-                } else {
-                    win_to_game_xy((int)(ev.tfinger.x * ww), (int)(ev.tfinger.y * wh),
-                                   &g_mouse_x, &g_mouse_y);
-                    g_mouse_down |= INP_OK;
-                }
+                if (ev.type == SDL_FINGERDOWN)
+                    s_active_fingers++;
+                else if (ev.type == SDL_FINGERUP && s_active_fingers > 0)
+                    s_active_fingers--;
+                touch_update(s_active_fingers, (int)(ev.tfinger.x * ww), (int)(ev.tfinger.y * wh));
                 break;
             }
-            case SDL_FINGERMOTION: {
-                int ww = LVNS3_WIDTH, wh = LVNS3_HEIGHT;
-                SDL_GetRendererOutputSize(s_ren, &ww, &wh);
-                win_to_game_xy((int)(ev.tfinger.x * ww), (int)(ev.tfinger.y * wh),
-                               &g_mouse_x, &g_mouse_y);
-                break;
-            }
-            case SDL_FINGERUP:
-                if (s_active_fingers > 0) s_active_fingers--;
-                if (s_two_finger_tap) {
-                    if (s_active_fingers == 0) {
-                        g_input_flags |= INP_CANCEL;
-                        s_two_finger_tap = 0;
-                    }
-                } else {
-                    if (g_mouse_down & INP_OK) {
-                        g_input_flags |= INP_OK;
-                        g_port_ok_from_pad = 0;
-                    }
-                    g_mouse_down &= (WORD)~INP_OK;
-                }
-                break;
+#endif
             case SDL_KEYDOWN:
                 if (ev.key.keysym.sym == SDLK_F1 && !ev.key.repeat) {
                     debug_menu_open_settings();
@@ -1696,6 +1731,9 @@ void pump_messages(void)
                 break;
             }
         }
+#ifdef __SWITCH__
+        touch_poll();
+#endif
     }
 
     /* 80 ms periodic weather tick, ahead of the rest like the original's messages
@@ -1950,6 +1988,9 @@ static void load_test_script(const char *path)
             ev->kind = 14; ev->x = x; s_test_count++;
         } else if (strcmp(cmd, "jump") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
             ev->kind = 11; ev->x = x; s_test_count++;
+        } else if (strcmp(cmd, "touch") == 0 && sscanf(line, "%u %*s %63s %d %d", &t, arg, &x, &y) == 4) {
+            ev->kind = 15; ev->x = x; ev->y = y;    /* fingers, x, y */
+            snprintf(ev->name, sizeof ev->name, "%s", arg); s_test_count++;
         }
     }
     fclose(f);
@@ -2143,7 +2184,7 @@ int main(int argc, char **argv)
     /* Initialize SDL video & controller */
     if (!s_headless) {
         /* On Switch the software pointer stays hidden until the left stick
-         * is moved (or the screen is touched); showing it from the start drew
+         * is moved; showing it from the start drew
          * a stray pointer at (0,0) before the first frame. */
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) != 0) {
             fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
