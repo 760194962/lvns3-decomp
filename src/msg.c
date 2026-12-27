@@ -599,8 +599,11 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
 
         if (g_skip != 1) {
 #ifdef PORT_EXTRAS
-            if (is_scenario)
+            if (is_scenario) {
                 text_down_is_ok();
+                if (port_skip_then())
+                    typing = 0;
+            }
 #endif
             if (!no_skip && speed && (g_input_flags & (INP_OK | INP_CANCEL))) {
                 typing = 0;
@@ -1557,6 +1560,10 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
     blit_back_to_front(&g_dirty_rect);
     buf_grab_rect(fg_save, g_front_buffer, x, y, 26, 26);
     input_clear();
+#ifdef PORT_EXTRAS
+    if (allow_rclick && g_game_mode == 4)
+        g_input_flags |= (WORD)port_skip_then_take();
+#endif
 
     while (g_skip != 1) {
         DWORD t0;

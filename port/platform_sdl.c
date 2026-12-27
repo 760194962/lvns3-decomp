@@ -106,8 +106,7 @@ static int          s_pad_skip_held = 0;
  * hold-to-skip release logic must not clear g_skip. */
 static int          s_skip_latched = 0;
 static int          s_skipbtn_prev = 0;
-static BYTE         s_skip_swallow = 0; /* A/B that stopped a skip, still held */
-static BYTE         s_skip_keys_prev = 0;
+static int          s_skip_then = 0;    /* INP_CANCEL / INP_BACKLOG to open once text shows */
 static int          s_bgm_vol = 100;
 static int          s_se_vol = 100;
 static int          s_auto_active = 0;
@@ -1298,7 +1297,41 @@ static void port_toggle_skip(void)
         g_skip = 1;
         s_skip_latched = 1;
         s_auto_active = 0;
+        s_skip_then = 0;
     }
+}
+
+int port_skip_then(void) { return s_skip_then; }
+int port_skip_then_take(void)
+{
+    int then = s_skip_then;
+    s_skip_then = 0;
+    return then;
+}
+
+/* The buttons while R's skipping runs. btn is what is held: INP_OK the pad's A, which does
+ * nothing then; INP_SPACE the pad's B and the keyboard's OK and HIDE, which only stop it;
+ * INP_CANCEL the pad's Y and INP_BACKLOG X, which stop it and then open what they always
+ * do. Returns cur without the bits used up here, until they are let go. */
+static BYTE skip_buttons(BYTE btn, BYTE cur)
+{
+    static BYTE s_prev = 0, s_swallow = 0;
+    BYTE edge = (BYTE)(btn & ~s_prev);
+
+    s_prev = btn;
+    if (s_skip_latched && g_skip != 1)
+        s_skip_latched = 0;     /* game cleared it: choice / unread / click */
+    if (s_skip_latched) {
+        if (edge & (INP_SPACE | INP_CANCEL | INP_BACKLOG)) {
+            port_skip_stop();
+            s_skip_then = (edge & INP_SPACE) ? 0 : (edge & INP_CANCEL) ? INP_CANCEL : INP_BACKLOG;
+            s_swallow = (BYTE)(cur & (INP_OK | INP_SPACE | INP_CANCEL | INP_BACKLOG));
+        } else {
+            s_swallow |= (BYTE)(btn & INP_OK);
+        }
+    }
+    s_swallow &= cur;
+    return (BYTE)(cur & ~s_swallow);
 }
 
 /* A stick as a d-pad, one arrow at a time: from half-way out until it is back within a
@@ -1336,8 +1369,8 @@ static void poll_keys_and_pad(void)
 
     if (!s_binds_inited)
         init_default_binds();
-    if (g_game_mode != 4 && s_auto_active)
-        s_auto_active = 0;
+    if (g_game_mode != 4)
+        s_auto_active = s_skip_then = 0;
 
     if (!s_headless) {
         const Uint8 *ks = SDL_GetKeyboardState(NULL);
@@ -1345,6 +1378,7 @@ static void poll_keys_and_pad(void)
         static int s_hide_prev = 0;     /* pad HIDE button held at the last poll */
         static int s_alt_enter = 0;     /* Enter went down with Alt (full screen) */
         int        hide_now = 0;
+        BYTE       btn = 0;             /* for skip_buttons() */
         stick_update(0, s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_LEFTX) : 0,
                         s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_LEFTY) : 0);
         stick_update(1, s_pad ? SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_RIGHTX) : 0,
@@ -1376,6 +1410,7 @@ static void poll_keys_and_pad(void)
             if (ks[SDL_SCANCODE_ESCAPE] || ks[SDL_SCANCODE_HOME] || ks[s_key_bind[PORT_ACT_MENU]])
                 cur |= INP_CANCEL;
             if (ks[s_key_bind[PORT_ACT_BACKLOG]]) cur |= INP_BACKLOG;
+            btn = (BYTE)(((cur & (INP_OK | INP_SPACE)) ? INP_SPACE : 0) | (cur & INP_BACKLOG));
             s_ctrl_held = (ks[s_key_bind[PORT_ACT_SKIP]] ||
                            (s_key_bind[PORT_ACT_SKIP] == SDL_SCANCODE_LCTRL && ks[SDL_SCANCODE_RCTRL])) ? 1 : 0;
         }
@@ -1402,16 +1437,23 @@ static void poll_keys_and_pad(void)
                 }
                 s_dpad_prev = dpad;
             }
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_OK]))
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_OK])) {
                 cur |= INP_OK;
+                btn |= INP_OK;
+            }
             if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE])) {
                 cur |= g_port_in_dialogue ? INP_SPACE : INP_CANCEL;
+                btn |= INP_SPACE;
                 hide_now = 1;
             }
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_MENU]))
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_MENU])) {
                 cur |= INP_CANCEL;
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_BACKLOG]))
+                btn |= INP_CANCEL;
+            }
+            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_BACKLOG])) {
                 cur |= INP_BACKLOG;
+                btn |= INP_BACKLOG;
+            }
 
             /* the bound button (R) toggles skipping */
             {
@@ -1443,21 +1485,7 @@ static void poll_keys_and_pad(void)
             }
         }
         s_hide_prev = hide_now;
-        if (s_skip_latched && g_skip != 1)
-            s_skip_latched = 0;   /* game cleared it: choice / unread / click */
-        /* A or B stops a toggled skip and does nothing else */
-        {
-            BYTE keys = (BYTE)(cur & (INP_OK | INP_SPACE));
-            if (s_pad && SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE]))
-                keys |= INP_SPACE;
-            if (s_skip_latched && (keys & ~s_skip_keys_prev)) {
-                port_skip_stop();
-                s_skip_swallow = (BYTE)(cur & (INP_OK | INP_SPACE | INP_CANCEL));
-            }
-            s_skip_keys_prev = keys;
-            s_skip_swallow &= cur;
-            cur &= (BYTE)~s_skip_swallow;
-        }
+        cur = skip_buttons(btn, cur);
         skip_now = s_ctrl_held || s_pad_skip_held;
         if (skip_now) {
             if (g_game_mode == 4 && (g_can_skip == 1 || debug_force_skip_enabled()))
@@ -1476,6 +1504,8 @@ static void poll_keys_and_pad(void)
     g_input_flags |= edge;
     if (edge & INP_OK)
         g_port_ok_from_pad = 1;
+    if (edge & (INP_OK | INP_SPACE | INP_DOWN))
+        s_skip_then = 0;        /* went on instead */
 }
 
 static void toggle_fullscreen(void)
@@ -1573,6 +1603,7 @@ static void pump_test_script(void)
         case 5: g_input_flags |= INP_DOWN; break;
         case 6: g_input_flags |= INP_UP; break;
         case 17: g_input_flags |= INP_BACKLOG; break;
+        case 18: g_input_flags |= skip_buttons((BYTE)ev->x, (BYTE)ev->x); skip_buttons(0, 0); break;
         case 7: { /* dump */
             char path[640];
             snprintf(path, sizeof path, "%s/%s.bmp",
@@ -2091,6 +2122,8 @@ static void load_test_script(const char *path)
         else if (strcmp(cmd, "menu") == 0)     { ev->kind = 13; s_test_count++; }
         else if (strcmp(cmd, "ui") == 0 && sscanf(line, "%u %*s %d", &t, &x) == 2) {
             ev->kind = 14; ev->x = x; s_test_count++;
+        } else if (strcmp(cmd, "btn") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
+            ev->kind = 18; ev->x = x; s_test_count++;   /* skip_buttons() bits, pressed and let go */
         } else if (strcmp(cmd, "jump") == 0 && sscanf(line, "%u %*s %x", &t, &x) == 2) {
             ev->kind = 11; ev->x = x; s_test_count++;
         } else if (strcmp(cmd, "touch") == 0 && sscanf(line, "%u %*s %63s %d %d", &t, arg, &x, &y) == 4) {

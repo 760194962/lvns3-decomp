@@ -243,6 +243,10 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
             if (!g_disp_state)
                 pal_fade_black_to_dim(1);
             input_clear();
+#ifdef PORT_EXTRAS
+            if (in_choice && g_game_mode == 4)
+                g_input_flags |= (WORD)port_skip_then_take();
+#endif
         }
 
         if (cur != prev_cur) {

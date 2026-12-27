@@ -71,6 +71,8 @@ enum {
 extern int g_port_in_dialogue;
 extern int g_port_ok_from_pad;   /* last INP_OK came from a button or key, not a pointer */
 extern int g_port_free_cursor;   /* the d-pad steers the pointer (name entry): keep it visible */
+int  port_skip_then(void);       /* INP_CANCEL / INP_BACKLOG: Y or X stopped skipping, open it at the next text */
+int  port_skip_then_take(void);  /* the same, and forget it */
 void port_cursor_glide(int x, int y);   /* the original's glide if the pointer shows, else a jump */
 #endif
 
