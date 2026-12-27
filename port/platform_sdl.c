@@ -88,6 +88,7 @@ static int          s_cursor_visible = 1;
 #endif
 static SDL_Cursor  *s_cursor = NULL;      /* the game's own pointer (PC) */
 static int          s_show_sw_cursor = 0; /* drawn on Switch or when stick moves */
+static int          s_mouse_moved = 0;  /* a mouse, not cursor_set_pos(), moved the pointer */
 static int          s_fullscreen = 0;
 
 static char         s_save_dir[512];
@@ -1644,8 +1645,11 @@ void pump_messages(void)
             case SDL_MOUSEMOTION: {
                 if (!s_touch_on && ev.motion.which == SDL_TOUCH_MOUSEID) break;  /* SDL makes these from touches */
                 int rx = ev.motion.x, ry = ev.motion.y;
+                int ox = g_mouse_x, oy = g_mouse_y;
                 s_show_sw_cursor = 0;
                 win_to_game_xy(rx, ry, &g_mouse_x, &g_mouse_y);
+                if (abs(g_mouse_x - ox) > 2 || abs(g_mouse_y - oy) > 2)
+                    s_mouse_moved = 1;
                 break;
             }
             case SDL_MOUSEBUTTONDOWN:
@@ -1900,6 +1904,42 @@ void cursor_set_pos(int x, int y)
         int wy = s_dst_rect.y + (y * s_dst_rect.h) / LVNS3_HEIGHT;
         SDL_WarpMouseInWindow(s_win, wx, wy);
     }
+}
+
+static int pointer_near(int x, int y)
+{
+    return abs(g_mouse_x - x) <= 2 && abs(g_mouse_y - y) <= 2;
+}
+
+/* The original's glide, half of what is left at each step. A hand on the mouse stops it
+ * there like in the original; anything else, such as a drifting stick, makes it jump to
+ * the end. So does a hidden pointer: nobody would see it go. */
+void port_cursor_glide(int x, int y)
+{
+    int cx = g_mouse_x, cy = g_mouse_y, px, py, step;
+    int shown = s_cursor_visible;
+
+#ifdef __SWITCH__
+    shown = shown && s_show_sw_cursor;
+#endif
+    for (step = 0; shown && step < 16; step++) {
+        if (abs(cx - x) <= 1 && abs(cy - y) <= 1)
+            break;
+        px = cx;
+        py = cy;
+        cx = (cx + x) / 2;
+        cy = (cy + y) / 2;
+        cursor_set_pos(cx, cy);
+        s_mouse_moved = 0;
+        wait_ticks(1);
+        /* SDL reports the moves made here too, rounded and maybe one step late */
+        if (!pointer_near(cx, cy) && !pointer_near(px, py)) {
+            if (s_mouse_moved)
+                return;
+            break;
+        }
+    }
+    cursor_set_pos(x, y);
 }
 
 void input_clear(void)

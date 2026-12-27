@@ -196,8 +196,7 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
             blit_back_to_front(&g_dirty_rect);
 
 #ifdef PORT_EXTRAS
-            /* Jump straight onto the default item: a glide can be cut short by a drifting
-             * stick. Story choices keep the original spot left of the first item. */
+            /* Always end on the default item. Story choices keep the original spot left of the first item. */
             if (g_auto_cursor && auto_move) {
                 int t = (short)cur, dx = 8;
                 if (t < 0) {
@@ -208,8 +207,8 @@ WORD menu_run(const BYTE **items, WORD count, const BYTE *enabled,
                         t = port_default_item(items, count, enabled);
                     }
                 }
-                cursor_set_pos((int)((item_rc[t].left + dx) * g_client_w) / g_fb_width,
-                               (int)(((item_rc[t].top + item_rc[t].bottom) / 2) * g_client_h) / g_fb_height);
+                port_cursor_glide((int)((item_rc[t].left + dx) * g_client_w) / g_fb_width,
+                                  (int)(((item_rc[t].top + item_rc[t].bottom) / 2) * g_client_h) / g_fb_height);
             }
 #else
             if (g_auto_cursor && auto_move && GetFocus() == g_hwnd) {

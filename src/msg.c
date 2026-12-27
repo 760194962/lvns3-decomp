@@ -135,6 +135,14 @@ int     debug_menu_is_open(void);
 /* Internal forward declarations */
 void msg_redraw(const BYTE *end);
 int  wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_rclick);
+#ifdef PORT_EXTRAS
+/* Story text has no use for the arrows: down goes on like A */
+static void text_down_is_ok(void)
+{
+    if (g_game_mode == 4 && (g_input_flags & INP_DOWN))
+        g_input_flags = (WORD)((g_input_flags & ~INP_DOWN) | INP_OK);
+}
+#endif
 void buf_clear_hi_bit(HGLOBAL buf);
 void msg_overlay_init(WORD x, WORD y, const BYTE *src, WORD col, WORD shadow);
 void msg_overlay_step(void);
@@ -590,6 +598,10 @@ const BYTE *msg_run(WORD margin_x, WORD start_y, const BYTE *src,
         int is_glyph = 0;
 
         if (g_skip != 1) {
+#ifdef PORT_EXTRAS
+            if (is_scenario)
+                text_down_is_ok();
+#endif
             if (!no_skip && speed && (g_input_flags & (INP_OK | INP_CANCEL))) {
                 typing = 0;
                 input_clear();
@@ -1564,6 +1576,8 @@ int wait_icon_draw(WORD x, WORD y, WORD glyph, WORD col, WORD shadow, int allow_
         do {
             pump_messages();
 #ifdef PORT_EXTRAS
+            if (allow_rclick)
+                text_down_is_ok();
             if (g_input_flags & (INP_CANCEL | INP_OK | INP_SPACE | INP_BACKLOG))
                 break;
 #else
@@ -1701,6 +1715,9 @@ void msg_overlay_step(void)
     WORD stop_now = 0;
     WORD fast = 0;
 
+#ifdef PORT_EXTRAS
+    text_down_is_ok();
+#endif
     if (g_ov_delay) {
         g_ov_delay--;
         return;

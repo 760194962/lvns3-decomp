@@ -855,11 +855,11 @@ WORD save_slot_menu(short mode)
     blit_back_to_front(NULL);
 
 #ifdef PORT_EXTRAS
-    /* Jump straight onto the default slot (see menu_run) */
+    /* Always end on the default slot (see menu_run) */
     if (g_auto_cursor) {
         i = (sel == 0xFFFF) ? 0 : (short)sel;
-        cursor_set_pos((int)((rects[i].right - 16) * g_client_w) / g_fb_width,
-                       (int)((rects[i].top + 32) * g_client_h) / g_fb_height);
+        port_cursor_glide((int)((rects[i].right - 16) * g_client_w) / g_fb_width,
+                          (int)((rects[i].top + 32) * g_client_h) / g_fb_height);
     }
 #else
     /* Smoothly glide cursor to the default slot when auto-cursor is enabled */

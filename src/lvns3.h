@@ -71,6 +71,7 @@ enum {
 extern int g_port_in_dialogue;
 extern int g_port_ok_from_pad;   /* last INP_OK came from a button or key, not a pointer */
 extern int g_port_free_cursor;   /* the d-pad steers the pointer (name entry): keep it visible */
+void port_cursor_glide(int x, int y);   /* the original's glide if the pointer shows, else a jump */
 #endif
 
 /* Tracked GlobalAlloc slot (g_mem_table @ 0x430750, 256 entries x 28 bytes) */
