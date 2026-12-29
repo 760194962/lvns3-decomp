@@ -156,10 +156,10 @@
           选择安装目录或光盘镜像后，将读取其中的 <code>LVNS3.EXE</code> 并提取原版图标。
         </div>
         <label class="opt" id="includeDiscRow">
-          <input type="checkbox" id="includeDisc">
+          <input type="checkbox" id="includeDisc" checked>
           <span>
             将拖入的镜像文件（.bin / .cue）一并打进 <code>lvns3-nx.zip</code>
-            <small>默认关闭（仅打包 ~7MB 的 <code>lvns3-nx.nro</code>，秒生成；解压后把镜像放到 SD 卡 <code>/switch/lvns3-nx/</code> 即可）。勾选后采用无压缩 STORE 打包，解压即玩。选择安装目录时此项不适用：必需文件总是一并打包。</small>
+            <small>默认打包，音乐就在镜像里，解压即玩（无压缩 STORE，zip 约等于镜像大小）。取消后只打包 ~7MB 的 <code>lvns3-nx.nro</code>，要自己把镜像放到 SD 卡 <code>/switch/lvns3-nx/</code>。选择安装目录时此项不适用：必需文件总是一并打包。</small>
           </span>
         </label>
         <div>
@@ -179,7 +179,7 @@
     <ul>
       <li>将下载的 <code>lvns3-nx.zip</code> 解压到 Switch SD 卡根目录，会得到 <code>/switch/lvns3-nx/lvns3-nx.nro</code>。</li>
       <li>用“安装目录”打包时，zip 里已经带上 <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code> / <code>LVNS3.EXE</code>（以及目录里有的 <code>music/</code> 和字体），解压即玩。</li>
-      <li>用光盘镜像且未勾选“一并打包镜像”时，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/lvns3-nx/</code>。</li>
+      <li>用光盘镜像打包时，镜像（含音乐）默认一并打进 zip，请选齐 <code>.cue</code> 和全部 <code>.bin</code>。取消了勾选的话，请把你的 Redump <code>.cue</code> + 全部 <code>.bin</code>（或解包好的 <code>LVNS3.EXE</code> / <code>LVNS3DAT.PAK</code> / <code>LVNS3SCN.PAK</code>）拷进 <code>/switch/lvns3-nx/</code>。</li>
       <li>按住 <code>R</code> 启动任意已安装游戏进入非 Applet 模式的 Homebrew Menu（完整内存），启动 <strong>Ｔｏ Ｈｅａｒｔ</strong>。</li>
       <li>键位：<code>A</code> 确认 · <code>下</code> 下一句 · <code>B</code> 隐藏文字/取消 · <code>Y</code> 菜单 · <code>X</code> 履历 · <code>L</code> 自动播放 · <code>R</code> 开/关快进 · 按住 <code>ZR</code> 快进 · <code>+</code> 移植设置菜单 · <code>ZL+ZR++</code> Debug 跳转菜单。</li>
     </ul>
@@ -670,11 +670,31 @@
 
       setPill(srcPill, 'ok', `来源: ${srcDesc}`);
       await useExe(exeBytes);
+      if (!directExe) {
+        const problem = await discProblem(droppedFiles);
+        log(problem ? '[提示] ' + problem : '[音乐] 镜像完整，音乐会从 .cue 指定的音轨读取。');
+        if (problem) statusText.append(document.createElement('br'), '注意：' + problem);
+      }
     } catch (err) {
       setPill(icoPill, 'err', '图标: 错误');
       statusText.textContent = '解析失败：' + err.message;
       log('[错误] ' + err.stack);
     }
+  }
+
+  // The port opens the image through the .cue and gives up if any file it names is
+  // missing (disc_open), so then the game does not start. '' if all is there
+  async function discProblem(files) {
+    const cue = files.find(f => /\.cue$/i.test(f.name));
+    if (!cue) return '没有选择 .cue，游戏将无法启动。请把 .cue 和全部 .bin 一起选上。';
+    const bytes = await cue.arrayBuffer();
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { text = new TextDecoder('shift_jis').decode(bytes); }
+    const names = [...text.matchAll(/^\s*FILE\s+(?:"([^"]+)"|(\S+))/gmi)].map(m => (m[1] || m[2]).split(/[\\/]/).pop());
+    const missing = names.filter(n => !files.some(f => f.name.toLowerCase() === n.toLowerCase()));
+    if (missing.length) return '镜像不完整，缺少 ' + missing.join('、') + '，游戏将无法启动。请把 .cue 和全部 .bin 一起选上。';
+    return /^\s*TRACK\s+\d+\s+AUDIO/mi.test(text) ? '' : '.cue 里没有音轨，游戏将没有 BGM。';
   }
 
   // Extract the icon from LVNS3.EXE bytes and show it
@@ -817,7 +837,8 @@
       const patchedNro = patchNroIcon(baseNroBytes, extractedJpeg);
       log(`[打包] 新 NRO 大小: ${patchedNro.length} bytes`);
 
-      const includeDisc = $('includeDisc').checked;
+      // LVNS3.EXE on its own only gives the icon: there is nothing to put in the zip
+      const includeDisc = $('includeDisc').checked && droppedFiles.some(f => !/^lvns3\.(exe|ex)$/i.test(f.name));
       const folderMode = !!installPack;
       const readmeTxt = [
         'Leaf Visual Novel Series Vol.3 「Ｔｏ Ｈｅａｒｔ」 - Nintendo Switch Port',
