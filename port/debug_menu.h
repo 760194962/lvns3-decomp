@@ -19,7 +19,7 @@ int  debug_menu_is_open(void);
 /* Returns 1 when waiting for a controller button or key press to rebind. */
 int  debug_menu_is_capturing(void);
 
-/* Toggle Port Settings overlay (F1 on PC, + on Switch). */
+/* Toggle the settings overlay (F1 on PC, + on Switch). */
 void debug_menu_open_settings(void);
 
 /* Toggle Debug overlay (F9 on PC, ZL+ZR++ on Switch). */

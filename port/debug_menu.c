@@ -895,7 +895,7 @@ static void ui_draw_settings(uint32_t *argb, int w, int h)
     snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? tr("オン", "On") : tr("オフ", "Off"));
     snprintf(val[SET_ITEM_LANG], sizeof val[0], "%s", tr("日本語", "English"));
 
-    ui_text(argb, w, h, 32, 24, tr("移植版の設定", "Port Settings"), UI_WHITE);
+    ui_text(argb, w, h, 32, 24, tr("設定", "Settings"), UI_WHITE);
     ui_rule(argb, w, h, 58);
     for (i = 0; i < SET_ITEM_BACK; i++)
         ui_row(argb, w, h, 74 + i * 28, labels[lang][i], val[i], i == s_cur, i < SET_ITEM_CONTROLS);
