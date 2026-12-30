@@ -36,9 +36,6 @@ int  debug_menu_capture_key(int sdl_scancode);
 /* Draw the active overlay onto the 640x480 ARGB framebuffer. */
 void debug_menu_draw(uint32_t *argb, int w, int h);
 
-/* Draw a compact translucent AUTO indicator badge at the top-right during dialogue. */
-void debug_menu_draw_auto_badge(uint32_t *argb, int w, int h);
-
 /* Force-skip query used by poll_keys_and_pad(). */
 int  debug_force_skip_enabled(void);
 

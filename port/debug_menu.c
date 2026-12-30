@@ -78,7 +78,8 @@ static int  s_fx_sel         = 0;
 static int  s_pending_action = DBG_ACT_NONE;
 static char s_status_msg[96] = "";
 
-/* The settings come in Japanese (0) and English (1). */
+/* The settings come in Japanese (0) and English (1). The Japanese follows the
+ * wording of the original's menu bar where that has the same setting. */
 static const char *tr(const char *ja, const char *en)
 {
     return port_get_lang() ? en : ja;
@@ -90,7 +91,7 @@ static const char *const s_scale_names[2][3] = {
 };
 
 static const char *const s_act_names[2][PORT_ACT_COUNT] = {
-    { "決定", "文字を消す、キャンセル", "メニュー", "履歴", "オート", "スキップ" },
+    { "決定", "文字を消す、キャンセル", "メニュー", "履歴", "自動送り", "スキップ" },
     { "OK", "Hide Text, Cancel", "Game Menu", "Backlog", "Auto Read", "Skip On, Off" }
 };
 
@@ -669,15 +670,6 @@ static void draw_str_2x(uint32_t *argb, int w, int h, int x, int y, const char *
     }
 }
 
-void debug_menu_draw_auto_badge(uint32_t *argb, int w, int h)
-{
-    if (!argb || w < 80 || h < 32)
-        return;
-    draw_rect_blend(argb, w, h, w - 76, 8, w - 10, 28, 0x00101828u, 192);
-    draw_rect_blend(argb, w, h, w - 76, 8, w - 10, 9, 0x00FF88AAu, 220);
-    draw_rect_blend(argb, w, h, w - 76, 27, w - 10, 28, 0x00FF88AAu, 220);
-    draw_str_2x(argb, w, h, w - 67, 11, "AUTO", 0xFFFFB8D0u);
-}
 
 /* ---- The settings, drawn like a menu of the game ---- */
 
@@ -700,11 +692,12 @@ static const struct { const char *chars; int first; } s_ui_runs[] = {
     { "ー", 235 }, { "。、", 238 }
 };
 static const char s_ui_kanji[] =
-    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言";
+    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言見待時自動送間拡大";
 static const short s_ui_kanji_no[] = {
     290, 1231, 1822, 1350, 1612, 819, 400, 385, 2195, 1449, 1877, 550, 1717, 1932, 1197,
     871, 1596, 1218, 1740, 1886, 1873, 1031, 418, 2069, 1311, 1292, 1784, 904, 1116, 1022,
-    1416, 944, 2023, 810, 736, 1187, 2164, 2221, 367, 1147, 551, 2081, 1948, 841, 781
+    1416, 944, 2023, 810, 736, 1187, 2164, 2221, 367, 1147, 551, 2081, 1948, 841, 781,
+    765, 1476, 1026, 1033, 1700, 1431, 522, 455, 1489
 };
 
 /* the next character of a UTF-8 text */
@@ -871,8 +864,8 @@ static void ui_row(uint32_t *argb, int w, int h, int y, const char *label, const
 static void ui_draw_settings(uint32_t *argb, int w, int h)
 {
     static const char *const labels[2][SET_ITEM_COUNT] = {
-        { "BGMの音量", "効果音の音量", "オートの速さ", "スキップ", "既読の文章", "日付の表示",
-          "画面", "左スティック", "タッチ操作", "言語", "操作設定", "戻る" },
+        { "BGMの音量", "効果音の音量", "自動送りの待ち時間", "スキップ", "見た文章は速く", "日時表示速く",
+          "画面の拡大", "左スティック", "タッチ操作", "言語", "ボタンの設定", "戻る" },
         { "BGM Volume", "SE Volume", "Auto Speed", "Skip", "Seen Text", "Date Display",
           "Screen", "Left Stick", "Touch Screen", "Language", "Controls", "Back" }
     };
@@ -888,11 +881,11 @@ static void ui_draw_settings(uint32_t *argb, int w, int h)
     snprintf(val[1], sizeof val[1], "%d", port_get_se_vol());
     snprintf(val[2], sizeof val[2], "%d.%d%s", ms / 1000, (ms % 1000) / 100, tr("秒", " sec"));
     snprintf(val[3], sizeof val[3], "%s", port_get_force_skip() ? tr("すべて", "All Text") : tr("既読のみ", "Seen Only"));
-    snprintf(val[4], sizeof val[4], "%s", port_get_auto_skip() ? tr("高速", "Fast") : tr("通常", "Normal"));
-    snprintf(val[5], sizeof val[5], "%s", port_get_fast_datetime() ? tr("高速", "Fast") : tr("通常", "Normal"));
+    snprintf(val[4], sizeof val[4], "%s", port_get_auto_skip() ? tr("する", "Fast") : tr("しない", "Normal"));
+    snprintf(val[5], sizeof val[5], "%s", port_get_fast_datetime() ? tr("する", "Fast") : tr("しない", "Normal"));
     snprintf(val[6], sizeof val[6], "%s", s_scale_names[lang][sm]);
     snprintf(val[7], sizeof val[7], "%s", port_get_stick_pointer() ? tr("ポインター", "Pointer") : tr("十字キー", "D-Pad"));
-    snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? tr("オン", "On") : tr("オフ", "Off"));
+    snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? tr("する", "On") : tr("しない", "Off"));
     snprintf(val[SET_ITEM_LANG], sizeof val[0], "%s", tr("日本語", "English"));
 
     ui_text(argb, w, h, 32, 24, tr("設定", "Settings"), UI_WHITE);
@@ -908,7 +901,7 @@ static void ui_draw_controls(uint32_t *argb, int w, int h)
     int lang = port_get_lang();
     int i;
 
-    ui_text(argb, w, h, 32, 24, tr("操作設定", "Controls"), UI_WHITE);
+    ui_text(argb, w, h, 32, 24, tr("ボタンの設定", "Controls"), UI_WHITE);
     ui_rule(argb, w, h, 58);
     for (i = 0; i < PORT_ACT_COUNT; i++) {
         int y = 74 + i * 28;
