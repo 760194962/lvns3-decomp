@@ -62,7 +62,7 @@ enum {
 enum {                      /* the entries of the settings, from the top */
     SET_ITEM_BGM, SET_ITEM_SE, SET_ITEM_AUTO, SET_ITEM_AUTO_MS, SET_ITEM_SKIP,
     SET_ITEM_SEEN, SET_ITEM_DATE, SET_ITEM_SCALE, SET_ITEM_STICK, SET_ITEM_TOUCH,
-    SET_ITEM_LANG, SET_ITEM_CONTROLS, SET_ITEM_BACK, SET_ITEM_COUNT
+    SET_ITEM_LANG, SET_ITEM_CONTROLS, SET_ITEM_RESET, SET_ITEM_BACK, SET_ITEM_COUNT
 };
 #define CTRL_ITEM_COUNT     8
 
@@ -445,6 +445,9 @@ static void settings_input(int action)
                 s_cur = 0;
                 s_capturing = 0;
                 s_status_msg[0] = '\0';
+            } else if (s_cur == SET_ITEM_RESET) {
+                port_reset_settings();
+                snprintf(s_status_msg, sizeof s_status_msg, "%s", tr("初期設定に戻しました", "Settings reset"));
             } else if (s_cur == SET_ITEM_BACK) {
                 menu_close();
             } else {
@@ -677,6 +680,7 @@ static void draw_str_2x(uint32_t *argb, int w, int h, int x, int y, const char *
 #define UI_VALUE_X 330
 #define UI_KEY_X   360     /* the controls have longer names */
 #define UI_PAD_X   500
+#define UI_PITCH   26      /* from one value of the settings to the next */
 
 /* Characters of the game's font that follow each other, with the number of the
  * first. The kanji stand in the order of JIS, but only some 2500 of them. */
@@ -864,9 +868,10 @@ static void ui_draw_settings(uint32_t *argb, int w, int h)
     static const char *const labels[2][SET_ITEM_COUNT] = {
         { "BGMの音量", "効果音の音量", "自動送り", "自動送りの待ち時間", "スキップする文章",
           "見た文章は速く", "日時表示速く", "画面の拡大", "左スティック", "タッチ操作", "言語",
-          "ボタンの設定", "戻る" },
+          "ボタンの設定", "初期設定に戻す", "戻る" },
         { "BGM Volume", "SE Volume", "Auto Read", "Auto Speed", "Skip", "Seen Text",
-          "Date Display", "Screen", "Left Stick", "Touch Screen", "Language", "Controls", "Back" }
+          "Date Display", "Screen", "Left Stick", "Touch Screen", "Language", "Controls",
+          "Reset to Defaults", "Back" }
     };
     char val[SET_ITEM_COUNT][40];
     int lang = port_get_lang();
@@ -892,12 +897,15 @@ static void ui_draw_settings(uint32_t *argb, int w, int h)
     ui_text(argb, w, h, 32, 24, tr("設定", "Settings"), UI_WHITE);
     ui_rule(argb, w, h, 58);
     for (i = 0; i < SET_ITEM_CONTROLS; i++)
-        ui_row(argb, w, h, 74 + i * 28, labels[lang][i], val[i], i == s_cur, 1);
-    y = 74 + SET_ITEM_CONTROLS * 28;
+        ui_row(argb, w, h, 74 + i * UI_PITCH, labels[lang][i], val[i], i == s_cur, 1);
+    y = 74 + (SET_ITEM_CONTROLS - 1) * UI_PITCH + 28;
     ui_rule(argb, w, h, y + 2);
     ui_row(argb, w, h, y + 14, labels[lang][SET_ITEM_CONTROLS], "", s_cur == SET_ITEM_CONTROLS, 0);
     ui_rule(argb, w, h, y + 44);
-    ui_row(argb, w, h, y + 56, labels[lang][SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
+    ui_row(argb, w, h, y + 56, labels[lang][SET_ITEM_RESET], "", s_cur == SET_ITEM_RESET, 0);
+    ui_row(argb, w, h, y + 56 + UI_PITCH, labels[lang][SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
+    if (s_status_msg[0])            /* no room is left below: at the right of the title */
+        ui_text(argb, w, h, w - 32 - ui_text(NULL, w, h, 0, 24, s_status_msg, UI_WHITE), 24, s_status_msg, UI_WHITE);
 }
 
 static void ui_draw_controls(uint32_t *argb, int w, int h)

@@ -107,14 +107,15 @@ static int          s_pad_skip_held = 0;
 static int          s_skip_latched = 0;
 static int          s_skipbtn_prev = 0;
 static int          s_skip_then = 0;    /* INP_CANCEL / INP_BACKLOG to open once text shows */
-static int          s_bgm_vol = 100;
-static int          s_se_vol = 100;
+/* the values of these settings at the first start are in settings_defaults() */
+static int          s_bgm_vol;
+static int          s_se_vol;
 static int          s_auto_active = 0;
-static int          s_auto_speed_ms = 2000;
-static int          s_force_skip = 0;
-static int          s_scale_mode = 0; /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
-static int          s_stick_pointer = 0; /* the left stick moves the pointer instead of being a d-pad */
-static int          s_touch_on = 1;      /* the touch screen counts */
+static int          s_auto_speed_ms;
+static int          s_force_skip;
+static int          s_scale_mode;       /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
+static int          s_stick_pointer;    /* the left stick moves the pointer instead of being a d-pad */
+static int          s_touch_on;         /* the touch screen counts */
 static int          s_lang = 0;          /* the settings: 0 Japanese, 1 English */
 static BYTE         s_stick_dir[2];     /* the arrow the left and the right stick give now, 0 = none */
 static int          s_pad_bind[PORT_ACT_COUNT];
@@ -975,6 +976,22 @@ BOOL lvns3_ReleaseSemaphore(HANDLE hSemaphore, LONG lReleaseCount, LONG *lpPrevi
     return TRUE;
 }
 
+/* What the settings page can change, as at a start without a file of settings.
+ * Seen text and the date are settings of the original and stand as on its first
+ * run (0x406FA0). The language, the controls and auto read are not among them. */
+static void settings_defaults(void)
+{
+    s_bgm_vol        = 75;      /* 100 is loud */
+    s_se_vol         = 75;
+    s_auto_speed_ms  = 2000;
+    s_force_skip     = 0;
+    g_auto_skip      = 0;
+    g_fast_datetime  = 0;
+    s_scale_mode     = 0;
+    s_stick_pointer  = 0;
+    s_touch_on       = 1;
+}
+
 static void cfg_save(void)
 {
     FILE *f;
@@ -1122,6 +1139,16 @@ int port_get_touch(void) { return s_touch_on; }
 void port_set_touch(int on)
 {
     s_touch_on = on ? 1 : 0;
+    cfg_save();
+}
+
+void port_reset_settings(void)
+{
+    settings_defaults();
+    audio_set_bgm_volume(s_bgm_vol);
+    audio_set_se_volume(s_se_vol);
+    apply_scale_mode();
+    s_dirty_present = 1;
     cfg_save();
 }
 
@@ -2182,8 +2209,7 @@ static void init_buffers_and_globals(void)
     g_se_enabled     = 1;
     g_auto_cursor    = 1;
     g_weather_enable = 1;
-    g_fast_datetime  = 0;   /* 0x406FA0: normal unless the setting says otherwise */
-    g_auto_skip      = 0;
+    settings_defaults();
     g_force_fade     = 0;
 
     g_bg_shown   = 0xFF;

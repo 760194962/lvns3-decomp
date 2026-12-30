@@ -80,6 +80,7 @@ void port_set_pad_bind(int act, int sdl_btn);
 int  port_get_key_bind(int act);
 void port_set_key_bind(int act, int sdl_scancode);
 void port_reset_binds(void);
+void port_reset_settings(void);      /* the values of the settings page, not language or controls */
 
 const char *port_pad_btn_name(int sdl_btn);
 const char *port_key_name(int sdl_scancode);
