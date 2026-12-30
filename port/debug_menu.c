@@ -1,8 +1,11 @@
-/* Built-in Debug / Jump Menu for lvns3-port (PC: F9, Switch: ZL+ZR).
+/* The port's own menus: the settings with the controls (PC: F1, Switch: +) and
+ * the debug / jump menu (PC: F9, Switch: ZL+ZR+Plus).
  *
- * Draws a crisp 2x bitmap-font overlay directly onto the 640x480 ARGB
- * framebuffer without disturbing the game's 8bpp DIBs or palette, and
- * dispatches scenario jumps / FX / staff rolls at the safe VM boundary
+ * Both are drawn onto the 640x480 ARGB frame without touching the game's 8bpp
+ * DIBs or palette. The settings look like a menu of the game: its own font with
+ * the shadow, white for the chosen entry and grey for the rest, over the
+ * darkened picture. The debug menu is a tool and keeps its plain 2x bitmap
+ * font. Jumps, effects and staff rolls are carried out at the safe VM boundary
  * in game_start_menu() (g_script_stop == 2).
  */
 #include "debug_menu.h"
@@ -56,7 +59,8 @@ enum {
 };
 
 #define DBG_ITEM_COUNT      8
-#define SET_ITEM_COUNT      10
+#define SET_ITEM_COUNT      11
+#define SET_ITEM_BACK       10
 #define SET_ITEM_CONTROLS   9
 #define CTRL_ITEM_COUNT     8
 
@@ -74,18 +78,18 @@ static int  s_pending_action = DBG_ACT_NONE;
 static char s_status_msg[64] = "";
 
 static const char *const s_scale_names[3] = {
-    "4:3 FIT (SMOOTH)",
-    "4:3 FIT (SHARP)",
-    "INTEGER (PIXEL)"
+    "4:3 Smooth",
+    "4:3 Sharp",
+    "Whole Pixels"
 };
 
 static const char *const s_act_names[PORT_ACT_COUNT] = {
-    "CONFIRM / OK",
-    "HIDE TEXT / BACK",
-    "GAME MENU",
-    "BACKLOG / LOG",
-    "AUTO-READ",
-    "SKIP (ZR=HOLD)"
+    "OK",
+    "Hide Text, Cancel",
+    "Game Menu",
+    "Backlog",
+    "Auto Read",
+    "Skip On, Off"
 };
 
 typedef struct DbgBookmark {
@@ -297,7 +301,7 @@ int debug_force_skip_enabled(void)    { return port_get_force_skip(); }
  * controls, at the entry that leads there. The debug menu starts at the top. */
 static void menu_close(void)
 {
-    if (s_view == DBG_VIEW_SETTINGS)      s_settings_cur = s_cur;
+    if (s_view == DBG_VIEW_SETTINGS)      s_settings_cur = (s_cur == SET_ITEM_BACK) ? 0 : s_cur;
     else if (s_view == DBG_VIEW_CONTROLS) s_settings_cur = SET_ITEM_CONTROLS;
     s_open = 0;
     s_capturing = 0;
@@ -354,12 +358,12 @@ int debug_menu_capture_pad(int sdl_btn)
     /* Keep menu/navigation buttons reserved so the user cannot lock themselves out */
     if (sdl_btn < 0 || sdl_btn == 4 || sdl_btn == 6 ||
         (sdl_btn >= 11 && sdl_btn <= 14)) { /* BACK, START, DPAD_* */
-        snprintf(s_status_msg, sizeof s_status_msg, "REBIND CANCELLED");
+        snprintf(s_status_msg, sizeof s_status_msg, "Not changed");
         return 1;
     }
     if (s_cur >= 0 && s_cur < PORT_ACT_COUNT) {
         port_set_pad_bind(s_cur, sdl_btn);
-        snprintf(s_status_msg, sizeof s_status_msg, "%s -> PAD:%s",
+        snprintf(s_status_msg, sizeof s_status_msg, "%s: Pad %s",
                  s_act_names[s_cur], port_pad_btn_name(sdl_btn));
     }
     return 1;
@@ -372,12 +376,12 @@ int debug_menu_capture_key(int sdl_scancode)
     s_capturing = 0;
     if (sdl_scancode == 41 || sdl_scancode == 58 || sdl_scancode == 66 ||
         (sdl_scancode >= 79 && sdl_scancode <= 82)) { /* ESC, F1, F9, arrows */
-        snprintf(s_status_msg, sizeof s_status_msg, "REBIND CANCELLED");
+        snprintf(s_status_msg, sizeof s_status_msg, "Not changed");
         return 1;
     }
     if (s_cur >= 0 && s_cur < PORT_ACT_COUNT) {
         port_set_key_bind(s_cur, sdl_scancode);
-        snprintf(s_status_msg, sizeof s_status_msg, "%s -> KEY:%s",
+        snprintf(s_status_msg, sizeof s_status_msg, "%s: %s",
                  s_act_names[s_cur], port_key_name(sdl_scancode));
     }
     return 1;
@@ -438,14 +442,16 @@ static void settings_input(int action)
                 s_cur = 0;
                 s_capturing = 0;
                 s_status_msg[0] = '\0';
+            } else if (s_cur == SET_ITEM_BACK) {
+                menu_close();
             }
         } else if (s_view == DBG_VIEW_CONTROLS) {
             if (s_cur < PORT_ACT_COUNT) {
                 s_capturing = 1;
-                snprintf(s_status_msg, sizeof s_status_msg, "PRESS NEW BUTTON/KEY (+ OR ESC=CANCEL)");
+                s_status_msg[0] = '\0';
             } else if (s_cur == PORT_ACT_COUNT) {
                 port_reset_binds();
-                snprintf(s_status_msg, sizeof s_status_msg, "CONTROLS RESET TO DEFAULTS");
+                snprintf(s_status_msg, sizeof s_status_msg, "Controls reset");
             } else {
                 s_view = DBG_VIEW_SETTINGS;
                 s_cur = SET_ITEM_CONTROLS;
@@ -667,15 +673,231 @@ void debug_menu_draw_auto_badge(uint32_t *argb, int w, int h)
     draw_str_2x(argb, w, h, w - 67, 11, "AUTO", 0xFFFFB8D0u);
 }
 
+/* ---- The settings, drawn like a menu of the game ---- */
+
+#define UI_WHITE 0xFFFFFFFFu
+#define UI_GREY  0xFF969696u
+#define UI_LABEL_X 52
+#define UI_VALUE_X 330
+#define UI_KEY_X   360     /* the controls have longer names */
+#define UI_PAD_X   500
+
+/* Number of the glyph in the game's font, -1 for a space or a character it lacks.
+ * The font starts with A-Z, a-z and 0-9; < and > stand for its two arrowheads. */
+static int ui_glyph(int ch)
+{
+    if (ch >= 'A' && ch <= 'Z') return 1 + ch - 'A';
+    if (ch >= 'a' && ch <= 'z') return 27 + ch - 'a';
+    if (ch >= '0' && ch <= '9') return 53 + ch - '0';
+    switch (ch) {
+    case '(': return 230;
+    case ')': return 231;
+    case '?': return 232;
+    case '!': return 233;
+    case ':': return 234;
+    case '-': return 235;
+    case '.': return 240;
+    case ',': return 241;
+    case '<': return 248;
+    case '>': return 249;
+    }
+    return -1;
+}
+
+/* first and last column of a glyph that has a dot; 0 if it has none */
+static int ui_glyph_span(const BYTE *bits, int *first, int *last)
+{
+    int r, c, lo = 24, hi = -1;
+    for (r = 0; r < 24; r++)
+        for (c = 0; c < 24; c++)
+            if (bits[r * 3 + c / 8] & (0x80 >> (c % 8))) {
+                if (c < lo) lo = c;
+                if (c > hi) hi = c;
+            }
+    *first = lo; *last = hi;
+    return hi >= 0;
+}
+
+/* The game sets every character in a 24-dot cell, which leaves Latin letters far
+ * apart, so here each takes its own width. With argb == NULL nothing is drawn.
+ * Returns the x after the text. As in the game (0x414540) the shadow lies 2 dots
+ * down and to the right, under the text. */
+static int ui_text(uint32_t *argb, int w, int h, int x, int y, const char *s, uint32_t col)
+{
+    const BYTE *font = g_font ? (const BYTE *)mem_lock(g_font) : NULL;
+    if (!font)
+        return x;
+    for (; *s; s++) {
+        int g = ui_glyph((unsigned char)*s);
+        int first, last, r, c, pass;
+        const BYTE *bits;
+        if (g < 0) { x += 10; continue; }
+        bits = font + g * 72;
+        if (!ui_glyph_span(bits, &first, &last)) { x += 10; continue; }
+        for (pass = 0; argb && pass < 2; pass++) {
+            int d = pass ? 0 : 2;
+            for (r = 0; r < 24; r++) {
+                int py = y + r + d;
+                if (py < 0 || py >= h) continue;
+                for (c = first; c <= last; c++) {
+                    int px = x + c - first + d;
+                    if (px < 0 || px >= w) continue;
+                    if (bits[r * 3 + c / 8] & (0x80 >> (c % 8)))
+                        argb[py * w + px] = pass ? col : 0xFF000000u;
+                }
+            }
+        }
+        x += last - first + 4;
+    }
+    mem_unlock(g_font);
+    return x;
+}
+
+/* a white line with its shadow, as in the name entry */
+static void ui_rule(uint32_t *argb, int w, int h, int y)
+{
+    draw_rect_blend(argb, w, h, 18, y + 2, w - 14, y + 4, 0x00000000u, 256);
+    draw_rect_blend(argb, w, h, 16, y, w - 16, y + 2, 0x00FFFFFFu, 256);
+}
+
+/* The game darkens the picture under its menus. Here the story text can still be
+ * on it, so it is blurred as well, or it would show through between the lines. */
+static void ui_backdrop(uint32_t *argb, int w, int h)
+{
+    static uint32_t tmp[LVNS3_WIDTH * LVNS3_HEIGHT];
+    enum { R = 8, N = 2 * R + 1 };
+    int x, y, k, pass;
+
+    if (w != LVNS3_WIDTH || h != LVNS3_HEIGHT) {
+        draw_rect_blend(argb, w, h, 0, 0, w, h, 0x00000000u, 160);
+        return;
+    }
+    for (pass = 0; pass < 2; pass++) {              /* across into tmp, then down and darker */
+        const uint32_t *src = pass ? tmp : argb;
+        uint32_t *dst = pass ? argb : tmp;
+        int len = pass ? h : w, lines = pass ? w : h, step = pass ? w : 1;
+        for (y = 0; y < lines; y++) {
+            const uint32_t *in = src + (pass ? y : y * w);
+            uint32_t *out = dst + (pass ? y : y * w);
+            unsigned sr = 0, sg = 0, sb = 0;
+            for (k = -R; k <= R; k++) {
+                uint32_t p = in[(k < 0 ? 0 : k) * step];
+                sr += (p >> 16) & 0xFF; sg += (p >> 8) & 0xFF; sb += p & 0xFF;
+            }
+            for (x = 0; x < len; x++) {
+                uint32_t add = in[(x + R + 1 < len ? x + R + 1 : len - 1) * step];
+                uint32_t sub = in[(x - R > 0 ? x - R : 0) * step];
+                unsigned cr = sr / N, cg = sg / N, cb = sb / N;
+                if (pass) { cr = cr * 115 >> 8; cg = cg * 115 >> 8; cb = cb * 115 >> 8; }
+                out[x * step] = 0xFF000000u | (cr << 16) | (cg << 8) | cb;
+                sr += ((add >> 16) & 0xFF) - ((sub >> 16) & 0xFF);
+                sg += ((add >> 8) & 0xFF) - ((sub >> 8) & 0xFF);
+                sb += (add & 0xFF) - (sub & 0xFF);
+            }
+        }
+    }
+}
+
+/* One entry: the pointer of the game's menus before the chosen one, and the two
+ * arrowheads around a value that left and right change. */
+static void ui_row(uint32_t *argb, int w, int h, int y, const char *label, const char *value,
+                   int chosen, int adjust)
+{
+    uint32_t col = chosen ? UI_WHITE : UI_GREY;
+    if (chosen)
+        ui_text(argb, w, h, 26, y, ">", col);
+    ui_text(argb, w, h, UI_LABEL_X, y, label, col);
+    if (value && value[0]) {
+        int end = ui_text(argb, w, h, UI_VALUE_X, y, value, col);
+        if (chosen && adjust) {
+            ui_text(argb, w, h, UI_VALUE_X - ui_text(NULL, w, h, 0, y, "<", col) - 2, y, "<", col);
+            ui_text(argb, w, h, end + 2, y, ">", col);
+        }
+    }
+}
+
+static void ui_draw_settings(uint32_t *argb, int w, int h)
+{
+    static const char *const labels[SET_ITEM_COUNT] = {
+        "BGM Volume", "SE Volume", "Auto Speed", "Skip", "Seen Text", "Date Display",
+        "Screen", "Left Stick", "Touch Screen", "Controls", "Back"
+    };
+    char val[SET_ITEM_COUNT][24];
+    int ms = port_auto_speed_ms();
+    int sm = port_get_scale_mode();
+    int i;
+
+    if (sm < 0 || sm > 2) sm = 0;
+    memset(val, 0, sizeof val);
+    snprintf(val[0], sizeof val[0], "%d", port_get_bgm_vol());
+    snprintf(val[1], sizeof val[1], "%d", port_get_se_vol());
+    snprintf(val[2], sizeof val[2], "%d.%d sec", ms / 1000, (ms % 1000) / 100);
+    snprintf(val[3], sizeof val[3], "%s", port_get_force_skip() ? "All Text" : "Seen Only");
+    snprintf(val[4], sizeof val[4], "%s", port_get_auto_skip() ? "Fast" : "Normal");
+    snprintf(val[5], sizeof val[5], "%s", port_get_fast_datetime() ? "Fast" : "Normal");
+    snprintf(val[6], sizeof val[6], "%s", s_scale_names[sm]);
+    snprintf(val[7], sizeof val[7], "%s", port_get_stick_pointer() ? "Pointer" : "D-Pad");
+    snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? "On" : "Off");
+
+    ui_text(argb, w, h, 32, 24, "Port Settings", UI_WHITE);
+    ui_rule(argb, w, h, 58);
+    for (i = 0; i < SET_ITEM_BACK; i++)
+        ui_row(argb, w, h, 74 + i * 28, labels[i], val[i], i == s_cur, i < SET_ITEM_CONTROLS);
+    ui_rule(argb, w, h, 366);
+    ui_row(argb, w, h, 382, labels[SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
+}
+
+static void ui_draw_controls(uint32_t *argb, int w, int h)
+{
+    int i;
+
+    ui_text(argb, w, h, 32, 24, "Controls", UI_WHITE);
+    ui_rule(argb, w, h, 58);
+    for (i = 0; i < PORT_ACT_COUNT; i++) {
+        int y = 74 + i * 28;
+        int chosen = i == s_cur;
+        uint32_t col = chosen ? UI_WHITE : UI_GREY;
+        ui_row(argb, w, h, y, s_act_names[i], "", chosen, 0);
+        if (s_capturing && chosen) {
+#ifdef __SWITCH__
+            ui_text(argb, w, h, UI_KEY_X, y, "Press one now", col);
+#else
+            ui_text(argb, w, h, UI_KEY_X, y, "Press one now", col);
+#endif
+        } else {
+#ifdef __SWITCH__
+            ui_text(argb, w, h, UI_KEY_X, y, port_pad_btn_name(port_get_pad_bind(i)), col);
+#else
+            char pad[24];
+            snprintf(pad, sizeof pad, "Pad %s", port_pad_btn_name(port_get_pad_bind(i)));
+            ui_text(argb, w, h, UI_KEY_X, y, port_key_name(port_get_key_bind(i)), col);
+            ui_text(argb, w, h, UI_PAD_X, y, pad, col);
+#endif
+        }
+    }
+    ui_rule(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 12);
+    ui_row(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 28, "Reset to Defaults", "", s_cur == PORT_ACT_COUNT, 0);
+    ui_row(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 56, "Back", "", s_cur == PORT_ACT_COUNT + 1, 0);
+    if (s_status_msg[0])
+        ui_text(argb, w, h, UI_LABEL_X, 74 + PORT_ACT_COUNT * 28 + 100, s_status_msg, UI_WHITE);
+}
+
 void debug_menu_draw(uint32_t *argb, int w, int h)
 {
     char hdr[80];
     char scn_desc[48];
-    char lines[SET_ITEM_COUNT][80];     /* the longest of the three lists */
-    int count, i;
+    char lines[DBG_ITEM_COUNT][80];
+    int i;
 
     if (!s_open || !argb)
         return;
+
+    if (s_view != DBG_VIEW_DEBUG) {
+        ui_backdrop(argb, w, h);
+        if (s_view == DBG_VIEW_SETTINGS) ui_draw_settings(argb, w, h);
+        else                             ui_draw_controls(argb, w, h);
+        return;
+    }
 
     /* Translucent dark backdrop + crisp border */
     draw_rect_blend(argb, w, h, 24, 24, w - 24, h - 24, 0x00101828u, 228);
@@ -683,82 +905,6 @@ void debug_menu_draw(uint32_t *argb, int w, int h)
     draw_rect_blend(argb, w, h, 24, h - 26, w - 24, h - 24, 0x0066CCFFu, 256);
     draw_rect_blend(argb, w, h, 24, 24, 26, h - 24, 0x0066CCFFu, 256);
     draw_rect_blend(argb, w, h, w - 26, 24, w - 24, h - 24, 0x0066CCFFu, 256);
-
-    if (s_view == DBG_VIEW_SETTINGS) {
-        int ms = port_auto_speed_ms();
-        int sm = port_get_scale_mode();
-        if (sm < 0 || sm > 2) sm = 0;
-
-        draw_str_2x(argb, w, h, 40, 36, "PORT SETTINGS (+ / F1)", 0xFF66DDFFu);
-        snprintf(hdr, sizeof hdr, "BGM:%3d%%  SE:%3d%%  AUTO:%s (%d.%dS)",
-                 port_get_bgm_vol(), port_get_se_vol(),
-                 port_auto_is_active() ? "ON" : "OFF", ms / 1000, (ms % 1000) / 100);
-        draw_str_2x(argb, w, h, 40, 58, hdr, 0xFFCCCCCCu);
-
-        snprintf(lines[0], sizeof lines[0], "BGM VOLUME  : <%3d%%>", port_get_bgm_vol());
-        snprintf(lines[1], sizeof lines[1], "SE VOLUME   : <%3d%%>", port_get_se_vol());
-        snprintf(lines[2], sizeof lines[2], "AUTO SPEED  : <%d.%d SEC>", ms / 1000, (ms % 1000) / 100);
-        snprintf(lines[3], sizeof lines[3], "SKIP MODE   : <%s>", port_get_force_skip() ? "ALL (UNREAD OK)" : "SEEN ONLY");
-        snprintf(lines[4], sizeof lines[4], "SEEN TEXT   : <%s>", port_get_auto_skip() ? "FAST" : "NORMAL");
-        snprintf(lines[5], sizeof lines[5], "DATE/TIME   : <%s>", port_get_fast_datetime() ? "FAST" : "NORMAL");
-        snprintf(lines[6], sizeof lines[6], "SCALE MODE  : <%s>", s_scale_names[sm]);
-        snprintf(lines[7], sizeof lines[7], "LEFT STICK  : <%s>", port_get_stick_pointer() ? "POINTER" : "D-PAD");
-        snprintf(lines[8], sizeof lines[8], "TOUCH SCREEN: <%s>", port_get_touch() ? "ON" : "OFF");
-        snprintf(lines[9], sizeof lines[9], "CONTROLS    : [CONFIGURE]");
-        count = SET_ITEM_COUNT;
-
-        for (i = 0; i < count; i++) {
-            int y = 96 + i * 32;
-            if (i == s_cur) {
-                draw_rect_blend(argb, w, h, 34, y - 4, w - 34, y + 18, 0x00225588u, 220);
-                draw_str_2x(argb, w, h, 40, y, ">", 0xFFFFFF66u);
-            }
-            draw_str_2x(argb, w, h, 56, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
-        }
-        if (s_status_msg[0])
-            draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
-        draw_str_2x(argb, w, h, 40, h - 48, "UP/DOWN:SEL LEFT/RIGHT:ADJ OK:GO B/+:CLOSE", 0xFF88AABBu);
-        return;
-    }
-
-    if (s_view == DBG_VIEW_CONTROLS) {
-        draw_str_2x(argb, w, h, 40, 36, "CONTROLS CONFIG", 0xFF66DDFFu);
-        draw_str_2x(argb, w, h, 40, 58,
-                    s_capturing ? "PRESS BUTTON OR KEY (+ / ESC=CANCEL)" : "PRESS A/ENTER TO REBIND SELECTED ACTION",
-                    s_capturing ? 0xFFFFDD66u : 0xFFCCCCCCu);
-
-        for (i = 0; i < PORT_ACT_COUNT; i++) {
-            if (s_capturing && i == s_cur) {
-                snprintf(lines[i], sizeof lines[i], "%-16s : [PRESS INPUT...]", s_act_names[i]);
-            } else {
-#ifdef __SWITCH__
-                snprintf(lines[i], sizeof lines[i], "%-16s : [PAD: %-4s]",
-                         s_act_names[i], port_pad_btn_name(port_get_pad_bind(i)));
-#else
-                snprintf(lines[i], sizeof lines[i], "%-16s : [%-6s / PAD:%-3s]",
-                         s_act_names[i], port_key_name(port_get_key_bind(i)),
-                         port_pad_btn_name(port_get_pad_bind(i)));
-#endif
-            }
-        }
-        snprintf(lines[6], sizeof lines[6], "RESET DEFAULTS   : [PRESS OK]");
-        snprintf(lines[7], sizeof lines[7], "BACK TO SETTINGS");
-        count = CTRL_ITEM_COUNT;
-
-        for (i = 0; i < count; i++) {
-            int y = 90 + i * 30;
-            if (i == s_cur) {
-                uint32_t bgcol = s_capturing ? 0x00663355u : 0x00225588u;
-                draw_rect_blend(argb, w, h, 34, y - 4, w - 34, y + 18, bgcol, 220);
-                draw_str_2x(argb, w, h, 40, y, ">", 0xFFFFFF66u);
-            }
-            draw_str_2x(argb, w, h, 56, y, lines[i], (i == s_cur) ? 0xFFFFFFFFu : 0xFFAAAAAAu);
-        }
-        if (s_status_msg[0])
-            draw_str_2x(argb, w, h, 40, h - 72, s_status_msg, 0xFFFFCC44u);
-        draw_str_2x(argb, w, h, 40, h - 48, "OK:REBIND  B:BACK  + OR F1:CLOSE", 0xFF88AABBu);
-        return;
-    }
 
     draw_str_2x(argb, w, h, 40, 36, "LVNS3 DEBUG MENU (F9 / ZL+ZR+PLUS)", 0xFF66DDFFu);
 

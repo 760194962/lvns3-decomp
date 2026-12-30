@@ -797,8 +797,19 @@ int lvns3_StretchDIBits(HDC hdc, int xDest, int yDest, int DestWidth, int DestHe
             }
         }
     }
-    if (debug_menu_is_open())
+    if (debug_menu_is_open()) {
+        /* only a part was written above and the rest still has the menu on it: the
+         * menu changes the picture under it, so it needs the whole frame without it */
+        uint32_t plain[256];
+        for (i = 0; i < 256; i++) {
+            PALETTEENTRY pe = s_hw_pal[i];
+            plain[i] = 0xFF000000u | ((uint32_t)pe.peRed << 16) |
+                       ((uint32_t)pe.peGreen << 8) | (uint32_t)pe.peBlue;
+        }
+        for (i = 0; i < LVNS3_WIDTH * LVNS3_HEIGHT; i++)
+            s_argb[i] = plain[s_vram_idx[i]];
         debug_menu_draw(s_argb, LVNS3_WIDTH, LVNS3_HEIGHT);
+    }
 
     if (s_show_sw_cursor && s_cursor_visible)
         draw_sw_cursor(g_mouse_x, g_mouse_y);
