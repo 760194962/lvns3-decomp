@@ -490,6 +490,7 @@ static void init_default_binds(void)
     s_pad_bind[PORT_ACT_BACKLOG] = SDL_CONTROLLER_BUTTON_Y;
 #endif
     s_pad_bind[PORT_ACT_AUTO]    = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;  /* L */
+    s_pad_bind[PORT_ACT_HOLD]    = PORT_PAD_ZR;
     s_pad_bind[PORT_ACT_SKIP]    = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER; /* R */
 
     s_key_bind[PORT_ACT_OK]      = SDL_SCANCODE_Z;
@@ -497,7 +498,8 @@ static void init_default_binds(void)
     s_key_bind[PORT_ACT_MENU]    = SDL_SCANCODE_X;
     s_key_bind[PORT_ACT_BACKLOG] = SDL_SCANCODE_B;
     s_key_bind[PORT_ACT_AUTO]    = SDL_SCANCODE_A;
-    s_key_bind[PORT_ACT_SKIP]    = SDL_SCANCODE_LCTRL;
+    s_key_bind[PORT_ACT_HOLD]    = SDL_SCANCODE_LCTRL;
+    s_key_bind[PORT_ACT_SKIP]    = SDL_SCANCODE_TAB;
     s_binds_inited = 1;
 }
 
@@ -1005,12 +1007,12 @@ static void cfg_save(void)
             (unsigned)g_weather_enable, (unsigned)g_fast_datetime);
     fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\nstick_pointer=%d\ntouch=%d\nlang=%d\n",
             s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode, s_stick_pointer, s_touch_on, s_lang);
-    fprintf(f, "pad_bind=%d,%d,%d,%d,%d,%d\n",
+    fprintf(f, "pad_bind=%d,%d,%d,%d,%d,%d,%d\n",
             s_pad_bind[0], s_pad_bind[1], s_pad_bind[2],
-            s_pad_bind[3], s_pad_bind[4], s_pad_bind[5]);
-    fprintf(f, "key_bind=%d,%d,%d,%d,%d,%d\n",
+            s_pad_bind[3], s_pad_bind[4], s_pad_bind[5], s_pad_bind[6]);
+    fprintf(f, "key_bind=%d,%d,%d,%d,%d,%d,%d\n",
             s_key_bind[0], s_key_bind[1], s_key_bind[2],
-            s_key_bind[3], s_key_bind[4], s_key_bind[5]);
+            s_key_bind[3], s_key_bind[4], s_key_bind[5], s_key_bind[6]);
     fclose(f);
 }
 
@@ -1025,7 +1027,7 @@ static void cfg_load(void)
     while (fgets(line, sizeof line, f)) {
         unsigned v = 0;
         int iv = 0;
-        int b0, b1, b2, b3, b4, b5;
+        int b0, b1, b2, b3, b4, b5, b6, n;
         if (sscanf(line, "font=%u", &v) == 1)             g_font_choice = v;
         else if (sscanf(line, "cd=%u", &v) == 1)          g_cd_present = (WORD)v;
         else if (sscanf(line, "se=%u", &v) == 1)          g_se_enabled = (WORD)v;
@@ -1041,15 +1043,21 @@ static void cfg_load(void)
         else if (sscanf(line, "stick_pointer=%d", &iv) == 1) s_stick_pointer = iv ? 1 : 0;
         else if (sscanf(line, "touch=%d", &iv) == 1) s_touch_on = iv ? 1 : 0;
         else if (sscanf(line, "lang=%d", &iv) == 1) s_lang = iv ? 1 : 0;
-        else if (sscanf(line, "pad_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
-            int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
-            for (i = 0; i < 6; i++) {
-                if (arr[i] >= 0 && arr[i] < SDL_CONTROLLER_BUTTON_MAX)
+        /* Files from before holding to skip could be bound have six numbers. The
+         * sixth was the pad's button that turns skipping on and off, but the key
+         * that skips while held; the other of the two keeps its default. */
+        else if ((n = sscanf(line, "pad_bind=%d,%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5, &b6)) >= 6) {
+            int arr[7] = { b0, b1, b2, b3, b4, b5, b6 }, i;
+            if (n == 6) { arr[PORT_ACT_SKIP] = b5; arr[PORT_ACT_HOLD] = -1; }
+            for (i = 0; i < 7; i++) {
+                if ((arr[i] >= 0 && arr[i] < SDL_CONTROLLER_BUTTON_MAX) ||
+                    arr[i] == PORT_PAD_ZR || arr[i] == PORT_PAD_ZL)
                     s_pad_bind[i] = arr[i];
             }
-        } else if (sscanf(line, "key_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
-            int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
-            for (i = 0; i < 6; i++) {
+        } else if ((n = sscanf(line, "key_bind=%d,%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5, &b6)) >= 6) {
+            int arr[7] = { b0, b1, b2, b3, b4, b5, b6 }, i;
+            if (n == 6) arr[PORT_ACT_SKIP] = (b5 == SDL_SCANCODE_TAB) ? SDL_SCANCODE_LCTRL : -1;
+            for (i = 0; i < 7; i++) {
                 if (arr[i] > 0 && arr[i] < SDL_NUM_SCANCODES)
                     s_key_bind[i] = arr[i];
             }
@@ -1207,6 +1215,8 @@ void port_reset_binds(void)
 
 const char *port_pad_btn_name(int b)
 {
+    if (b == PORT_PAD_ZR) return "ZR";
+    if (b == PORT_PAD_ZL) return "ZL";
 #ifdef __SWITCH__
     switch (b) {
     case SDL_CONTROLLER_BUTTON_B:             return "A";
@@ -1334,6 +1344,20 @@ static void port_skip_stop(void)
 /* Skip toggle (R / Tab), built on menu 40030 (WndProc, src/win32.c) "skip to
  * the next choice": if (g_game_mode == 4 && g_can_skip == 1) g_skip = 1;
  * A second press stops it. */
+/* Whether the button of the pad bound to something is down. A trigger does not
+ * count while the other one is down too: both with Plus open the debug menu. */
+static int pad_down(int code)
+{
+    if (!s_pad)
+        return 0;
+    if (code == PORT_PAD_ZR || code == PORT_PAD_ZL) {
+        int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+        int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
+        return code == PORT_PAD_ZR ? (zr && !zl) : (zl && !zr);
+    }
+    return SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)code) ? 1 : 0;
+}
+
 static void port_toggle_skip(void)
 {
     if (s_skip_latched && g_skip == 1) {
@@ -1458,8 +1482,8 @@ static void poll_keys_and_pad(void)
                 cur |= INP_CANCEL;
             if (ks[s_key_bind[PORT_ACT_BACKLOG]]) cur |= INP_BACKLOG;
             btn = (BYTE)(((cur & (INP_OK | INP_SPACE)) ? INP_SPACE : 0) | (cur & INP_BACKLOG));
-            s_ctrl_held = (ks[s_key_bind[PORT_ACT_SKIP]] ||
-                           (s_key_bind[PORT_ACT_SKIP] == SDL_SCANCODE_LCTRL && ks[SDL_SCANCODE_RCTRL])) ? 1 : 0;
+            s_ctrl_held = (ks[s_key_bind[PORT_ACT_HOLD]] ||
+                           (s_key_bind[PORT_ACT_HOLD] == SDL_SCANCODE_LCTRL && ks[SDL_SCANCODE_RCTRL])) ? 1 : 0;
         }
         if (s_pad) {
             DWORD now = lvns3_GetTickCount();
@@ -1484,38 +1508,34 @@ static void poll_keys_and_pad(void)
                 }
                 s_dpad_prev = dpad;
             }
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_OK])) {
+            if (pad_down(s_pad_bind[PORT_ACT_OK])) {
                 cur |= INP_OK;
                 btn |= INP_OK;
             }
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_HIDE])) {
+            if (pad_down(s_pad_bind[PORT_ACT_HIDE])) {
                 cur |= g_port_in_dialogue ? INP_SPACE : INP_CANCEL;
                 btn |= INP_SPACE;
                 hide_now = 1;
             }
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_MENU])) {
+            if (pad_down(s_pad_bind[PORT_ACT_MENU])) {
                 cur |= INP_CANCEL;
                 btn |= INP_CANCEL;
             }
-            if (SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_BACKLOG])) {
+            if (pad_down(s_pad_bind[PORT_ACT_BACKLOG])) {
                 cur |= INP_BACKLOG;
                 btn |= INP_BACKLOG;
             }
 
             /* the bound button (R) toggles skipping */
             {
-                int btn = SDL_GameControllerGetButton(s_pad, (SDL_GameControllerButton)s_pad_bind[PORT_ACT_SKIP]) ? 1 : 0;
+                int btn = pad_down(s_pad_bind[PORT_ACT_SKIP]);
                 if (btn && !s_skipbtn_prev)
                     port_toggle_skip();
                 s_skipbtn_prev = btn;
             }
 
-            /* ZR held skips (not with ZL, so ZL+ZR+Plus stays free) */
-            {
-                int zr = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
-                int zl = SDL_GameControllerGetAxis(s_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
-                s_pad_skip_held = zr && !zl;
-            }
+            /* the bound button (ZR) skips while held */
+            s_pad_skip_held = pad_down(s_pad_bind[PORT_ACT_HOLD]);
 
             if (s_stick_pointer && (abs(lx) > 6000 || abs(ly) > 6000) && now - s_last_stick_ms >= 16) {
                 int nx = (int)g_mouse_x + (abs(lx) > 6000 ? lx / 4500 : 0);
@@ -1814,7 +1834,7 @@ void pump_messages(void)
                 } else if (ev.key.keysym.sym == SDLK_F11 ||
                     (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))
                     toggle_fullscreen();
-                else if (ev.key.keysym.sym == SDLK_TAB)
+                else if ((int)ev.key.keysym.scancode == s_key_bind[PORT_ACT_SKIP])
                     port_toggle_skip();
                 else if (ev.key.keysym.sym == SDLK_F2) {
                     port_set_auto_skip(!port_get_auto_skip());
@@ -1880,6 +1900,27 @@ void pump_messages(void)
 #ifdef __SWITCH__
         touch_poll();
 #endif
+        /* The triggers send no button events. One going down counts as a press
+         * where the buttons do above: for a binding being chosen and for auto read. */
+        if (s_pad) {
+            static int s_trig_prev[2];
+            int t;
+            for (t = 0; t < 2; t++) {
+                int code = t ? PORT_PAD_ZL : PORT_PAD_ZR;
+                int down = SDL_GameControllerGetAxis(s_pad, t ? SDL_CONTROLLER_AXIS_TRIGGERLEFT
+                                                               : SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+                if (down && !s_trig_prev[t]) {
+                    if (debug_menu_is_capturing()) {
+                        debug_menu_capture_pad(code);
+                        s_dirty_present = 1;
+                    } else if (!debug_menu_is_open() && code == s_pad_bind[PORT_ACT_AUTO] && g_game_mode == 4) {
+                        s_auto_active = !s_auto_active;
+                        s_dirty_present = 1;
+                    }
+                }
+                s_trig_prev[t] = down;
+            }
+        }
     }
 
     /* 80 ms periodic weather tick, ahead of the rest like the original's messages

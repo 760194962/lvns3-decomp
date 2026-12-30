@@ -64,7 +64,7 @@ enum {                      /* the entries of the settings, from the top */
     SET_ITEM_SEEN, SET_ITEM_DATE, SET_ITEM_SCALE, SET_ITEM_STICK, SET_ITEM_TOUCH,
     SET_ITEM_LANG, SET_ITEM_CONTROLS, SET_ITEM_RESET, SET_ITEM_BACK, SET_ITEM_COUNT
 };
-#define CTRL_ITEM_COUNT     8
+#define CTRL_ITEM_COUNT     (PORT_ACT_COUNT + 2)
 
 static int  s_open           = 0;
 static int  s_view           = DBG_VIEW_DEBUG;
@@ -92,8 +92,9 @@ static const char *const s_scale_names[2][3] = {
 };
 
 static const char *const s_act_names[2][PORT_ACT_COUNT] = {
-    { "決定", "文字を消す、キャンセル", "メニュー", "履歴", "自動送り", "スキップ" },
-    { "OK", "Hide Text, Cancel", "Game Menu", "Backlog", "Auto Read", "Skip On, Off" }
+    { "決定", "文字を消す、キャンセル", "メニュー", "履歴", "自動送り", "押している間早送り",
+      "スキップ切り替え" },
+    { "OK", "Hide Text, Cancel", "Game Menu", "Backlog", "Auto Read", "Hold Skip", "Skip On, Off" }
 };
 
 typedef struct DbgBookmark {
@@ -694,12 +695,12 @@ static const struct { const char *chars; int first; } s_ui_runs[] = {
     { "ー", 235 }, { "。、", 238 }
 };
 static const char s_ui_kanji[] =
-    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言見待時自動送間拡大";
+    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言見待時自動送間拡大早切替";
 static const short s_ui_kanji_no[] = {
     290, 1231, 1822, 1350, 1612, 819, 400, 385, 2195, 1449, 1877, 550, 1717, 1932, 1197,
     871, 1596, 1218, 1740, 1886, 1873, 1031, 418, 2069, 1311, 1292, 1784, 904, 1116, 1022,
     1416, 944, 2023, 810, 736, 1187, 2164, 2221, 367, 1147, 551, 2081, 1948, 841, 781,
-    765, 1476, 1026, 1033, 1700, 1431, 522, 455, 1489
+    765, 1476, 1026, 1033, 1700, 1431, 522, 455, 1489, 1417, 1345, 1480
 };
 
 /* the next character of a UTF-8 text */

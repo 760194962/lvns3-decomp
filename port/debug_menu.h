@@ -9,9 +9,14 @@ enum {
     PORT_ACT_MENU,
     PORT_ACT_BACKLOG,
     PORT_ACT_AUTO,
-    PORT_ACT_SKIP,
+    PORT_ACT_HOLD,      /* skips while held */
+    PORT_ACT_SKIP,      /* turns skipping on and off */
     PORT_ACT_COUNT
 };
+
+/* The two triggers are axes of the pad; as bindings they have button codes of their own. */
+#define PORT_PAD_ZR 64
+#define PORT_PAD_ZL 65
 
 /* Returns 1 if any port overlay (Settings / Controls / Debug) is open. */
 int  debug_menu_is_open(void);
