@@ -59,10 +59,11 @@ enum {
 };
 
 #define DBG_ITEM_COUNT      8
-#define SET_ITEM_COUNT      12
-#define SET_ITEM_BACK       11
-#define SET_ITEM_CONTROLS   10
-#define SET_ITEM_LANG       9
+enum {                      /* the entries of the settings, from the top */
+    SET_ITEM_BGM, SET_ITEM_SE, SET_ITEM_AUTO, SET_ITEM_AUTO_MS, SET_ITEM_SKIP,
+    SET_ITEM_SEEN, SET_ITEM_DATE, SET_ITEM_SCALE, SET_ITEM_STICK, SET_ITEM_TOUCH,
+    SET_ITEM_LANG, SET_ITEM_CONTROLS, SET_ITEM_BACK, SET_ITEM_COUNT
+};
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
@@ -390,6 +391,23 @@ int debug_menu_capture_key(int sdl_scancode)
     return 1;
 }
 
+/* the chosen entry of the settings, if it has just two values, takes the other */
+static void settings_toggle(void)
+{
+    switch (s_cur) {
+    case SET_ITEM_AUTO:     /* not kept: off at every start, and only while a story runs */
+        if (g_game_mode == 4)
+            port_auto_set_active(!port_auto_is_active());
+        break;
+    case SET_ITEM_SKIP:  port_set_force_skip(!port_get_force_skip()); break;
+    case SET_ITEM_SEEN:  port_set_auto_skip(!port_get_auto_skip()); break;
+    case SET_ITEM_DATE:  port_set_fast_datetime(!port_get_fast_datetime()); break;
+    case SET_ITEM_STICK: port_set_stick_pointer(!port_get_stick_pointer()); break;
+    case SET_ITEM_TOUCH: port_set_touch(!port_get_touch()); break;
+    case SET_ITEM_LANG:  port_set_lang(!port_get_lang()); break;
+    }
+}
+
 static void settings_input(int action)
 {
     int n = current_item_count();
@@ -402,48 +420,26 @@ static void settings_input(int action)
     case 7: {
         int step = (action == 2) ? -1 : (action == 3) ? 1 : (action == 6) ? -4 : 4;
         if (s_view == DBG_VIEW_SETTINGS) {
-            if (s_cur == 0) {
+            if (s_cur == SET_ITEM_BGM) {
                 port_set_bgm_vol(port_get_bgm_vol() + step * 5);
-            } else if (s_cur == 1) {
+            } else if (s_cur == SET_ITEM_SE) {
                 port_set_se_vol(port_get_se_vol() + step * 5);
-            } else if (s_cur == 2) {
+            } else if (s_cur == SET_ITEM_AUTO_MS) {
                 int ms = port_auto_speed_ms() + ((action == 2 || action == 6) ? -500 : 500);
                 port_auto_set_speed_ms(ms);
-            } else if (s_cur == 3) {
-                port_set_force_skip(!port_get_force_skip());
-            } else if (s_cur == 4) {
-                port_set_auto_skip(!port_get_auto_skip());
-            } else if (s_cur == 5) {
-                port_set_fast_datetime(!port_get_fast_datetime());
-            } else if (s_cur == 6) {
+            } else if (s_cur == SET_ITEM_SCALE) {
                 int m = (port_get_scale_mode() + (step > 0 ? 1 : 2)) % 3;
                 port_set_scale_mode(m);
-            } else if (s_cur == 7) {
-                port_set_stick_pointer(!port_get_stick_pointer());
-            } else if (s_cur == 8) {
-                port_set_touch(!port_get_touch());
-            } else if (s_cur == SET_ITEM_LANG) {
-                port_set_lang(!port_get_lang());
+            } else {
+                settings_toggle();
             }
         }
         break;
     }
     case 4:
         if (s_view == DBG_VIEW_SETTINGS) {
-            if (s_cur == 3) {
-                port_set_force_skip(!port_get_force_skip());
-            } else if (s_cur == 4) {
-                port_set_auto_skip(!port_get_auto_skip());
-            } else if (s_cur == 5) {
-                port_set_fast_datetime(!port_get_fast_datetime());
-            } else if (s_cur == 6) {
+            if (s_cur == SET_ITEM_SCALE) {
                 port_set_scale_mode((port_get_scale_mode() + 1) % 3);
-            } else if (s_cur == 7) {
-                port_set_stick_pointer(!port_get_stick_pointer());
-            } else if (s_cur == 8) {
-                port_set_touch(!port_get_touch());
-            } else if (s_cur == SET_ITEM_LANG) {
-                port_set_lang(!port_get_lang());
             } else if (s_cur == SET_ITEM_CONTROLS) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
@@ -451,6 +447,8 @@ static void settings_input(int action)
                 s_status_msg[0] = '\0';
             } else if (s_cur == SET_ITEM_BACK) {
                 menu_close();
+            } else {
+                settings_toggle();
             }
         } else if (s_view == DBG_VIEW_CONTROLS) {
             if (s_cur < PORT_ACT_COUNT) {
@@ -864,36 +862,42 @@ static void ui_row(uint32_t *argb, int w, int h, int y, const char *label, const
 static void ui_draw_settings(uint32_t *argb, int w, int h)
 {
     static const char *const labels[2][SET_ITEM_COUNT] = {
-        { "BGMの音量", "効果音の音量", "自動送りの待ち時間", "スキップ", "見た文章は速く", "日時表示速く",
-          "画面の拡大", "左スティック", "タッチ操作", "言語", "ボタンの設定", "戻る" },
-        { "BGM Volume", "SE Volume", "Auto Speed", "Skip", "Seen Text", "Date Display",
-          "Screen", "Left Stick", "Touch Screen", "Language", "Controls", "Back" }
+        { "BGMの音量", "効果音の音量", "自動送り", "自動送りの待ち時間", "スキップする文章",
+          "見た文章は速く", "日時表示速く", "画面の拡大", "左スティック", "タッチ操作", "言語",
+          "ボタンの設定", "戻る" },
+        { "BGM Volume", "SE Volume", "Auto Read", "Auto Speed", "Skip", "Seen Text",
+          "Date Display", "Screen", "Left Stick", "Touch Screen", "Language", "Controls", "Back" }
     };
     char val[SET_ITEM_COUNT][40];
     int lang = port_get_lang();
     int ms = port_auto_speed_ms();
     int sm = port_get_scale_mode();
-    int i;
+    int i, y;
 
     if (sm < 0 || sm > 2) sm = 0;
     memset(val, 0, sizeof val);
-    snprintf(val[0], sizeof val[0], "%d", port_get_bgm_vol());
-    snprintf(val[1], sizeof val[1], "%d", port_get_se_vol());
-    snprintf(val[2], sizeof val[2], "%d.%d%s", ms / 1000, (ms % 1000) / 100, tr("秒", " sec"));
-    snprintf(val[3], sizeof val[3], "%s", port_get_force_skip() ? tr("すべて", "All Text") : tr("既読のみ", "Seen Only"));
-    snprintf(val[4], sizeof val[4], "%s", port_get_auto_skip() ? tr("する", "Fast") : tr("しない", "Normal"));
-    snprintf(val[5], sizeof val[5], "%s", port_get_fast_datetime() ? tr("する", "Fast") : tr("しない", "Normal"));
-    snprintf(val[6], sizeof val[6], "%s", s_scale_names[lang][sm]);
-    snprintf(val[7], sizeof val[7], "%s", port_get_stick_pointer() ? tr("ポインター", "Pointer") : tr("十字キー", "D-Pad"));
-    snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? tr("する", "On") : tr("しない", "Off"));
+    snprintf(val[SET_ITEM_BGM], sizeof val[0], "%d", port_get_bgm_vol());
+    snprintf(val[SET_ITEM_SE], sizeof val[0], "%d", port_get_se_vol());
+    snprintf(val[SET_ITEM_AUTO], sizeof val[0], "%s", port_auto_is_active() ? tr("する", "On") : tr("しない", "Off"));
+    snprintf(val[SET_ITEM_AUTO_MS], sizeof val[0], "%d.%d%s", ms / 1000, (ms % 1000) / 100, tr("秒", " sec"));
+    snprintf(val[SET_ITEM_SKIP], sizeof val[0], "%s", port_get_force_skip() ? tr("すべて", "All Text") : tr("見た文章だけ", "Seen Only"));
+    snprintf(val[SET_ITEM_SEEN], sizeof val[0], "%s", port_get_auto_skip() ? tr("する", "Fast") : tr("しない", "Normal"));
+    snprintf(val[SET_ITEM_DATE], sizeof val[0], "%s", port_get_fast_datetime() ? tr("する", "Fast") : tr("しない", "Normal"));
+    snprintf(val[SET_ITEM_SCALE], sizeof val[0], "%s", s_scale_names[lang][sm]);
+    snprintf(val[SET_ITEM_STICK], sizeof val[0], "%s", port_get_stick_pointer() ? tr("ポインター", "Pointer") : tr("十字キー", "D-Pad"));
+    snprintf(val[SET_ITEM_TOUCH], sizeof val[0], "%s", port_get_touch() ? tr("する", "On") : tr("しない", "Off"));
     snprintf(val[SET_ITEM_LANG], sizeof val[0], "%s", tr("日本語", "English"));
 
+    /* the values, then under a line each the way into the controls and the way out */
     ui_text(argb, w, h, 32, 24, tr("設定", "Settings"), UI_WHITE);
     ui_rule(argb, w, h, 58);
-    for (i = 0; i < SET_ITEM_BACK; i++)
-        ui_row(argb, w, h, 74 + i * 28, labels[lang][i], val[i], i == s_cur, i < SET_ITEM_CONTROLS);
-    ui_rule(argb, w, h, 74 + SET_ITEM_BACK * 28 + 12);
-    ui_row(argb, w, h, 74 + SET_ITEM_BACK * 28 + 28, labels[lang][SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
+    for (i = 0; i < SET_ITEM_CONTROLS; i++)
+        ui_row(argb, w, h, 74 + i * 28, labels[lang][i], val[i], i == s_cur, 1);
+    y = 74 + SET_ITEM_CONTROLS * 28;
+    ui_rule(argb, w, h, y + 2);
+    ui_row(argb, w, h, y + 14, labels[lang][SET_ITEM_CONTROLS], "", s_cur == SET_ITEM_CONTROLS, 0);
+    ui_rule(argb, w, h, y + 44);
+    ui_row(argb, w, h, y + 56, labels[lang][SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
 }
 
 static void ui_draw_controls(uint32_t *argb, int w, int h)
