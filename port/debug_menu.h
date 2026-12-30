@@ -75,6 +75,8 @@ int  port_get_stick_pointer(void);
 void port_set_stick_pointer(int on);
 int  port_get_touch(void);
 void port_set_touch(int on);
+int  port_get_lang(void);            /* of the settings: 0 Japanese, 1 English */
+void port_set_lang(int en);
 
 int  port_get_pad_bind(int act);
 void port_set_pad_bind(int act, int sdl_btn);

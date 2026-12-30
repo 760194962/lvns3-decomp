@@ -115,6 +115,7 @@ static int          s_force_skip = 0;
 static int          s_scale_mode = 0; /* 0=4:3 smooth, 1=4:3 sharp, 2=integer pixel */
 static int          s_stick_pointer = 0; /* the left stick moves the pointer instead of being a d-pad */
 static int          s_touch_on = 1;      /* the touch screen counts */
+static int          s_lang = 0;          /* the settings: 0 Japanese, 1 English */
 static BYTE         s_stick_dir[2];     /* the arrow the left and the right stick give now, 0 = none */
 static int          s_pad_bind[PORT_ACT_COUNT];
 static int          s_key_bind[PORT_ACT_COUNT];
@@ -985,8 +986,8 @@ static void cfg_save(void)
             (unsigned)g_font_choice, (unsigned)g_cd_present, (unsigned)g_se_enabled,
             (unsigned)g_auto_skip, (unsigned)g_auto_cursor,
             (unsigned)g_weather_enable, (unsigned)g_fast_datetime);
-    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\nstick_pointer=%d\ntouch=%d\n",
-            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode, s_stick_pointer, s_touch_on);
+    fprintf(f, "bgm_vol=%d\nse_vol=%d\nauto_ms=%d\nforce_skip=%d\nscale_mode=%d\nstick_pointer=%d\ntouch=%d\nlang=%d\n",
+            s_bgm_vol, s_se_vol, s_auto_speed_ms, s_force_skip, s_scale_mode, s_stick_pointer, s_touch_on, s_lang);
     fprintf(f, "pad_bind=%d,%d,%d,%d,%d,%d\n",
             s_pad_bind[0], s_pad_bind[1], s_pad_bind[2],
             s_pad_bind[3], s_pad_bind[4], s_pad_bind[5]);
@@ -1022,6 +1023,7 @@ static void cfg_load(void)
         else if (sscanf(line, "scale_mode=%d", &iv) == 1 && iv >= 0 && iv <= 2) s_scale_mode = iv;
         else if (sscanf(line, "stick_pointer=%d", &iv) == 1) s_stick_pointer = iv ? 1 : 0;
         else if (sscanf(line, "touch=%d", &iv) == 1) s_touch_on = iv ? 1 : 0;
+        else if (sscanf(line, "lang=%d", &iv) == 1) s_lang = iv ? 1 : 0;
         else if (sscanf(line, "pad_bind=%d,%d,%d,%d,%d,%d", &b0, &b1, &b2, &b3, &b4, &b5) == 6) {
             int arr[6] = { b0, b1, b2, b3, b4, b5 }, i;
             for (i = 0; i < 6; i++) {
@@ -1120,6 +1122,13 @@ int port_get_touch(void) { return s_touch_on; }
 void port_set_touch(int on)
 {
     s_touch_on = on ? 1 : 0;
+    cfg_save();
+}
+
+int port_get_lang(void) { return s_lang; }
+void port_set_lang(int en)
+{
+    s_lang = en ? 1 : 0;
     cfg_save();
 }
 

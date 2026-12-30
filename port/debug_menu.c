@@ -59,9 +59,10 @@ enum {
 };
 
 #define DBG_ITEM_COUNT      8
-#define SET_ITEM_COUNT      11
-#define SET_ITEM_BACK       10
-#define SET_ITEM_CONTROLS   9
+#define SET_ITEM_COUNT      12
+#define SET_ITEM_BACK       11
+#define SET_ITEM_CONTROLS   10
+#define SET_ITEM_LANG       9
 #define CTRL_ITEM_COUNT     8
 
 static int  s_open           = 0;
@@ -75,21 +76,22 @@ static int  s_weather_sel    = 0;
 static int  s_trans_sel      = 21;
 static int  s_fx_sel         = 0;
 static int  s_pending_action = DBG_ACT_NONE;
-static char s_status_msg[64] = "";
+static char s_status_msg[96] = "";
 
-static const char *const s_scale_names[3] = {
-    "4:3 Smooth",
-    "4:3 Sharp",
-    "Whole Pixels"
+/* The settings come in Japanese (0) and English (1). */
+static const char *tr(const char *ja, const char *en)
+{
+    return port_get_lang() ? en : ja;
+}
+
+static const char *const s_scale_names[2][3] = {
+    { "4:3 なめらか", "4:3 くっきり", "整数倍" },
+    { "4:3 Smooth", "4:3 Sharp", "Whole Pixels" }
 };
 
-static const char *const s_act_names[PORT_ACT_COUNT] = {
-    "OK",
-    "Hide Text, Cancel",
-    "Game Menu",
-    "Backlog",
-    "Auto Read",
-    "Skip On, Off"
+static const char *const s_act_names[2][PORT_ACT_COUNT] = {
+    { "決定", "文字を消す、キャンセル", "メニュー", "履歴", "オート", "スキップ" },
+    { "OK", "Hide Text, Cancel", "Game Menu", "Backlog", "Auto Read", "Skip On, Off" }
 };
 
 typedef struct DbgBookmark {
@@ -358,13 +360,13 @@ int debug_menu_capture_pad(int sdl_btn)
     /* Keep menu/navigation buttons reserved so the user cannot lock themselves out */
     if (sdl_btn < 0 || sdl_btn == 4 || sdl_btn == 6 ||
         (sdl_btn >= 11 && sdl_btn <= 14)) { /* BACK, START, DPAD_* */
-        snprintf(s_status_msg, sizeof s_status_msg, "Not changed");
+        snprintf(s_status_msg, sizeof s_status_msg, "%s", tr("変更なし", "Not changed"));
         return 1;
     }
     if (s_cur >= 0 && s_cur < PORT_ACT_COUNT) {
         port_set_pad_bind(s_cur, sdl_btn);
         snprintf(s_status_msg, sizeof s_status_msg, "%s: Pad %s",
-                 s_act_names[s_cur], port_pad_btn_name(sdl_btn));
+                 s_act_names[port_get_lang()][s_cur], port_pad_btn_name(sdl_btn));
     }
     return 1;
 }
@@ -376,13 +378,13 @@ int debug_menu_capture_key(int sdl_scancode)
     s_capturing = 0;
     if (sdl_scancode == 41 || sdl_scancode == 58 || sdl_scancode == 66 ||
         (sdl_scancode >= 79 && sdl_scancode <= 82)) { /* ESC, F1, F9, arrows */
-        snprintf(s_status_msg, sizeof s_status_msg, "Not changed");
+        snprintf(s_status_msg, sizeof s_status_msg, "%s", tr("変更なし", "Not changed"));
         return 1;
     }
     if (s_cur >= 0 && s_cur < PORT_ACT_COUNT) {
         port_set_key_bind(s_cur, sdl_scancode);
         snprintf(s_status_msg, sizeof s_status_msg, "%s: %s",
-                 s_act_names[s_cur], port_key_name(sdl_scancode));
+                 s_act_names[port_get_lang()][s_cur], port_key_name(sdl_scancode));
     }
     return 1;
 }
@@ -419,6 +421,8 @@ static void settings_input(int action)
                 port_set_stick_pointer(!port_get_stick_pointer());
             } else if (s_cur == 8) {
                 port_set_touch(!port_get_touch());
+            } else if (s_cur == SET_ITEM_LANG) {
+                port_set_lang(!port_get_lang());
             }
         }
         break;
@@ -437,6 +441,8 @@ static void settings_input(int action)
                 port_set_stick_pointer(!port_get_stick_pointer());
             } else if (s_cur == 8) {
                 port_set_touch(!port_get_touch());
+            } else if (s_cur == SET_ITEM_LANG) {
+                port_set_lang(!port_get_lang());
             } else if (s_cur == SET_ITEM_CONTROLS) {
                 s_view = DBG_VIEW_CONTROLS;
                 s_cur = 0;
@@ -451,7 +457,7 @@ static void settings_input(int action)
                 s_status_msg[0] = '\0';
             } else if (s_cur == PORT_ACT_COUNT) {
                 port_reset_binds();
-                snprintf(s_status_msg, sizeof s_status_msg, "Controls reset");
+                snprintf(s_status_msg, sizeof s_status_msg, "%s", tr("初期設定に戻しました", "Controls reset"));
             } else {
                 s_view = DBG_VIEW_SETTINGS;
                 s_cur = SET_ITEM_CONTROLS;
@@ -682,10 +688,44 @@ void debug_menu_draw_auto_badge(uint32_t *argb, int w, int h)
 #define UI_KEY_X   360     /* the controls have longer names */
 #define UI_PAD_X   500
 
+/* Characters of the game's font that follow each other, with the number of the
+ * first. The kanji stand in the order of JIS, but only some 2500 of them. */
+static const struct { const char *chars; int first; } s_ui_runs[] = {
+    { "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん", 63 },
+    { "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", 109 },
+    { "ぁぃぅぇぉゃゅょっ", 134 },
+    { "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン", 144 },
+    { "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ", 190 },
+    { "ァィゥェォャュョッ", 215 },
+    { "ー", 235 }, { "。、", 238 }
+};
+static const char s_ui_kanji[] =
+    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更";
+static const short s_ui_kanji_no[] = {
+    290, 1231, 1822, 1350, 1612, 819, 400, 385, 2195, 1449, 1877, 550, 1717, 1932, 1197,
+    871, 1596, 1218, 1740, 1886, 1873, 1031, 418, 2069, 1311, 1292, 1784, 904, 1116, 1022,
+    1416, 944, 2023, 810, 736, 1187, 2164, 2221, 367, 1147, 551, 2081, 1948, 841
+};
+
+/* the next character of a UTF-8 text */
+static int ui_next(const char **s)
+{
+    const unsigned char *p = (const unsigned char *)*s;
+    int c = *p++, more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+    if (more)
+        c &= 0x3F >> more;
+    while (more-- > 0 && (*p & 0xC0) == 0x80)
+        c = (c << 6) | (*p++ & 0x3F);
+    *s = (const char *)p;
+    return c;
+}
+
 /* Number of the glyph in the game's font, -1 for a space or a character it lacks.
  * The font starts with A-Z, a-z and 0-9; < and > stand for its two arrowheads. */
 static int ui_glyph(int ch)
 {
+    const char *p;
+    int i, n;
     if (ch >= 'A' && ch <= 'Z') return 1 + ch - 'A';
     if (ch >= 'a' && ch <= 'z') return 27 + ch - 'a';
     if (ch >= '0' && ch <= '9') return 53 + ch - '0';
@@ -701,6 +741,15 @@ static int ui_glyph(int ch)
     case '<': return 248;
     case '>': return 249;
     }
+    if (ch < 0x80)
+        return -1;
+    for (i = 0; i < (int)(sizeof s_ui_runs / sizeof s_ui_runs[0]); i++)
+        for (p = s_ui_runs[i].chars, n = 0; *p; n++)
+            if (ui_next(&p) == ch)
+                return s_ui_runs[i].first + n;
+    for (p = s_ui_kanji, n = 0; *p; n++)
+        if (ui_next(&p) == ch)
+            return s_ui_kanji_no[n];
     return -1;
 }
 
@@ -719,7 +768,8 @@ static int ui_glyph_span(const BYTE *bits, int *first, int *last)
 }
 
 /* The game sets every character in a 24-dot cell, which leaves Latin letters far
- * apart, so here each takes its own width. With argb == NULL nothing is drawn.
+ * apart, so here each of those takes its own width; kana and kanji keep the cell.
+ * With argb == NULL nothing is drawn.
  * Returns the x after the text. As in the game (0x414540) the shadow lies 2 dots
  * down and to the right, under the text. */
 static int ui_text(uint32_t *argb, int w, int h, int x, int y, const char *s, uint32_t col)
@@ -727,13 +777,15 @@ static int ui_text(uint32_t *argb, int w, int h, int x, int y, const char *s, ui
     const BYTE *font = g_font ? (const BYTE *)mem_lock(g_font) : NULL;
     if (!font)
         return x;
-    for (; *s; s++) {
-        int g = ui_glyph((unsigned char)*s);
+    while (*s) {
+        int ch = ui_next(&s);
+        int g = ui_glyph(ch);
         int first, last, r, c, pass;
         const BYTE *bits;
-        if (g < 0) { x += 10; continue; }
+        if (g < 0) { x += ch < 0x80 ? 10 : 24; continue; }
         bits = font + g * 72;
-        if (!ui_glyph_span(bits, &first, &last)) { x += 10; continue; }
+        if (ch >= 0x80) { first = 0; last = 23; }
+        else if (!ui_glyph_span(bits, &first, &last)) { x += 10; continue; }
         for (pass = 0; argb && pass < 2; pass++) {
             int d = pass ? 0 : 2;
             for (r = 0; r < 24; r++) {
@@ -747,7 +799,7 @@ static int ui_text(uint32_t *argb, int w, int h, int x, int y, const char *s, ui
                 }
             }
         }
-        x += last - first + 4;
+        x += ch >= 0x80 ? 24 : last - first + 4;
     }
     mem_unlock(g_font);
     return x;
@@ -818,11 +870,14 @@ static void ui_row(uint32_t *argb, int w, int h, int y, const char *label, const
 
 static void ui_draw_settings(uint32_t *argb, int w, int h)
 {
-    static const char *const labels[SET_ITEM_COUNT] = {
-        "BGM Volume", "SE Volume", "Auto Speed", "Skip", "Seen Text", "Date Display",
-        "Screen", "Left Stick", "Touch Screen", "Controls", "Back"
+    static const char *const labels[2][SET_ITEM_COUNT] = {
+        { "BGMの音量", "効果音の音量", "オートの速さ", "スキップ", "既読の文章", "日付の表示",
+          "画面", "左スティック", "タッチ操作", "Language", "操作設定", "戻る" },
+        { "BGM Volume", "SE Volume", "Auto Speed", "Skip", "Seen Text", "Date Display",
+          "Screen", "Left Stick", "Touch Screen", "Language", "Controls", "Back" }
     };
-    char val[SET_ITEM_COUNT][24];
+    char val[SET_ITEM_COUNT][40];
+    int lang = port_get_lang();
     int ms = port_auto_speed_ms();
     int sm = port_get_scale_mode();
     int i;
@@ -831,39 +886,37 @@ static void ui_draw_settings(uint32_t *argb, int w, int h)
     memset(val, 0, sizeof val);
     snprintf(val[0], sizeof val[0], "%d", port_get_bgm_vol());
     snprintf(val[1], sizeof val[1], "%d", port_get_se_vol());
-    snprintf(val[2], sizeof val[2], "%d.%d sec", ms / 1000, (ms % 1000) / 100);
-    snprintf(val[3], sizeof val[3], "%s", port_get_force_skip() ? "All Text" : "Seen Only");
-    snprintf(val[4], sizeof val[4], "%s", port_get_auto_skip() ? "Fast" : "Normal");
-    snprintf(val[5], sizeof val[5], "%s", port_get_fast_datetime() ? "Fast" : "Normal");
-    snprintf(val[6], sizeof val[6], "%s", s_scale_names[sm]);
-    snprintf(val[7], sizeof val[7], "%s", port_get_stick_pointer() ? "Pointer" : "D-Pad");
-    snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? "On" : "Off");
+    snprintf(val[2], sizeof val[2], "%d.%d%s", ms / 1000, (ms % 1000) / 100, tr("秒", " sec"));
+    snprintf(val[3], sizeof val[3], "%s", port_get_force_skip() ? tr("すべて", "All Text") : tr("既読のみ", "Seen Only"));
+    snprintf(val[4], sizeof val[4], "%s", port_get_auto_skip() ? tr("高速", "Fast") : tr("通常", "Normal"));
+    snprintf(val[5], sizeof val[5], "%s", port_get_fast_datetime() ? tr("高速", "Fast") : tr("通常", "Normal"));
+    snprintf(val[6], sizeof val[6], "%s", s_scale_names[lang][sm]);
+    snprintf(val[7], sizeof val[7], "%s", port_get_stick_pointer() ? tr("ポインター", "Pointer") : tr("十字キー", "D-Pad"));
+    snprintf(val[8], sizeof val[8], "%s", port_get_touch() ? tr("オン", "On") : tr("オフ", "Off"));
+    snprintf(val[SET_ITEM_LANG], sizeof val[0], "%s", tr("日本語", "English"));
 
-    ui_text(argb, w, h, 32, 24, "Port Settings", UI_WHITE);
+    ui_text(argb, w, h, 32, 24, tr("移植版の設定", "Port Settings"), UI_WHITE);
     ui_rule(argb, w, h, 58);
     for (i = 0; i < SET_ITEM_BACK; i++)
-        ui_row(argb, w, h, 74 + i * 28, labels[i], val[i], i == s_cur, i < SET_ITEM_CONTROLS);
-    ui_rule(argb, w, h, 366);
-    ui_row(argb, w, h, 382, labels[SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
+        ui_row(argb, w, h, 74 + i * 28, labels[lang][i], val[i], i == s_cur, i < SET_ITEM_CONTROLS);
+    ui_rule(argb, w, h, 74 + SET_ITEM_BACK * 28 + 12);
+    ui_row(argb, w, h, 74 + SET_ITEM_BACK * 28 + 28, labels[lang][SET_ITEM_BACK], "", s_cur == SET_ITEM_BACK, 0);
 }
 
 static void ui_draw_controls(uint32_t *argb, int w, int h)
 {
+    int lang = port_get_lang();
     int i;
 
-    ui_text(argb, w, h, 32, 24, "Controls", UI_WHITE);
+    ui_text(argb, w, h, 32, 24, tr("操作設定", "Controls"), UI_WHITE);
     ui_rule(argb, w, h, 58);
     for (i = 0; i < PORT_ACT_COUNT; i++) {
         int y = 74 + i * 28;
         int chosen = i == s_cur;
         uint32_t col = chosen ? UI_WHITE : UI_GREY;
-        ui_row(argb, w, h, y, s_act_names[i], "", chosen, 0);
+        ui_row(argb, w, h, y, s_act_names[lang][i], "", chosen, 0);
         if (s_capturing && chosen) {
-#ifdef __SWITCH__
-            ui_text(argb, w, h, UI_KEY_X, y, "Press one now", col);
-#else
-            ui_text(argb, w, h, UI_KEY_X, y, "Press one now", col);
-#endif
+            ui_text(argb, w, h, UI_KEY_X, y, tr("押してください", "Press one now"), col);
         } else {
 #ifdef __SWITCH__
             ui_text(argb, w, h, UI_KEY_X, y, port_pad_btn_name(port_get_pad_bind(i)), col);
@@ -876,8 +929,8 @@ static void ui_draw_controls(uint32_t *argb, int w, int h)
         }
     }
     ui_rule(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 12);
-    ui_row(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 28, "Reset to Defaults", "", s_cur == PORT_ACT_COUNT, 0);
-    ui_row(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 56, "Back", "", s_cur == PORT_ACT_COUNT + 1, 0);
+    ui_row(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 28, tr("初期設定に戻す", "Reset to Defaults"), "", s_cur == PORT_ACT_COUNT, 0);
+    ui_row(argb, w, h, 74 + PORT_ACT_COUNT * 28 + 56, tr("戻る", "Back"), "", s_cur == PORT_ACT_COUNT + 1, 0);
     if (s_status_msg[0])
         ui_text(argb, w, h, UI_LABEL_X, 74 + PORT_ACT_COUNT * 28 + 100, s_status_msg, UI_WHITE);
 }
