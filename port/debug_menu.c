@@ -92,9 +92,9 @@ static const char *const s_scale_names[2][3] = {
 };
 
 static const char *const s_act_names[2][PORT_ACT_COUNT] = {
-    { "決定", "文字を消す、キャンセル", "メニュー", "履歴", "自動送り", "押している間早送り",
+    { "決定", "キャンセル／文字を消す", "メニュー", "履歴", "自動送り", "押している間早送り",
       "スキップ切り替え" },
-    { "OK", "Hide Text, Cancel", "Game Menu", "Backlog", "Auto Read", "Hold Skip", "Skip On, Off" }
+    { "OK", "Cancel / Hide Text", "Game Menu", "Backlog", "Auto Read", "Hold Skip", "Skip On, Off" }
 };
 
 typedef struct DbgBookmark {
@@ -679,8 +679,8 @@ static void draw_str_2x(uint32_t *argb, int w, int h, int x, int y, const char *
 #define UI_GREY  0xFF969696u
 #define UI_LABEL_X 52
 #define UI_VALUE_X 330
-#define UI_KEY_X   360     /* the controls have longer names */
-#define UI_PAD_X   500
+#define UI_KEY_X   380     /* the controls have longer names */
+#define UI_PAD_X   512
 #define UI_PITCH   26      /* from one value of the settings to the next */
 
 /* Characters of the game's font that follow each other, with the number of the
@@ -692,7 +692,7 @@ static const struct { const char *chars; int first; } s_ui_runs[] = {
     { "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン", 144 },
     { "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ", 190 },
     { "ァィゥェォャュョッ", 215 },
-    { "ー", 235 }, { "。、", 238 }
+    { "ー", 235 }, { "。、", 238 }, { "／", 2711 }
 };
 static const char s_ui_kanji[] =
     "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言見待時自動送間拡大早切替";
@@ -733,6 +733,7 @@ static int ui_glyph(int ch)
     case ':': return 234;
     case '-': return 235;
     case '.': return 240;
+    case '/': return 2711;
     case ',': return 241;
     case '<': return 248;
     case '>': return 249;
