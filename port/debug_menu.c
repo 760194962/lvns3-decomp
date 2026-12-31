@@ -734,6 +734,7 @@ static int ui_glyph(int ch)
     case '-': return 235;
     case '.': return 240;
     case '/': return 2711;
+    case '%': return 2713;
     case ',': return 241;
     case '<': return 248;
     case '>': return 249;
@@ -883,8 +884,8 @@ static void ui_draw_settings(uint32_t *argb, int w, int h)
 
     if (sm < 0 || sm > 2) sm = 0;
     memset(val, 0, sizeof val);
-    snprintf(val[SET_ITEM_BGM], sizeof val[0], "%d", port_get_bgm_vol());
-    snprintf(val[SET_ITEM_SE], sizeof val[0], "%d", port_get_se_vol());
+    snprintf(val[SET_ITEM_BGM], sizeof val[0], "%d%%", port_get_bgm_vol());
+    snprintf(val[SET_ITEM_SE], sizeof val[0], "%d%%", port_get_se_vol());
     snprintf(val[SET_ITEM_AUTO], sizeof val[0], "%s", port_auto_is_active() ? tr("する", "On") : tr("しない", "Off"));
     snprintf(val[SET_ITEM_AUTO_MS], sizeof val[0], "%d.%d%s", ms / 1000, (ms % 1000) / 100, tr("秒", " sec"));
     snprintf(val[SET_ITEM_SKIP], sizeof val[0], "%s", port_get_force_skip() ? tr("すべて", "All Text") : tr("見た文章だけ", "Seen Only"));
