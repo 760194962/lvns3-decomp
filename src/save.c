@@ -827,6 +827,135 @@ void save_slot_draw(short slot, const SaveInfo *info, WORD color, WORD shadow)
 #define SLOT_STEP_FROM prev_sel
 #endif
 
+#ifdef PORT_EXTRAS
+/* Copying and deleting bookmarks: an addition of the port, opened with the backlog
+ * button on a used slot. The texts are the game's messages: 0xB6 0 (no delay), glyph
+ * number + 1 for each character, 0xB0 (new line), 0xAF (end). */
+extern const BYTE  g_confirm_enabled[2];                   /* 0x42783C {1, 1} */
+int     confirm_dialog(const BYTE *question);              /* 0x410240 */
+WORD    menu_run(const BYTE **items, WORD count, const BYTE *enabled,
+                 WORD init_cur, WORD allow_cancel, WORD in_choice, WORD auto_move); /* 0x4157D0 */
+void    name_load_default(WORD *dst, int idx);             /* 0x41FC10 */
+WORD    save_slot_menu(short mode);
+
+static const BYTE s_txt_copy[]   = { 0xB6,0, 0,0x9A, 0,0xD4, 0,0xED, 0xB0,0xAF };      /* コピー */
+static const BYTE s_txt_delete[] = { 0xB6,0, 0x03,0xB2, 0x04,0x89, 0xB0,0xAF };               /* 削除 */
+static const BYTE s_txt_back[]   = { 0xB6,0, 0x08,0x22, 0,0x68, 0xB0,0xAF };               /* 戻る */
+/* コピー先のしおりを選択して下さい */
+static const BYTE s_txt_copy_to[] = {
+    0xB6,0, 0,0x9A, 0,0xD4, 0,0xED, 0x05,0x4E, 0,0x58, 0,0x4B, 0,0x44, 0,0x67, 0,0x6C,
+    0x05,0x66, 0x05,0xD8, 0,0x4B, 0,0x52, 0x01,0x83, 0,0x4A, 0,0x41, 0xB0,0xAF
+};
+/* after the slot's name: に上書きします / を削除します */
+static const BYTE s_txt_overwrite[]  = { 0,0x55, 0x04,0xBB, 0x04,0x82, 0,0x46, 0,0x4B, 0,0x5E, 0,0x4C, 0xB0,0xAF };
+static const BYTE s_txt_delete_it[]  = { 0,0x6C, 0x03,0xB2, 0x04,0x89, 0,0x4B, 0,0x5E, 0,0x4C, 0xB0,0xAF };
+
+static int s_slot_copying = 0;          /* the slot menu asks where to copy to */
+
+/* "しおり n" + tail, then はい / いいえ as when saving */
+static int slot_confirm(short slot, const BYTE *tail, int tail_len)
+{
+    BYTE        q[64];
+    const BYTE *label = (const BYTE *)g_slot_labels[slot];
+    int         n = 2;
+
+    memcpy(q, label, 2);
+    while (label[n] != 0xB0 && label[n] != 0xAF && n < 32) {
+        q[n]     = label[n];
+        q[n + 1] = label[n + 1];
+        n += 2;
+    }
+    memcpy(q + n, tail, tail_len);
+    show_back();
+    return confirm_dialog(q);
+}
+
+/* The file goes over as it is: nothing in it depends on the slot, and the names and
+ * the time belong to the bookmark. */
+static void slot_copy(short from, short to)
+{
+    char    filename[64];
+    DWORD   size;
+    HGLOBAL h;
+
+    str_format(filename, "LVNS3_%02d.SAV", from);
+    h = file_load(filename, &size);
+    if (size == SAVE_SIZE) {
+        str_format(filename, "LVNS3_%02d.SAV", to);
+        file_save(filename, mem_lock(h), SAVE_SIZE);
+    }
+    handle_free(&h);
+}
+
+/* Write what しおりの初期化 (0x406A40) writes to a slot: the original has no empty file,
+ * it marks one as not a bookmark. During the story the names must stay the ones in use,
+ * because opcode 94 takes them back from the current slot, empty or not. */
+static void slot_delete(short slot)
+{
+    HGLOBAL h    = mem_alloc(SAVE_SIZE, "slot delete");
+    BYTE   *keep = (BYTE *)mem_lock(h);
+    int     k;
+
+    memcpy(keep, g_gs_save, SAVE_SIZE);
+    memset(g_gs_save, 0, SAVE_SIZE);
+    g_gs_save[GS_OFF_SYS_MARK]     = 1;
+    g_gs_save[GS_OFF_NOT_BOOKMARK] = 1;
+    for (k = 0; k < 5; k++) {
+        WORD *names = (WORD *)(g_gs_save + GS_OFF_HERO_NAMES + k * 12);
+        if (g_game_mode == 4)
+            memcpy(names, g_hero_names[k], 12);
+        else
+            name_load_default(names, k);
+    }
+    save_write_slot(slot);
+    memcpy(g_gs_save, keep, SAVE_SIZE);
+    handle_free(&h);
+}
+
+/* コピー / 削除 / 戻る for a used slot */
+static void slot_manage(short slot)
+{
+    static const BYTE *items[3] = { s_txt_copy, s_txt_delete, s_txt_back };
+    static const BYTE  enabled[3] = { 1, 1, 1 };
+    BYTE     keep = g_save_slot;
+    SaveInfo info;
+    WORD     sel, to;
+
+    show_back();
+    g_msg_x = 224;
+    g_msg_y = 144;
+    msg_run(224, 144, g_slot_labels[slot], PAL_TEXT_WHITE, PAL_TEXT_BLACK, 0, 0);
+    blit_back_to_front(&g_dirty_rect);
+    g_msg_x = 272;
+    g_msg_y = (WORD)(g_msg_y + 8);
+    sel = menu_run(items, 3, enabled, 0, 1, 0, 1);
+
+    if (sel == 0) {
+        g_save_slot = (BYTE)((slot + 1) % SAVE_SLOT_COUNT);
+        for (;;) {
+            show_back();
+            s_slot_copying = 1;
+            to = save_slot_menu(0);
+            s_slot_copying = 0;
+            if (to == 0xFFFF)
+                break;
+            if (to == (WORD)slot)
+                continue;
+            save_read_info((short)to, &info);
+            if (!info.valid || slot_confirm((short)to, s_txt_overwrite, sizeof s_txt_overwrite)) {
+                slot_copy(slot, (short)to);
+                break;
+            }
+        }
+        g_save_slot = keep;             /* the story stays with the slot it had */
+    } else if (sel == 1) {
+        if (slot_confirm(slot, s_txt_delete_it, sizeof s_txt_delete_it))
+            slot_delete(slot);
+    }
+    show_back();
+}
+#endif
+
 /* 0x414C30: interactive 5-slot bookmark selection menu.
  * mode selects the header prompt string (g_slot_menu_titles[mode]).
  * Returns selected slot 0..4 (updating g_save_slot) or 0xFFFF on cancel. */
@@ -837,13 +966,26 @@ WORD save_slot_menu(short mode)
     WORD     sel, prev_sel, hover;
     WORD     cur_x, cur_y, target_x, target_y;
     short    i;
+#ifdef PORT_EXTRAS
+    short    managed = -1;              /* the slot whose copy / delete menu was open */
+#endif
 
     ShowCursor(TRUE);
     sel = 0;
+#ifdef PORT_EXTRAS
+redraw:
+    msg_run(64, 8, s_slot_copying ? (const char *)s_txt_copy_to : g_slot_menu_titles[mode],
+            PAL_TEXT_WHITE, PAL_TEXT_BLACK, 0, 0);
+#else
     msg_run(64, 8, g_slot_menu_titles[mode],
             PAL_TEXT_WHITE, PAL_TEXT_BLACK, 0, 0);
+#endif
     if (g_save_slot < SAVE_SLOT_COUNT)
         sel = g_save_slot;
+#ifdef PORT_EXTRAS
+    if (managed >= 0)
+        sel = (WORD)managed;
+#endif
 
     for (i = 0; i < SAVE_SLOT_COUNT; i++) {
         save_read_info(i, &info[i]);
@@ -926,6 +1068,16 @@ WORD save_slot_menu(short mode)
             input_clear();
             break;
         }
+#ifdef PORT_EXTRAS
+        if (g_input_flags & INP_BACKLOG) {
+            input_clear();
+            if (!s_slot_copying && hover != 0xFFFF && info[hover].valid) {
+                managed = (short)hover;
+                slot_manage(managed);
+                goto redraw;
+            }
+        }
+#endif
         if (g_input_flags & INP_OK) {
             input_clear();
             sel = hover;

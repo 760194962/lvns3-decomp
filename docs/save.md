@@ -30,3 +30,18 @@ Loading (0x40FD10): music stopped, buffers cleared, variables and flags
 restored, script loaded at the saved position, music, background or CG,
 characters in drawing order, sound effect, palette, filter, weather, in effect
 0, wait 300 ms; the message is then shown again from its start.
+
+## Empty slots, copying and deleting
+
+The list (0x404F40) shows a slot as empty when its file is missing, is not 9028
+bytes long, fails the byte sum, or has 0x1BA set. The original never deletes a
+file: しおりの初期化 (0x406A40) writes all six with variables and flags zeroed,
+0x1AF and 0x1BA set to 1 and the default names.
+
+The names of an empty file still count: changing the names (0x405820) writes
+them to the current slot, and opcode 94 takes them back from it.
+
+The port adds コピー / 削除 on a used slot, opened with the backlog button
+(`slot_manage` in `src/save.c`). A copy is the same file under the other number;
+nothing in it depends on the slot. Deleting writes an empty file as above, with
+the names in use if the story is running.
