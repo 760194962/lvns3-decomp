@@ -92,9 +92,15 @@ static const char *const s_scale_names[2][3] = {
 };
 
 static const char *const s_act_names[2][PORT_ACT_COUNT] = {
-    { "決定", "キャンセル／文字を消す", "メニュー", "履歴／しおり整理", "自動送り", "押している間早送り",
+    { "決定", "キャンセル／文字を消す", "メニュー", "履歴／しおり管理", "自動送り", "押している間早送り",
       "スキップ切り替え" },
-    { "OK", "Cancel / Hide Text", "Game Menu", "Backlog / Saves", "Auto Read", "Hold Skip", "Skip On, Off" }
+    { "OK", "Cancel / Hide Text", "Game Menu",
+#ifdef __SWITCH__
+      "Backlog / Save Management",
+#else
+      "Backlog / Saves",        /* the desktop's two columns leave no room for the long one */
+#endif
+      "Auto Read", "Hold Skip", "Skip On, Off" }
 };
 
 typedef struct DbgBookmark {
@@ -695,12 +701,12 @@ static const struct { const char *chars; int first; } s_ui_runs[] = {
     { "ー", 235 }, { "。、", 238 }, { "／", 2711 }
 };
 static const char s_ui_kanji[] =
-    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言見待時自動送間拡大早切替整理";
+    "移植版設定効果音量速秒既読文章高通常日付表示画面整数倍左十字操作本語決消履歴押初期戻変更言見待時自動送間拡大早切替管理";
 static const short s_ui_kanji_no[] = {
     290, 1231, 1822, 1350, 1612, 819, 400, 385, 2195, 1449, 1877, 550, 1717, 1932, 1197,
     871, 1596, 1218, 1740, 1886, 1873, 1031, 418, 2069, 1311, 1292, 1784, 904, 1116, 1022,
     1416, 944, 2023, 810, 736, 1187, 2164, 2221, 367, 1147, 551, 2081, 1948, 841, 781,
-    765, 1476, 1026, 1033, 1700, 1431, 522, 455, 1489, 1417, 1345, 1480, 1311, 2165
+    765, 1476, 1026, 1033, 1700, 1431, 522, 455, 1489, 1417, 1345, 1480, 514, 2165
 };
 
 /* the next character of a UTF-8 text */
@@ -924,10 +930,16 @@ static void ui_draw_controls(uint32_t *argb, int w, int h)
         uint32_t col = chosen ? UI_WHITE : UI_GREY;
         ui_row(argb, w, h, y, s_act_names[lang][i], "", chosen, 0);
         if (s_capturing && chosen) {
+#ifdef __SWITCH__
+            if (lang)           /* too long for the line: under the page */
+                ui_text(argb, w, h, UI_LABEL_X, 74 + PORT_ACT_COUNT * 28 + 100, "Press one now", col);
+            else
+#endif
             ui_text(argb, w, h, UI_KEY_X, y, tr("押してください", "Press one now"), col);
         } else {
 #ifdef __SWITCH__
-            ui_text(argb, w, h, UI_KEY_X, y, port_pad_btn_name(port_get_pad_bind(i)), col);
+            /* the English names are longer */
+            ui_text(argb, w, h, lang ? 560 : UI_KEY_X, y, port_pad_btn_name(port_get_pad_bind(i)), col);
 #else
             char pad[24];
             snprintf(pad, sizeof pad, "Pad %s", port_pad_btn_name(port_get_pad_bind(i)));
