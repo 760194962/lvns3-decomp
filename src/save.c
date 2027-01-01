@@ -529,11 +529,10 @@ void backlog_run(void)
 #ifdef PORT_EXTRAS
         if (g_input_flags & (INP_CANCEL | INP_SPACE | INP_BACKLOG))
             break;
-        /* A button has no visible pointer to turn pages with: it closes, up and down turn */
-        if ((g_input_flags & INP_OK) && g_port_ok_from_pad) {
-            input_clear();      /* and does not click the text on */
-            break;
-        }
+        /* The OK button does nothing here, only a click or a touch turns the page: a
+         * button has no visible pointer to turn with. Up and down set INP_OK below. */
+        if (g_port_ok_from_pad)
+            g_input_flags &= (WORD)~INP_OK;
 #else
         if (g_input_flags & (INP_CANCEL | INP_SPACE))
             break;
