@@ -42,6 +42,7 @@ No game files are included. You need your own copy of the 1997 CD.
 - `tools/decompile.py` — regenerates `src/auto/` from your EXE.
 - `tools/cross/` — runs the original and the port side by side without a window and compares
   every step (`tools/cross/README.md`).
+- `tools/pack_web.mjs` — runs the packing page `web/index.html` on this computer (see below).
 
 ## Modules (`src/`)
 
@@ -74,6 +75,21 @@ pip install angr
 python3 tools/decompile.py /path/to/LVNS3.EXE          # all functions
 python3 tools/decompile.py /path/to/LVNS3.EXE 0x401230 # one
 ```
+
+## The Switch build on this computer
+
+The finished build goes into `dist/switch/lvns3-nx/`, laid out as on the SD card: copy the
+folder `lvns3-nx` into `switch/` there and merge it with the one that is already there, which
+keeps the saves. `dist/` is ignored by git and holds game files, so never commit it.
+
+```
+gh run download <run> -n lvns3-port-switch -D <new folder>
+node tools/pack_web.mjs <new folder>/lvns3-nx.nro <image.cue> <image.bin>...
+```
+
+The first line fetches the `.nro` of a CI run, the second packs it with your own disc image. The
+packing is done by `web/index.html` itself, in Edge or Chrome without a window, so this also
+tests the page. Needs Node 22 or newer.
 
 ## Related
 
