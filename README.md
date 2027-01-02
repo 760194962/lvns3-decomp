@@ -84,11 +84,16 @@ keeps the saves. `dist/` is ignored by git and holds game files, so never commit
 
 ```
 gh run download <run> -n lvns3-port-switch -D <new folder>
-node tools/pack_web.mjs <new folder>/lvns3-nx.nro <image.cue> <image.bin>...
+node tools/pack_web.mjs <new folder>/lvns3-nx.nro <install folder> --exe <LVNS3.EX from the CD>
 ```
 
-The first line fetches the `.nro` of a CI run, the second packs it with your own disc image. The
-packing is done by `web/index.html` itself, in Edge or Chrome without a window, so this also
+The first line fetches the `.nro` of a CI run, the second packs it with your own game files: the
+data, the fonts and `music/TrackNN.mp3` of the install folder (about 200 MB in all) and the
+original `LVNS3.EXE`, which the tool checks. To renew only the `.nro` later, give
+`dist/switch/lvns3-nx` as the folder and leave out `--exe`. A disc image also works
+(`<image.cue> <image.bin>...` instead of the folder), but is packed whole, about 700 MB.
+
+The packing is done by `web/index.html` itself, in Edge or Chrome without a window, so this also
 tests the page. Needs Node 22 or newer.
 
 ## Related

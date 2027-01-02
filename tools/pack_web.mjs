@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Run the packing page (web/index.html) on this computer and unpack what it makes.
  *
+ *   node tools/pack_web.mjs <base.nro> <install folder> [--exe <LVNS3.EX>] [--out dist]
  *   node tools/pack_web.mjs <base.nro> <image.cue> <image.bin>... [--out dist]
  *
  * The page does all the packing itself, in a browser without a window: this only
@@ -8,10 +9,15 @@
  * is <out>/switch/lvns3-nx/, to be copied into switch/ on the SD card. Files of the
  * same name there are replaced, others are left alone and listed.
  *
+ * From an install folder it takes the game data, the fonts and music/TrackNN.mp3. The
+ * LVNS3.EXE there is often a patched one, so only the original is accepted: --exe names
+ * it, LVNS3.EX on the CD. An earlier result can be the folder too, to renew its .nro.
+ *
  * <base.nro> is the one the CI builds. Needs Node 22 or newer and Edge or Chrome
  * (or BROWSER=<path>). The result holds game files: never commit it.
  */
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -20,6 +26,7 @@ import { crc32 } from 'node:zlib';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PREFIX = 'switch/lvns3-nx/';
+const EXE_SHA1 = 'd0af21cf49baa831759d46c77cc412c186228e4b';
 
 function fail(text) { throw new Error(text); }
 
@@ -74,7 +81,7 @@ async function until(what, seconds, test) {
   fail('timed out: ' + what);
 }
 
-async function runPage(cdp, origin, inputs, tmp) {
+async function runPage(cdp, origin, inputs, isFolder, tmp) {
   const { targetId } = await cdp.send('Target.createTarget', { url: origin + '/' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const js = async expression => {
@@ -98,13 +105,13 @@ async function runPage(cdp, origin, inputs, tmp) {
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath: tmp, eventsEnabled: true });
 
   const { root } = await cdp.send('DOM.getDocument', {}, sessionId);
-  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#fileInput' }, sessionId);
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: isFolder ? '#dirInput' : '#fileInput' }, sessionId);
   await cdp.send('DOM.setFileInputFiles', { nodeId, files: inputs }, sessionId);
   try {
-    await until('the page reads the image', 60, () => js(`!document.getElementById('buildBtn').disabled`));
-    /* what the page would only warn about: an incomplete image */
-    await until('the page checks the .cue', 30, async () => /\[(Music|Note|音乐|提示)\]/.test(await text('#logBox')));
-    if (/\[(Note|提示)\]/.test(await text('#logBox'))) fail('the page warns about the image');
+    await until('the page reads the files', 60, () => js(`!document.getElementById('buildBtn').disabled`));
+    /* what the page would only warn about: an incomplete image, no music */
+    if (!isFolder) await until('the page checks the .cue', 30, async () => /\[(Music|Note|音乐|提示)\]/.test(await text('#logBox')));
+    if (/\[(Note|提示)\]/.test(await text('#logBox'))) fail('the page warns about the files');
     await js(`document.getElementById('buildBtn').click()`);
     return await download;
   } finally {
@@ -149,18 +156,36 @@ function unzip(zip, out) {
 }
 
 async function main() {
-  const args = process.argv.slice(2), at = args.indexOf('--out');
-  const out = path.resolve(at < 0 ? path.join(ROOT, 'dist') : args.splice(at, 2)[1] || fail('--out needs a folder'));
-  if (args.length < 3) fail('usage: node tools/pack_web.mjs <base.nro> <image.cue> <image.bin>... [--out dist]');
+  const args = process.argv.slice(2);
+  const option = name => {
+    const at = args.indexOf(name);
+    return at < 0 ? null : path.resolve(args.splice(at, 2)[1] || fail(name + ' needs a value'));
+  };
+  const out = option('--out') || path.join(ROOT, 'dist'), exe = option('--exe');
   const [nro, ...inputs] = args.map(a => path.resolve(a));
-  for (const f of [nro, ...inputs]) if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) fail('no such file: ' + f);
-  for (const f of inputs) if (!/\.(cue|bin|iso|img)$/i.test(f)) fail('not part of a disc image: ' + f);
+  const isFolder = inputs.length === 1 && fs.statSync(inputs[0], { throwIfNoEntry: false })?.isDirectory();
+  if (!isFolder && (inputs.length < 2 || exe))
+    fail('usage: node tools/pack_web.mjs <base.nro> <install folder> [--exe <LVNS3.EX>] [--out dist]\n' +
+         '   or: node tools/pack_web.mjs <base.nro> <image.cue> <image.bin>... [--out dist]');
+  for (const f of isFolder ? [nro] : [nro, ...inputs])
+    if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) fail('no such file: ' + f);
+  if (isFolder) {
+    const f = exe || path.join(inputs[0], 'LVNS3.EXE');
+    if (createHash('sha1').update(fs.readFileSync(f)).digest('hex') !== EXE_SHA1)
+      fail(f + ' is not the original of 1997, give that one with --exe');
+  } else for (const f of inputs) if (!/\.(cue|bin|iso|img)$/i.test(f)) fail('not part of a disc image: ' + f);
 
   fs.mkdirSync(out, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(out, '.pack-'));
   const server = await serve(nro);
   let browser, exited, cdp;
   try {
+    if (exe) {      /* the page takes the folder as it is, so put the original into a copy */
+      const copy = path.join(tmp, 'game');
+      fs.cpSync(inputs[0], copy, { recursive: true, filter: f => !/^lvns3\.exe$/i.test(path.relative(inputs[0], f)) });
+      fs.copyFileSync(exe, path.join(copy, 'LVNS3.EXE'));
+      inputs[0] = copy;
+    }
     browser = spawn(findBrowser(), ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--disable-extensions',
       '--lang=zh-CN', '--accept-lang=zh-CN', '--user-data-dir=' + path.join(tmp, 'profile'), 'about:blank'], { stdio: 'ignore' });
     exited = new Promise(ok => browser.once('exit', ok));
@@ -170,7 +195,7 @@ async function main() {
       return l.length > 1 && l;
     });
     cdp = await connect(`ws://127.0.0.1:${port}${ws}`);
-    const zip = await runPage(cdp, `http://127.0.0.1:${server.address().port}`, inputs, tmp);
+    const zip = await runPage(cdp, `http://127.0.0.1:${server.address().port}`, inputs, isFolder, tmp);
     const written = unzip(zip, out), dir = path.join(out, PREFIX);
     for (const [name, size] of written) console.log(String(size).padStart(12), name);
     console.log(`${written.length} files, ${written.reduce((s, w) => s + w[1], 0)} bytes in ${dir}`);
