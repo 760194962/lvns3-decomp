@@ -2030,17 +2030,25 @@ static int pointer_near(int x, int y)
     return abs(g_mouse_x - x) <= 2 && abs(g_mouse_y - y) <= 2;
 }
 
+/* Is there a pointer on the screen now? The Switch draws one only once the left stick moves
+ * it; the d-pad and a touch put it away. On a PC the system's shows wherever the game wants one. */
+int port_pointer_shown(void)
+{
+#ifdef __SWITCH__
+    return s_cursor_visible && s_show_sw_cursor;
+#else
+    return s_cursor_visible;
+#endif
+}
+
 /* The original's glide, half of what is left at each step. A hand on the mouse stops it
  * there like in the original; anything else, such as a drifting stick, makes it jump to
  * the end. So does a hidden pointer: nobody would see it go. */
 void port_cursor_glide(int x, int y)
 {
     int cx = g_mouse_x, cy = g_mouse_y, px, py, step;
-    int shown = s_cursor_visible;
+    int shown = port_pointer_shown();
 
-#ifdef __SWITCH__
-    shown = shown && s_show_sw_cursor;
-#endif
     for (step = 0; shown && step < 16; step++) {
         if (abs(cx - x) <= 1 && abs(cy - y) <= 1)
             break;

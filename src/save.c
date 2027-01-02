@@ -453,9 +453,11 @@ void backlog_run(void)
 {
     WORD  idx, prev_idx;
     BYTE  btn, prev_btn;
-    WORD  cur_x, cur_y, target_y_fb;
     WORD  col_up, col_down;
+#ifndef PORT_EXTRAS
+    WORD  cur_x, cur_y, target_y_fb;
     int   i;
+#endif
 
     text_clear();
     if (g_hist_count < 2)
@@ -481,6 +483,12 @@ void backlog_run(void)
             backlog_draw_msg(16, 10, (const char *)(mes + msg_off),
                              PAL_TEXT_WHITE, PAL_TEXT_BLACK);
 
+#ifdef PORT_EXTRAS
+            /* Always end on the up arrow (see menu_run), so that OK turns back from there */
+            if (prev_idx == 0xFFFF && g_auto_cursor)
+                port_cursor_glide((int)(g_client_w * 620) / g_fb_width,
+                                  (int)(g_client_h * 16) / g_fb_height);
+#else
             if (prev_idx == 0xFFFF && g_auto_cursor && GetFocus() == g_hwnd) {
                 cur_x = g_mouse_x;
                 cur_y = g_mouse_y;
@@ -503,6 +511,7 @@ void backlog_run(void)
                     cursor_set_pos((int)(g_client_w * 620) / g_fb_width,
                                    (int)(g_client_h * target_y_fb) / g_fb_height);
             }
+#endif
             prev_idx = idx;
             prev_btn = 0xFF;
         }
@@ -529,9 +538,9 @@ void backlog_run(void)
 #ifdef PORT_EXTRAS
         if (g_input_flags & (INP_CANCEL | INP_SPACE | INP_BACKLOG))
             break;
-        /* The OK button does nothing here, only a click or a touch turns the page: a
-         * button has no visible pointer to turn with. Up and down set INP_OK below. */
-        if (g_port_ok_from_pad)
+        /* The OK button is a click where the pointer is, so it turns the page only while
+         * there is one to see. Up and down set INP_OK below. */
+        if (g_port_ok_from_pad && !port_pointer_shown())
             g_input_flags &= (WORD)~INP_OK;
 #else
         if (g_input_flags & (INP_CANCEL | INP_SPACE))
