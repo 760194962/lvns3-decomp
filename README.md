@@ -88,8 +88,9 @@ node tools/pack_web.mjs <new folder>/lvns3-nx.nro <install folder> --exe <LVNS3.
 ```
 
 The first line fetches the `.nro` of a CI run, the second packs it with your own game files: the
-data, the fonts and `music/TrackNN.mp3` of the install folder (about 200 MB in all) and the
-original `LVNS3.EXE`, which the tool checks. To renew only the `.nro` later, give
+data and `music/TrackNN.mp3` of the install folder (about 200 MB in all) and the original
+`LVNS3.EXE`, which the tool checks. The fonts `LVNS3_NN.KNJ` are left out, so the game has its
+own font only; the page used by hand packs them, and takes a patched `LVNS3.EXE` too. To renew only the `.nro` later, give
 `dist/switch/lvns3-nx` as the folder and leave out `--exe`. A disc image also works
 (`<image.cue> <image.bin>...` instead of the folder), but is packed whole, about 700 MB.
 

@@ -9,9 +9,11 @@
  * is <out>/switch/lvns3-nx/, to be copied into switch/ on the SD card. Files of the
  * same name there are replaced, others are left alone and listed.
  *
- * From an install folder it takes the game data, the fonts and music/TrackNN.mp3. The
- * LVNS3.EXE there is often a patched one, so only the original is accepted: --exe names
- * it, LVNS3.EX on the CD. An earlier result can be the folder too, to renew its .nro.
+ * From an install folder it takes the game data and music/TrackNN.mp3, but not the
+ * fonts LVNS3_NN.KNJ that the installer made (the page on its own packs them too). The
+ * LVNS3.EXE there is often a patched one. The page and the port take that as well, this
+ * tool only the original: --exe names it, LVNS3.EX on the CD. An earlier result can be
+ * the folder too, to renew its .nro.
  *
  * <base.nro> is the one the CI builds. Needs Node 22 or newer and Edge or Chrome
  * (or BROWSER=<path>). The result holds game files: never commit it.
@@ -180,10 +182,10 @@ async function main() {
   const server = await serve(nro);
   let browser, exited, cdp;
   try {
-    if (exe) {      /* the page takes the folder as it is, so put the original into a copy */
-      const copy = path.join(tmp, 'game');
-      fs.cpSync(inputs[0], copy, { recursive: true, filter: f => !/^lvns3\.exe$/i.test(path.relative(inputs[0], f)) });
-      fs.copyFileSync(exe, path.join(copy, 'LVNS3.EXE'));
+    if (isFolder) { /* the page takes a folder as it is, so give it a copy with the right files */
+      const copy = path.join(tmp, 'game'), leave = exe ? /^lvns3(\.exe|_\d\d\.knj)$/i : /^lvns3_\d\d\.knj$/i;
+      fs.cpSync(inputs[0], copy, { recursive: true, filter: f => !leave.test(path.relative(inputs[0], f)) });
+      if (exe) fs.copyFileSync(exe, path.join(copy, 'LVNS3.EXE'));
       inputs[0] = copy;
     }
     browser = spawn(findBrowser(), ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--disable-extensions',
